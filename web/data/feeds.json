@@ -1,4 +1,4 @@
 {
- "note": "Set balloons to false to stop every visitor's page from asking SondeHub. The balloon view then shows saved readings and links to SondeHub.",
- "balloons": true
+ "note": "Views that can be switched off. When balloons is false, the page has no Balloons view, never mentions it, and never contacts SondeHub. Set it to true to bring it back.",
+ "balloons": false
 }

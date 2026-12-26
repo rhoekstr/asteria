@@ -29,7 +29,7 @@ const less = matchMedia('(prefers-reduced-motion: reduce)'), calm = less.matches
 const S = {
   view: 'globe', topic: null, sel: null, from: null, row: [], filter: noFilter(), next: [], seen: new Set(), all: false,
   ride: null, around: { near: [], beside: [] }, show: 'all', eye: { yaw: 0, pitch: -10, zoom: 1 }, hold: calm, stopped: null, near: [], handled: -1e9, at: -1, canPoint: compass.able(), aim: null, pointing: '', choosing: false, locating: null,
-  offset: 0, playing: false, still: calm || store.get('asteria still') === 'yes', calm, touched: -1e9, held: false, speed: 0,
+  offset: 0, playing: false, still: calm || store.get('asteria still') === 'yes', calm, touched: -1e9, gripped: false, zoomedAt: -1e9, held: false, speed: 0,
   face: 180, sun: sunStart(), group: 'planet', belt: null, over: null, fly: null, cam: { lat: 20, lon: 0, zoom: WIDE }, zoomTo: WIDE, balloons: null, crowd: null, crowdFailed: false, bodies: [],
 };
 const v = { g: canvas.getContext('2d'), W: 0, H: 0, dpr: 1, foot: 0, head: 0, marks: [], labels: [] };
@@ -68,11 +68,13 @@ const MOVE = 'Drag or use the arrow keys to move it.', ZOOM = 'Plus and minus zo
 const LABELS = { globe: `The globe, with satellites around it. ${MOVE} ${ZOOM} ${LISTED}`, sky: `The sky above you. ${MOVE} ${ZOOM} ${LISTED}`, ride: `The view from a satellite. Drag or use the arrow keys to look around. ${ZOOM} ${LISTED}`, balloons: `A map of weather balloons. ${MOVE} ${ZOOM} ${LISTED}`, solar: `The solar system. Drag or use the arrow keys to turn and tilt it. ${ZOOM} ${LISTED}` };
 /** Open a view. `zoomed` means someone got here by zooming, so nothing on the page may jump: the reader stays where they are. */
 function setView(name, focus = true, zoomed = false) {
+  if (name === 'balloons' && !S.feeds.balloons) name = 'globe';
   const far = name === 'solar', map = name === 'balloons', r = $('slide'), from = S.opened ? S.view : null, way = scale.way(from, name), mapped = way && from !== 'solar' && from !== 'sky' && !far && !S.calm;
   if (way) keepPicture(way); closeAll(); stopPointing(); if (!TOPICAL.includes(name) && !map) { S.topic = null; S.filter.who = ''; }   // the kind survives a look at the balloons on the way
-  S.view = name; S.hold = S.calm; S.over = null; canvas.setAttribute('aria-label', name === 'ride' ? LABELS[name] : `${LABELS[name]} ${ON}`); S.offset = 0; S.stopped = null; S.playing = false;
+  S.view = name; S.hold = S.calm; S.over = null; canvas.setAttribute('aria-label', name === 'ride' ? LABELS[name] : `${LABELS[name]} ${ON}`); S.stopped = null;
+  if (!zoomed || map || Math.abs(S.offset) > (far ? 525600 : 720)) S.offset = 0; if (!zoomed || map) S.playing = false;   // time that is playing carries on through a zoom
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.view === name);
-  r.min = far ? -525600 : -720; r.max = far ? 525600 : 720; r.step = far ? 1440 : 1; r.value = 0; r.setAttribute('aria-label', far ? 'Move time, one year either way' : 'Move time, 12 hours either way');
+  r.min = far ? -525600 : -720; r.max = far ? 525600 : 720; r.step = far ? 1440 : 1; r.value = S.offset; r.setAttribute('aria-label', far ? 'Move time, one year either way' : 'Move time, 12 hours either way');
   $('time').hidden = map; $('point').hidden = name !== 'sky' || !S.canPoint; measure(); scale.arrive(S, from, far ? 1 : rest(), zoomed);
   const home = { lon: S.place.lon, lat: Math.max(-60, Math.min(60, S.place.lat)) - (name === 'globe' ? 12 * Math.sign(S.place.lat) : 0) }; S.fly = mapped ? home : null; if (!mapped) Object.assign(S.cam, home);
   if (map) getBalloons(focus ? 0 : 1200); if (far) needBelt();
@@ -96,7 +98,8 @@ function mark(swap = false) {
 /** Open what the address says: on arrival, and when someone uses the browser's Back or Forward.
     A satellite from the full list may take a while to load. The view opens first, and anything the person does in the meantime wins. */
 async function returnTo(hash, focus = true) {
-  S.zoomed = false; const r = route.read(hash), balloon = r.view === 'balloons' && history.state?.balloon, own = S.returning = {}, known = id => id === null || !!find(S, `sat ${id}`), one = r.kind === 'sat' ? r.id : null;
+  S.zoomed = false; const r = route.read(hash); if (r.view === 'balloons' && !S.feeds.balloons) { r.view = 'globe'; history.replaceState(null, '', location.pathname + location.search); }
+  const balloon = r.view === 'balloons' && history.state?.balloon, own = S.returning = {}, known = id => id === null || !!find(S, `sat ${id}`), one = r.kind === 'sat' ? r.id : null;
   const open = view => { if (view !== S.view || !S.opened) setView(view, false); else closeAll(); S.opened = true; };
   try {
     if (known(r.ride)) { if (r.ride !== null && S.ride?.id !== r.ride) { S.ride = find(S, `sat ${r.ride}`); S.opened = false; } open(r.view); } else if (!S.opened) open('globe');
@@ -178,9 +181,9 @@ const needBelt = () => S.beltJob ||= loadBelt().then(b => { S.belt = b; }).catch
 // ── Balloons ──
 async function getBalloons(wait = 0) {
   const pl = S.place, own = S.ask = {}; S.balloons = null; let got;
-  for (let left = wait; left > 0 && S.ask === own; left = S.view === 'balloons' ? S.touched + wait - performance.now() : 0) await new Promise(r => setTimeout(r, left));   // someone may still be moving through the list of cities, or zooming past on the way to another view
+  for (let left = wait; left > 0 && S.ask === own; left = S.view === 'balloons' ? S.zoomedAt + wait - performance.now() : 0) await new Promise(r => setTimeout(r, left));   // someone may still be moving through the list of cities, or zooming past on the way to another view
   if (S.ask !== own || S.view !== 'balloons') return;
-  try { if (!S.feeds.balloons) throw { why: 'off' }; got = await sky.load(pl); }
+  try { got = await sky.load(pl); }
   catch ({ why = 'silent', until }) {                                        // no live balloons, so show the saved ones and say why
     try { const x = await loadSample(); got = { ...x, sample: true }; } catch { got = { failed: true, balloons: [] }; }
     Object.assign(got, { why, until });
@@ -292,10 +295,10 @@ $('logo').addEventListener('click', () => $('about').showModal());
 $('about').addEventListener('click', e => { if (e.target === $('about') || e.target.closest('[data-close]')) $('about').close(); });
 
 // ── Touch, mouse and keys ──
-const fingers = new Map(); let moved = 0, pinch = 0;
+const fingers = new Map(); let moved = 0, pinch = 0, pinched = false;       // pinched: this touch became a zoom, so it is not a drag as well
 const touch = () => { S.touched = performance.now(); };
 const between = (lo, x, hi) => Math.max(lo, Math.min(hi, x));
-function zoom(k, firm = false) { touch(); const on = scale.push(S, k, performance.now(), firm); if (on) setView(on, false, true); }
+function zoom(k, firm = false) { S.zoomedAt = performance.now(); const on = scale.push(S, k, performance.now(), firm); if (on) setView(on, false, true); }
 /** The zoom buttons say where they lead, once this view has no more to give. */
 function gauge() {
   for (const [id, closer] of [['in', true], ['out', false]]) { const { text, off } = scale.button(S, closer), b = $(id); if (b.title !== text) { b.title = text; b.setAttribute('aria-label', text); } if (b.getAttribute('aria-disabled') !== String(off)) b.setAttribute('aria-disabled', off); }
@@ -308,17 +311,18 @@ function pan(x, y) {
   else { const R = Math.max(.8, Math.min(v.W, v.H - v.foot - v.head) / 2 * S.cam.zoom * RAD); S.cam.lon -= x / R / Math.max(.3, Math.cos(S.cam.lat * RAD)); S.cam.lat = between(-80, S.cam.lat + y / R, 80); }
   tick();
 }
-canvas.addEventListener('pointerdown', e => { touch(); canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) moved = 0; pinch = 0; });
+canvas.addEventListener('pointerdown', e => { S.gripped = true; canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) { moved = 0; pinched = false; } else pinched = true; pinch = 0; });
 canvas.addEventListener('pointermove', e => {
   const p = fingers.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') { const r = canvas.getBoundingClientRect(); S.over = pick(v.marks, e.clientX - r.left, e.clientY - r.top, 10); canvas.style.cursor = S.over ? 'pointer' : ''; } return; } const x = e.clientX - p[0], y = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(x) + Math.abs(y);
-  if (fingers.size === 2) { const [a, b] = [...fingers.values()], k = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(k / pinch); pinch = k; } else if (moved > 5) pan(x, y);
+  if (fingers.size === 2) { const [a, b] = [...fingers.values()], k = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(k / pinch); pinch = k; } else if (moved > 5 && !pinched) pan(x, y);
 });
+function letGo(e) { fingers.delete(e.pointerId); pinch = 0; S.gripped = fingers.size > 0; }
 canvas.addEventListener('pointerup', e => {
-  fingers.delete(e.pointerId); if (moved > 5) return;
+  letGo(e); if (moved > 5 || pinched) return;
   const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = pick(v.marks, x, y, e.pointerType === 'mouse' ? 10 : 22);
   if (best) select(best); else if (S.sel || S.choosing) goBack();
 });
-canvas.addEventListener('pointercancel', e => fingers.delete(e.pointerId)); canvas.addEventListener('pointerleave', () => { S.over = null; });
+canvas.addEventListener('pointercancel', letGo); canvas.addEventListener('pointerleave', () => { S.over = null; });
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.deltaMode ? 20 : e.ctrlKey ? 6 : 1) * .0015)); }, { passive: false });
 canvas.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;                            // those belong to the browser
@@ -391,6 +395,8 @@ async function start() {
   let D; try { D = await loadCore(); } catch (e) { console.error(e); panel.innerHTML = '<h2>The data did not load</h2><p>Reload the page to try again.</p>'; return; }
   Object.assign(S, D, { bodies: people(D.info) }); v.map = D.map;
   setPlace(place.opening(store, D.places, Intl.DateTimeFormat().resolvedOptions().timeZone), false);
+  for (const x of document.querySelectorAll('[data-balloons]')) x.hidden = !S.feeds.balloons;
+  if (!S.feeds.balloons) sky.forget();
   for (const x of document.querySelectorAll('[inert]')) x.inert = false;
   returnTo(location.hash, false); requestAnimationFrame(frame); setInterval(() => { tick(); if (S.view === 'ride' && !S.sel && !handling()) S.near = S.around.near; if (!S.playing) show(); }, 5000);
   // Follow someone who moves, but only if they chose their own location before and the browser still allows it.

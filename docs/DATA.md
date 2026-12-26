@@ -10,7 +10,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 | Moons, dwarf planets, asteroids, belts | [NASA/JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) and [Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html) | `scripts/update_solar.py`, by hand | About once a year | Free, no key |
 | Planets, Moon, Jupiter's moons on its card | Worked out in `web/src/deep.js` | None needed | Never | Published formulas from JPL and Meeus |
 | Magnetic north | [IGRF-14](https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf14coeffs.txt), first six degrees | Written into `web/src/north.js` | Good until 2030, then replace the numbers | Published by the IAGA working group and hosted by NOAA |
-| Weather balloons | [SondeHub](https://sondehub.org/) | `web/src/balloons.js`, from the visitor's browser | When Balloons opens, at most once per place per 10 minutes | CC BY-SA 2.0. Credit is on the page |
+| Weather balloons | [SondeHub](https://sondehub.org/) | `web/src/balloons.js`, from the visitor's browser | Never, while Balloons is switched off. Otherwise when it opens, at most once per place per 10 minutes | CC BY-SA 2.0. Credit is on the page |
 | Coastlines, borders, lakes | [Natural Earth](https://www.naturalearthdata.com/) | `web/data/map.json` | Never | Public domain |
 
 ## CelesTrak
@@ -32,6 +32,8 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - To refresh: `python3 scripts/update_solar.py`. It takes about a minute, asks Horizons one question at a time, and is not on a schedule.
 
 ## SondeHub
+**Balloons is switched off, so nothing contacts SondeHub.** The rules below apply if it comes back.
+
 Its [access page](https://github.com/projecthorus/sondehub-infra/wiki/3rd-party-predictor-access) says AI-written apps have pushed its costs above its donations. It limits rates, blocks offenders and has closed its landing prediction service to other apps.
 
 **What we do**
@@ -40,7 +42,7 @@ Its [access page](https://github.com/projecthorus/sondehub-infra/wiki/3rd-party-
 3. Hang up when they stop, leave the view or hide the tab.
 4. If it fails, show the last answer while it is under three hours old, then the saved evening of December 25, 2026, and always say why. Leave SondeHub alone for 10 minutes, then an hour if it fails again. If it says "slow down", an hour. If it says no, a day.
    An answer the page cannot read counts as a failure, so a changed format never looks like an empty sky.
-   **The off switch:** set `balloons` to `false` in `web/data/feeds.json` and push. Every page opened after that stops asking, and the view keeps working with the saved evening and links to SondeHub. Use it the day SondeHub asks.
+   **The off switch:** set `balloons` to `false` in `web/data/feeds.json` and push. Every page opened after that has no Balloons view, does not contact SondeHub, and clears the readings it had saved. It is off now. Set it to `true` to bring the view back.
 5. Thank the volunteers wherever their readings appear, and link to [their donation page](https://sondehub.org/go/donate) and [how to build a receiver](https://github.com/projecthorus/radiosonde_auto_rx/wiki).
 
 **What it recommends instead:** a shared mirror, so that visitors do not each connect. Asteria has no server, so it keeps traffic tiny. If visitor numbers grow, or SondeHub asks, move to a mirror.

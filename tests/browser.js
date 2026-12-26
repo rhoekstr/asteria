@@ -1,9 +1,10 @@
 /* A pretend browser, just big enough to run the real main.js: pages, clicks, history and a canvas that notices bad numbers. Nothing goes over the network. */
 import { text, json } from './helpers.js';
 const found = {}, on = {}, listed = new Map(); let waiting = [], clock = 0;
-export const asked = [], bad = [], gate = { crowd: null }; let round = 0;
+export const asked = [], bad = [], gate = { crowd: null }, flags = { balloons: true };   // flags stand in for data/feeds.json
+let round = 0, marks = '';
 const canvas = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => {
-  if (a.some(x => typeof x === 'number' && !Number.isFinite(x))) bad.push(`${k}(${a})`); if (k === 'arc') round = Math.max(round, a[2]);
+  if (a.some(x => typeof x === 'number' && !Number.isFinite(x))) bad.push(`${k}(${a})`); if (k === 'arc') { round = Math.max(round, a[2]); marks += a.slice(0, 2).map(x => x.toFixed(2)) + ' '; }
   return k === 'measureText' ? { width: a[0].length * 7 } : k === 'createRadialGradient' ? { addColorStop() {} } : undefined;
 }, set: (t, k, v) => { t[k] = v; return true; } });
 class Thing {
@@ -26,6 +27,7 @@ define('location', { get hash() { return steps[step].hash; }, pathname: '/', sea
 define('history', { get state() { return steps[step].state; }, pushState: (state, _, u) => { steps.length = ++step; steps.push({ hash: hashOf(u), state }); }, replaceState: (state, _, u) => { steps[step] = { hash: hashOf(u), state }; } });
 define('fetch', async url => {
   asked.push(url); if (url.includes('crowd') && gate.crowd) await gate.crowd;
+  if (url.endsWith('feeds.json')) return { ok: true, json: async () => flags, text: async () => JSON.stringify(flags) };
   if (url.startsWith('data/')) return { ok: true, text: async () => text('web/' + url), json: async () => json('web/' + url) };
   const now = new Date().toISOString(), list = json('web/data/balloons-sample.json').balloons.map(b => ({ serial: b.id, lat: b.lat, lon: b.lon, alt: b.alt, vel_v: b.up, vel_h: b.speed, heading: b.heading, datetime: now, temp: b.temp })); return { ok: true, json: async () => list, text: async () => JSON.stringify(list) };
 });
@@ -38,7 +40,9 @@ export const place = () => /<span>([^<]*)<\/span><button data-go="step/.exec(htm
 export const count = () => /id="count">([^<]*)/.exec(html())?.[1];
 export const depth = () => step;                                            // how many steps the browser's Back could take
 /** Draw some frames, and give back the size of the largest circle drawn, which on a globe is Earth. */
-export const frames = (n = 1) => { for (let i = 0; i < n; i++) { round = 0; clock += 50; const now = waiting; waiting = []; now.forEach(f => f(clock)); } return round; };
+export const frames = (n = 1) => { for (let i = 0; i < n; i++) { round = 0; marks = ''; clock += 50; const now = waiting; waiting = []; now.forEach(f => f(clock)); } return round; };
+/** Where the last frame put its circles, to tell whether the picture moved. */
+export const drawn = () => marks;
 export const fire = (id, name, e = {}) => { listed.get(name)?.forEach(f => f(e)); at(id).heard[name].forEach(f => f({ preventDefault() {}, ...e })); };
 /** Press a button in the panel. It has to be there. */
 export async function press(go) { if (!has(go)) throw new Error(`No button "${go}" under "${title()}"`); fire('panel', 'click', { target: { closest: () => ({ dataset: { go: go.replaceAll('&#39;', "'") } }) } }); await wait(5); }

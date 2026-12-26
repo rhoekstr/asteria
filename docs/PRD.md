@@ -26,7 +26,7 @@ The field is crowded, and other trackers show more. Asteria wins by being calm, 
 | View | What people see | What they can do |
 | --- | --- | --- |
 | Sky | The dome over them, with the Moon, the planets and the chosen satellites that are up | Turn it to match the way they face, or point a phone and be told what is there |
-| Balloons | A regional map with a stem showing each balloon's height | Follow one live, see where it may land, go and find it |
+| Balloons (switched off) | A regional map with a stem showing each balloon's height | Follow one live, see where it may land, go and find it |
 | Globe | About 10 named satellites with short trails, and about 130 small dots colored by kind | Tap one for its story, or choose a kind and narrow it down |
 | Solar system | The Sun, planets, 21 moons, 8 dwarf planets, asteroids, belts and 11 spacecraft | Turn and tilt it, go close to a planet and watch its moons go round, see how long a hello takes to arrive |
 | Ride | The view from a satellite: Earth going by below, and the 40 nearest others with their distances | Look around, choose a neighbor, or ride that one instead |
@@ -61,6 +61,8 @@ The page opens with the next thing they can see with their own eyes, such as "Lo
 Starlink has no topic of its own **(default)**. It is the blue in "Everything at once", which says how much of the sky it fills.
 
 ## 4. Balloons
+
+**Switched off since December 26, 2026.** Robert was worried about using SondeHub's service and wants a better approach first. With `balloons` set to `false` in `web/data/feeds.json`, the page has no Balloons view, never mentions it, never contacts SondeHub and clears any readings it saved. The zoom goes from Sky straight to Globe. The rest of this section describes the view for when it returns.
 
 Weather services launch together twice a day. Each balloon climbs for about two hours, pops, and comes down on a parachute. People go and find them.
 
@@ -129,7 +131,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 
 | Risk | What to do |
 | --- | --- |
-| SondeHub closes its service to outside apps | The view says so, shows a saved evening and links to SondeHub. `web/data/feeds.json` switches the feed off for everyone. Nothing else depends on it |
+| SondeHub closes its service to outside apps | `web/data/feeds.json` switches the whole view off for everyone, as it is now. Nothing else depends on it |
 | GitHub pauses scheduled jobs after 60 quiet days in a public repository | It emails first. The page also shows the age of its data |
 | A highlighted satellite dies or falls | The script warns when one is missing. Check statuses monthly |
 | Someone gets hurt chasing a balloon | Keep the safety note on the balloon view, not behind a link |

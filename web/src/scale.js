@@ -1,7 +1,7 @@
 /* Four of the views are one long zoom: your own sky, the balloons around you, the globe, and the solar system.
-   Zoom past the end of one and the next one opens where this one left off. Riding along stands apart. */
+   Zoom past the end of one and the next one opens where this one left off. Balloons may be switched off, and then the zoom skips it. Riding along stands apart. */
 import { CLOSE } from './draw-solar.js';
-const SCALE = ['sky', 'balloons', 'globe', 'solar'];
+const SCALE = ['sky', 'balloons', 'globe', 'solar'], along = S => SCALE.filter(x => x !== 'balloons' || S.feeds.balloons);
 export const WIDE = .72;                                                      // how much of the space the whole globe fills
 const NAMES = { sky: 'your sky', balloons: 'balloons', globe: 'the globe', solar: 'the solar system' };
 const RANGE = { sky: [1, 1], balloons: [2.5, 14], globe: [.1, 3], solar: [1, CLOSE], ride: [.55, 5] };
@@ -11,7 +11,7 @@ const FIRM = .5, PAUSE = 600, FORGET = 1000;                                 // 
 export const way = (from, to) => SCALE.includes(from) && SCALE.includes(to) ? Math.sign(SCALE.indexOf(from) - SCALE.indexOf(to)) : 0;
 /** With something other than Earth or the Moon chosen in the solar system, zooming in looks closer at that instead of coming home. */
 const away = S => S.view === 'solar' && S.sel && !['Earth', 'Moon'].includes(S.sel.name);
-export const beyond = (S, closer) => S.view === 'ride' || closer && away(S) ? null : SCALE[SCALE.indexOf(S.view) + (closer ? -1 : 1)] || null;
+export const beyond = (S, closer) => S.view === 'ride' || closer && away(S) ? null : along(S)[along(S).indexOf(S.view) + (closer ? -1 : 1)] || null;
 const range = S => away(S) ? [1, CLOSE * 2.5] : RANGE[S.view];
 const level = S => S.view === 'solar' ? S.sun.to : S.view === 'ride' ? S.eye.zoom : S.view === 'sky' ? 1 : S.zoomTo;
 function set(S, x) { if (S.view === 'solar') S.sun.to = x; else if (S.view === 'ride') S.eye.zoom = x; else S.zoomTo = x; }

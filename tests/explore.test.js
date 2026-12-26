@@ -30,6 +30,9 @@ const run = (S, seconds = 5, aim) => { for (let i = 0; i < seconds * 20; i++) mo
 test('the globe turns by itself, but not when it was paused or just touched', () => {
   assert.ok(run(page()).cam.lon < -3); assert.equal(run(page({ still: true })).cam.lon, 0); assert.equal(run(page({ touched: 0 })).cam.lon, 0); assert.equal(run(page({ view: 'sky' })).cam.lon, 0);
 });
+test('nothing turns while a hand is on it, and it carries on as soon as the hand is off', () => {
+  const S = page({ gripped: true }); assert.equal(run(S).cam.lon, 0); S.gripped = false; assert.ok(run(S).cam.lon < -3);
+});
 test('the view stays near home while lines point there, and follows a chosen satellite the short way round', () => {
   const S = page({ topic: 'g' }); for (let i = 0; i < 20; i++) { run(S); assert.ok(Math.abs(S.cam.lon) < 30); }
   const T = run(page({ sel: { mm: 15 }, cam: { lat: 0, lon: 170 } }), 5, { lat: 10, lon: -170 }); assert.ok(Math.abs(T.cam.lon - 190) < 1 && Math.abs(T.cam.lat - 10) < 1);

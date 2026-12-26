@@ -51,6 +51,12 @@ test('zooming away after Back does not swallow the card that Back led to', async
   await b.view('globe'); await b.press('sat 20580'); const out = async (key, end) => { for (let i = 0; i < 60 && location.hash !== end; i++) { await b.zoom(key); b.frames(2); if (location.hash === end) await b.wait(620); } };
   await b.wait(620); await out('-', '#solar'); await out('+', ''); await b.browser(-1); assert.equal(b.title(), 'Hubble'); await out('-', '#solar'); await b.browser(-1); assert.equal(b.title(), 'Hubble');
 });
+test('zooming does not stop the picture from moving, and time that is playing plays on into the next view', async () => {
+  const turned = async () => { const at = b.drawn(); b.frames(40); return at !== b.drawn(); };
+  await b.view('solar'); await b.press('group planet'); b.frames(60); await b.wheel(-200); b.frames(200); assert.ok(await turned(), 'still turning after a zoom');
+  await b.view('globe'); await b.wait(620); b.fire('play', 'click'); b.fire('play', 'click'); b.frames(5); const label = () => b.words('play'); const was = label();
+  await b.zoom('-', 1); for (let i = 0; i < 30 && location.hash !== '#solar'; i++) await b.zoom('-'); assert.equal(location.hash, '#solar'); assert.equal(label(), was);
+});
 test('Command and minus belong to the browser', async () => { await b.view('sky'); await b.wait(620); b.fire('c', 'keydown', { key: '-', metaKey: true }); assert.equal(location.hash, '#sky'); });
 test('a key held down stops at the end of a view', async () => { await b.view('globe'); await b.wait(620); await b.zoom('-', 60, true); assert.equal(location.hash, ''); await b.zoom('-', 1); assert.equal(location.hash, '#solar'); });
 test('tapping the picture opens what is there, in every view, and tapping empty space goes back', async () => {

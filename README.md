@@ -1,6 +1,6 @@
 # Asteria
 
-What is above you right now, and what you can do with it. It is one long zoom: your own sky, the weather balloons around you, the satellites around Earth, then the planets, moons, dwarf planets and probes beyond. Point your phone at the sky to see what is there, or ride along on a satellite and watch the others go by. Free, with no account and no tracking.
+What is above you right now, and what you can do with it. It is one long zoom: your own sky, the satellites around Earth, then the planets, moons, dwarf planets and probes beyond. Point your phone at the sky to see what is there, or ride along on a satellite and watch the others go by. Free, with no account and no tracking.
 
 **Open it: https://asteria.awrylabs.com**
 
@@ -20,7 +20,7 @@ There is nothing to install or build. You need Python 3, and Node 20 or later fo
 - `CLAUDE.md`: working rules
 
 ## Thank you, SondeHub
-The balloon view exists because of [SondeHub](https://sondehub.org/). Volunteers around the world put up radio receivers, listen for weather balloons, and pay to share what they hear. If you enjoy it, please support them: [give a little](https://sondehub.org/go/donate), or [build a receiver](https://github.com/projecthorus/radiosonde_auto_rx/wiki) and add your own patch of sky.
+The balloon view is switched off while we look for a way to use less of SondeHub's service. It exists because of [SondeHub](https://sondehub.org/). Volunteers around the world put up radio receivers, listen for weather balloons, and pay to share what they hear. If you enjoy it, please support them: [give a little](https://sondehub.org/go/donate), or [build a receiver](https://github.com/projecthorus/radiosonde_auto_rx/wiki) and add your own patch of sky.
 
 If you copy this code, keep its limits on how often it asks SondeHub for data. Those limits are there to protect them.
 
