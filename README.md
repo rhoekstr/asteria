@@ -15,3 +15,7 @@ Test it: `npm test`
 Check it is ready to launch: `npm run release` (fails until every story has a source)
 
 Start with: "Read CLAUDE.md and the docs, then do step 0."
+
+## License
+
+The code is under the [MIT License](LICENSE). The data belongs to the people who gather it and keeps its own terms: see `docs/DATA.md`. The balloon readings are from [SondeHub](https://sondehub.org/) and its volunteers, under [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). They run it on their own time and money, so please [support them](https://sondehub.org/go/donate).
