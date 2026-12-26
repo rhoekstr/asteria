@@ -16,6 +16,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - The active list leaves out silent satellites, so the script asks for each of those by number.
 - The scripts have run live from GitHub's machines since December 26, 2026. They ask at most three times a day, and keep the last good files if CelesTrak refuses or sends too little.
 
+- Every claim in `stories.json` and `bodies.json` has a `source`, which the cards link to. If it can go out of date, it also has a `checked` date. Read the source again before you change that date.
 - If you change a refresh script, `stories.json`, `bodies.json` or `orbit.js`, commit fresh data too. The site uses the files in the repository until the next refresh.
 
 ## Horizons

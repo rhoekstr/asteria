@@ -106,7 +106,7 @@ async function getBalloons(wait = 0) {
   if (S.ask !== own || S.view !== 'balloons') return;
   try { if (!S.feeds.balloons) throw { why: 'off' }; got = await sky.load(pl); }
   catch ({ why = 'silent', until }) {                                        // no live balloons, so show the saved ones and say why
-    try { const x = await loadSample(); got = { ...x, sample: true, now: Math.max(...x.balloons.map(b => Date.parse(b.time))) }; } catch { got = { failed: true, balloons: [] }; }
+    try { const x = await loadSample(); got = { ...x, sample: true }; } catch { got = { failed: true, balloons: [] }; }
     Object.assign(got, { why, until });
   }
   if (S.ask !== own) return; S.balloons = got;
@@ -239,7 +239,7 @@ const PICTURES = {
   },
   balloons(d) {
     const P = draw.projector(v, S.cam), B = S.balloons; draw.earth(v, P, d, { borders: true, night: false }); draw.here(v, P, S.place);
-    draw.balloons(v, P, B?.balloons || [], { sel: S.sel, path: S.landing?.path, place: S.place, cities: S.places, stateOf: b => sky.state(b, B.now) });
+    draw.balloons(v, P, B?.balloons || [], { sel: S.sel, path: S.landing?.path, place: S.place, cities: S.places, stateOf: b => sky.stateIn(B, b) });
   },
   probes(d) {
     updateBodies(d); let path = null;

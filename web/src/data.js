@@ -32,6 +32,7 @@ export async function loadCore() {
   for (const s of sats) {
     const story = stories.satellites[s.id], use = stories.useful[s.id]; if (!story && !use) continue;
     s.title = use?.name || story.name; s.text = story?.story || use.text; s.year = story?.year; s.do = use?.do; s.link = use?.link;
+    s.source = (story || use).source; s.checked = (story || use).checked;
   }
   sats.sort((a, b) => stories.highlights.indexOf(a.id) - stories.highlights.indexOf(b.id));
   places.forEach(p => { p.u = unit(p.lat, p.lon); });

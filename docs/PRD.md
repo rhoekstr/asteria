@@ -101,7 +101,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 
 **Step 2. Your picture from space.** Test whether the page can load a recent Sentinel-2 image of the area directly, with no server. If it can, show it on the Sentinel-2 card with its date. If not, keep the link.
 
-**Step 3. Get the facts right.** Give every story and probe a source, fix what does not hold up, and pass `npm run release`.
+**Step 3. Get the facts right.** Give every story and probe a source, fix what does not hold up, and pass `npm run release`. Done December 26, 2026. Claims that can change carry the day they were checked, and the release check fails after three months without another look.
 
 **Step 4. Launch.** Point asteria.awrylabs.com at GitHub Pages, add a page to awrylabs.com, and check it on an iPhone, an Android phone and with VoiceOver.
 

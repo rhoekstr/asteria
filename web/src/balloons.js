@@ -24,6 +24,8 @@ export function state(b, now = Date.now()) {
   if (!falling && age > SILENT) return 'quiet';
   return b.up === null ? 'unknown' : b.up > .5 ? 'up' : falling ? 'falling' : 'level';
 }
+/** In the saved evening each balloon is shown as it was when last heard. Otherwise most would count as landed by the final reading. */
+export const stateIn = (B, b) => state(b, B.sample ? Date.parse(b.time) : B.now);
 /** Whole degrees of a listed city, or a point rounded to 10 degrees when none is near. Never a person's own position. See place.js. */
 export const askUrl = ({ askAs, ...city }) => { const pl = askAs || city; return `${API}/sondes?lat=${Math.round(pl.lat)}&lon=${Math.round(pl.lon)}&distance=${REACH}&last=${HOURS * 3600}`; };
 

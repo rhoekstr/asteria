@@ -9,7 +9,7 @@ There is nothing to install or build. You need Python 3, and Node 20 or later fo
 
 - `npm start`, then open http://localhost:8000
 - `npm test` checks the math and the rules against independent reference values
-- `npm run release` checks it is ready to launch. It fails until every story has a source
+- `npm run release` checks it is ready to launch. It also fails when a claim that can change has not been checked for three months
 
 ## Find your way around
 - `web/`: the site itself, as plain files. `src/main.js` holds what you are looking at, `panel.js` writes the panel, `draw.js` draws the picture, `place.js` works out where you are, `onward.js` picks where to go next, `motion.js` moves the picture, and `balloons.js` keeps to SondeHub's limits

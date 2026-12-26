@@ -1,9 +1,10 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { text } from './helpers.js'; import * as b from '../web/src/balloons.js'; import * as m from '../web/src/mqtt.js';
+import { json, text } from './helpers.js'; import * as b from '../web/src/balloons.js'; import * as m from '../web/src/mqtt.js';
 const raw = { serial: 'Y1', lat: 38, lon: -85, alt: 20000, vel_v: 5, vel_h: 20, heading: 90, datetime: '2026-12-26T00:00:00Z', temp: -250.9, uploader_callsign: 'N0CALL', uploader_position: '38.1,-85.1', uploader_antenna: 'x' };
 test('volunteers names and positions never get past the door', () => { const t = JSON.stringify(b.tidy(raw)); assert.ok(!/uploader|N0CALL|38\.1/.test(t)); });
 test('broken readings are dropped', () => { assert.equal(b.tidy(raw).temp, null); assert.equal(b.tidy({ ...raw, lat: 0, lon: 0 }), null); assert.equal(b.tidy({ ...raw, lat: 'x' }), null); });
 test('rising, falling and landed', () => { assert.deepEqual([[20000, 5], [20000, -9], [20000, null], [400, -5], [400, 5]].map(([alt, up]) => b.state({ alt, up })), ['up', 'falling', 'unknown', 'down', 'up']); });
+test('the saved evening shows each balloon as it was last heard', () => { const { balloons } = json('web/data/balloons-sample.json'), flying = balloons.filter(x => !['down', 'quiet'].includes(b.stateIn({ sample: true }, x))); assert.ok(flying.length >= 5, `${flying.length} in the air`); });
 test('we ask about whole degrees only', () => assert.ok(b.askUrl({ lat: 38.2527, lon: -85.7585 }).includes('lat=38&lon=-86&')));
 test('launch waves are at 11:00 and 23:00 Greenwich time', () => { assert.equal(b.nextWave(Date.UTC(2026, 11, 26, 5)).toISOString(), '2026-12-26T11:00:00.000Z'); assert.equal(b.nextWave(Date.UTC(2026, 11, 26, 11, 30)).toISOString(), '2026-12-26T23:00:00.000Z'); });
 /** Runs fn with a pretend SondeHub. `web.status` 0 means no network. */
