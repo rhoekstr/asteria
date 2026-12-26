@@ -8,6 +8,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 | Launch and decay dates | CelesTrak `satcat.csv` | Same script | Same | Same |
 | Probe positions | [NASA/JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) | `scripts/update_probes.py` | Weekly | Free, no key |
 | Planets, Moon, Jupiter's moons | Worked out in `web/src/deep.js` | None needed | Never | Published formulas from JPL and Meeus |
+| Magnetic north | [IGRF-14](https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf14coeffs.txt), first six degrees | Written into `web/src/north.js` | Good until 2030, then replace the numbers | Published by the IAGA working group and hosted by NOAA |
 | Weather balloons | [SondeHub](https://sondehub.org/) | `web/src/balloons.js`, from the visitor's browser | When Balloons opens, at most once per place per 10 minutes | CC BY-SA 2.0. Credit is on the page |
 | Coastlines, borders, lakes | [Natural Earth](https://www.naturalearthdata.com/) | `web/data/map.json` | Never | Public domain |
 

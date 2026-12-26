@@ -2,10 +2,9 @@
    Then it waits. Pause stops it for good, in this browser. People who ask their device for less motion never get it. */
 const REST = 12e3, TURN = 2, SWAY = 26, DRIFT = .015;                       // ms after a touch, degrees a second, degrees, radians a second
 const PACE = { globe: 2, sky: 1, probes: 6 * 1440 };                        // minutes that pass each second once someone presses Play
-export const plays = view => view in PACE;
 
 /** Does this view move by itself right now, or would it if nobody had just touched it? */
-export const drifts = S => !S.still && !S.sel && !S.choosing && (S.view === 'globe' || S.view === 'probes');
+export const drifts = S => !S.still && !S.choosing && !S.sel && (S.view === 'globe' || S.view === 'probes');
 
 export function step(S, now, dt, aim) {
   if (S.playing) S.offset += PACE[S.view] * dt;

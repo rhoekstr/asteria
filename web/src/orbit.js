@@ -3,7 +3,7 @@
    Fine for watching. Never use it for collision warnings or reentry timing.
    Time everywhere is d: days since 2026-12-26 00:00 UTC. */
 export const RAD = Math.PI / 180, TAU = 2 * Math.PI, RE = 6378.137, DAY = 864e5;
-export const ZERO = Date.UTC(2026, 11, 26);
+const ZERO = Date.UTC(2026, 11, 26);
 const MU = 398600.4418, J2 = .00108262998;
 export const toDate = d => new Date(ZERO + d * DAY), toDays = ms => (ms - ZERO) / DAY;
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -50,7 +50,7 @@ export function look(pl, p) {
   return { el: Math.asin(dot(x, pl.u) / r) / RAD, az: (Math.atan2(dot(x, pl.e), dot(x, pl.n)) / RAD + 360) % 360 };
 }
 export const sunHeight = (pl, d) => Math.asin(dot(toGround(sun(d), turn(d)), pl.u)) / RAD;
-export const inSunlight = (p, s) => { const k = dot(p, s); return k > 0 || Math.hypot(p[0] - k * s[0], p[1] - k * s[1], p[2] - k * s[2]) > RE; };
+const inSunlight = (p, s) => { const k = dot(p, s); return k > 0 || Math.hypot(p[0] - k * s[0], p[1] - k * s[1], p[2] - k * s[2]) > RE; };
 
 /** The next time it clears 10 degrees, and the next time eyes alone could see it (dark here, sunlit there). */
 export function nextPass(s, pl, d, days = 5, wantEyes = false) {

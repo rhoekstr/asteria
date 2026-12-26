@@ -1,6 +1,6 @@
 # Asteria
 
-What is above you right now, and what you can do with it: satellites, planets, weather balloons and deep-space probes. Free, with no account and no tracking.
+What is above you right now, and what you can do with it: satellites, planets, weather balloons and deep-space probes. Point your phone at the sky to see what is there, or ride along on a satellite and watch the others go by. Free, with no account and no tracking.
 
 **Open it: https://asteria.awrylabs.com**
 
@@ -8,11 +8,11 @@ What is above you right now, and what you can do with it: satellites, planets, w
 There is nothing to install or build. You need Python 3, and Node 20 or later for the tests.
 
 - `npm start`, then open http://localhost:8000
-- `npm test` checks the math and the rules against independent reference values
+- `npm test` checks the math and the rules against independent reference values, and drives the real page in a pretend browser (`tests/browser.js`)
 - `npm run release` checks it is ready to launch. It also fails when a claim that can change has not been checked for three months
 
 ## Find your way around
-- `web/`: the site itself, as plain files. `src/main.js` holds what you are looking at, `panel.js` writes the panel, `draw.js` draws the picture, `place.js` works out where you are, `onward.js` picks where to go next, `motion.js` moves the picture, and `balloons.js` keeps to SondeHub's limits
+- `web/`: the site itself, as plain files. `src/main.js` holds what you are looking at, `panel.js` writes the panel, `draw.js` draws the picture, `browse.js` sorts and narrows the satellites, `ride.js` and `draw-ride.js` are the view from a satellite, `compass.js` and `north.js` work out where a phone points, `route.js` writes the page's address, `place.js` works out where you are, `onward.js` picks where to go next, `motion.js` moves the picture, and `balloons.js` keeps to SondeHub's limits
 - `scripts/`: refresh the satellites and probes
 - `.github/workflows/site.yml`: runs the refresh three times a day and publishes to GitHub Pages
 - `docs/PRD.md`: what to build and in what order

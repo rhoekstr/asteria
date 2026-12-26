@@ -14,42 +14,47 @@ A free web page for curious people. It answers two questions: what is above me r
 The field is crowded, and other trackers show more. Asteria wins by being calm, plain and useful in the first ten seconds. It should stay small.
 
 **What matters most, in order**
-1. The first screen is calm. A few named things, not a cloud of dots.
+1. The first screen is calm. A dozen named things at most, among small quiet dots colored by kind. Never the full crowd.
 2. Everything offers something to do: look up, open a picture, go and find it.
 3. What it says is true, dated and sourced.
 4. It costs nothing to run and is a good guest of the people who supply the data.
 
 **Not included:** flights, accounts, alerts, ads, an iPhone app, collision or reentry predictions.
 
-## 2. The four views
+## 2. The five views
 
 | View | What people see | What they can do |
 | --- | --- | --- |
-| Globe | About 10 named satellites with short trails | Tap one for its story, or open a topic |
-| Sky | The dome over them, with the Moon, planets and the same few satellites | Turn it to match the way they face |
+| Globe | About 10 named satellites with short trails, and about 130 small dots colored by kind | Tap one for its story, or choose a kind and narrow it down |
+| Sky | The dome over them, with the Moon, the planets and the chosen satellites that are up | Turn it to match the way they face, or point a phone and be told what is there |
+| Ride | The view from a satellite: Earth going by below, and the 40 nearest others with their distances | Look around, choose a neighbor, or ride that one instead |
 | Balloons | A regional map with a stem showing each balloon's height | Follow one live, see where it may land, go and find it |
 | Probes | The solar system from above, with 11 spacecraft | See how long a hello takes to arrive |
 
-The panel beside the picture shows one thing at a time: a list, a topic or a card. A Back button leads out, one step at a time.
+The panel beside the picture shows one thing at a time: a list, a topic or a card. A Back button always leads to the list.
 
-**Finding your way.** Each satellite's card ends with "Where next": a few others and the reason for each, such as the closest one right now. "Surprise me" picks one with a story.
+**Finding your way.** On Globe and Sky, a row of kinds sits above the list, one tap apart. "In my sky now", height and who runs it narrow it further, and the picture shows exactly what the list does. The choice carries over between Globe and Sky. Arrows on a card step through that list. The browser's own Back button works, and every card has its own address, which never says where the person is. A balloon's name stays out of the address, because it would give away their region. Each satellite's card ends with "Where next": a few others and the reason for each, such as a close one or the next one higher. "Surprise me" picks one with a story.
 
 **Your place.** Asteria guesses a city from the time zone. The place button opens a search of the cities it knows, and "Use my location" for everyone else.
+
+Each satellite's card has a small live window showing the view from it. Tapping the window rides along.
+
+**Riding along** happens in real time, because satellites pass each other fast enough to see. Pause holds it still and Play carries on, live. The list of neighbors keeps its order while someone is using it. The page says that positions can be ten miles off or more, so two dots that meet are not a near miss. Only satellites can be ridden **(default)**.
 
 **Motion.** The globe and the solar system move slowly until touched, and the globe follows a chosen satellite. The pause button stops that, and is remembered. People who ask their device for less motion never get it. Play moves time forward.
 
 The page opens with the next thing they can see with their own eyes, such as "Look up today at 6:53 AM."
 
-## 3. Topics on the globe
+## 3. Kinds on the globe
 
-| Topic | Shows | Why it is there |
+| Kind | Shows | Why it is there |
 | --- | --- | --- |
 | What finds your phone | GPS, with a line from each one in reach | People use it daily and never see it |
 | What answers with no signal | Globalstar, which carries iPhone emergency messages | Tells you which way to face |
 | What watches the weather | GOES, NOAA, Metop and others | Links to live pictures |
 | What is losing height | The lowest satellites still sinking, and what came down lately | Robert's firm ask |
 | What has a story | 21 historic satellites | Robert's ask |
-| Everything at once | All of them, loaded only when chosen | One moment of awe, then back to calm |
+| Everything at once | All of them, about 1.5 MB. Loaded only for this, for Ride and for search | One moment of awe, then back to calm |
 
 Starlink has no topic of its own **(default)**. It is the blue in "Everything at once", which says how much of the sky it fills.
 
@@ -72,7 +77,7 @@ Weather services launch together twice a day. Each balloon climbs for about two 
 
 ## 6. What already works
 
-All four views, on desktop and phone, by touch, mouse and keyboard. Pass times, planet positions, balloon following, search, saved place and the refresh scripts.
+All five views, on desktop and phone, by touch, mouse and keyboard. Pass times, planet positions, balloon following, search, saved place and the refresh scripts.
 
 | Checked against | Result |
 | --- | --- |
@@ -80,6 +85,7 @@ All four views, on desktop and phone, by touch, mouse and keyboard. Pass times, 
 | Space Station pass times | Within a minute |
 | PyEphem planets | Within 0.1° |
 | NASA Horizons, Voyager 1 a month on | Matches |
+| Magnetic north | Within 2.5° of NOAA's published test values |
 | Live balloon feed | Works against SondeHub itself, December 26, 2026: 12 balloons, live readings and a landing estimate |
 
 Satellites that are about to fall drift faster, so their positions are good for about half a day.
@@ -95,7 +101,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 
 **Step 1. The phone in your hand.**
 1. A "Use my location" button beside the city list. It first asks when tapped. Later visits check again if the browser still allows it. The position stays in the browser. Done December 26, 2026.
-2. A "Point my phone" button in Sky that turns the dome with the compass. iPhones need permission from a tap.
+2. A "Point my phone" button in Sky that turns the dome with the compass, marks where the back of the phone points, and names what is there. Built December 26, 2026, and tested only with made-up readings. It corrects for magnetic north. It takes north from the compass while the phone is held low, then follows the motion sensors, because nobody documents how an iPhone's compass reads once upright.
 
 **Gate:** Robert stands outside with an iPhone, and the Moon or a planet is where the page says.
 
@@ -107,7 +113,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 
 ## 8. Done means
 
-- The first screen shows 12 things or fewer, all with readable names, at phone width.
+- The first screen draws 12 things or fewer large and named, at phone width. Robert asked for more to see on December 26, 2026, so the rest are small dots without names.
 - It loads under 300 KB before "Everything at once", not counting fonts.
 - Everything on the picture can be reached from the panel by keyboard.
 - With every source switched off, it still opens, shows its last data and says how old that is.

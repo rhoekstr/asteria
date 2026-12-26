@@ -6,11 +6,13 @@ export const owner = code => OWNERS[code];
 const withThe = name => /^(United|European)/.test(name) ? 'the ' + name : name;
 const least = (list, f) => list.reduce((best, x) => !best || f(x) < f(best) ? x : best, null);
 
-export function onward(sats, s, d, seen = new Set()) {
+/** `mine` is the list someone is looking through, if they chose one. The nearest from it comes first. */
+export function onward(sats, s, d, seen = new Set(), mine = []) {
   const known = sats.filter(x => x !== s && (x.text || x.topics.includes('w'))), fresh = known.filter(x => !seen.has(x.id)), pool = fresh.length > 3 ? fresh : known;
   const miles = (x, d) => { const at = [...position(s, d)], p = position(x, d); return Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) * .621371; };
   const born = x => Date.parse(x.launched), out = [];
   const add = (among, f, why) => { const x = least(among.filter(y => !out.some(o => o.sat === y)), f); if (x) out.push({ sat: x, why: d => why(x, d) }); };
+  if (mine.length) add(mine.filter(x => x !== s), x => miles(x, d), (x, d) => `${num(miles(x, d))} miles from it, in your list`);
   add(pool, x => miles(x, d), (x, d) => `${num(miles(x, d))} miles from it`);
   add(pool.filter(x => x.a > s.a * 1.02), x => x.a, () => 'the next one higher');
   if (owner(s.owner)) add(pool.filter(x => x.owner === s.owner), x => Math.abs(born(x) - born(s)) || 0, () => `also from ${withThe(owner(s.owner))}`);

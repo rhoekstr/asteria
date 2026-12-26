@@ -5,9 +5,15 @@ import * as draw from './draw.js';
 import * as sky from './balloons.js';
 import * as place from './place.js';
 import * as motion from './motion.js';
+import * as ride from './ride.js';
+import * as compass from './compass.js';
+import * as route from './route.js';
+import { declination } from './north.js';
+import { ride as drawRide } from './draw-ride.js';
+import { TOPICS, chosen, keyOf, narrowed, noFilter } from './browse.js';
 import { surprise, onward } from './onward.js';
 import { loadCore, loadCrowd, loadSample } from './data.js';
-import { render, towns, TOPICS } from './panel.js';
+import { render, towns } from './panel.js';
 import { esc, num, dir, clock, inZone, setZone } from './words.js';
 
 const $ = id => document.getElementById(id), canvas = $('c'), panel = $('panel');
@@ -18,12 +24,14 @@ const store = {
 };
 const less = matchMedia('(prefers-reduced-motion: reduce)'), calm = less.matches;
 const S = {
-  view: 'globe', topic: null, sel: null, trail: [], next: [], seen: new Set(), all: false, choosing: false, locating: null,
+  view: 'globe', topic: null, sel: null, from: null, row: [], filter: noFilter(), next: [], seen: new Set(), all: false,
+  ride: null, around: { near: [], beside: [] }, show: 'all', eye: { yaw: 0, pitch: -10, zoom: 1 }, hold: calm, stopped: null, near: [], handled: -1e9, at: -1, canPoint: compass.able(), aim: null, pointing: '', choosing: false, locating: null,
   offset: 0, playing: false, still: calm || store.get('asteria still') === 'yes', calm, touched: -1e9, held: false, speed: 0,
   face: 180, turnBy: 0, solarZoom: 1, cam: { lat: 20, lon: 0, zoom: WIDE }, zoomTo: WIDE, balloons: null, crowd: null, crowdFailed: false, bodies: [],
 };
 const v = { g: canvas.getContext('2d'), W: 0, H: 0, dpr: 1, foot: 0, head: 0, marks: [], labels: [] };
-const time = () => toDays(Date.now()) + S.offset / 1440;
+/** The moment on show. Riding moves fast enough to notice, so there the pause button holds it still, and lets it go again. */
+const time = () => { const live = toDays(Date.now()) + S.offset / 1440; if (S.view !== 'ride' || !S.hold) { S.stopped = null; return live; } return S.stopped ??= live; };
 const say = text => { $('say').textContent = text; };
 
 function updateBodies(d) {
@@ -60,43 +68,104 @@ function note() {
   return `Orbits from CelesTrak, ${age}${days > 6 ? '. Low satellites will be out of place' : ''}. Probe positions from NASA/JPL Horizons${probes}. Map from Natural Earth.`;
 }
 /** Clear whatever is open on top of a view or a list. */
-function closeAll() { stopFollowing(); S.sel = null; S.trail = []; S.all = false; S.choosing = false; S.locating = S.finding = null; S.held = false; }
+function closeAll() { stopFollowing(); S.sel = S.from = null; S.all = false; S.choosing = false; S.locating = S.finding = null; S.held = false; }
 function goTo(p) { S.cam.lon = p.lon; S.cam.lat = Math.max(-60, Math.min(60, p.lat)); }
 
+const TOPICAL = ['globe', 'sky'];                                              // the kind and the filters carry over between these
+const MOVE = 'Drag or use the arrow keys to move it.', ZOOM = 'Plus and minus zoom.', LISTED = 'Everything in it can also be reached from the panel.';
+const LABELS = { globe: `The globe, with satellites around it. ${MOVE} ${ZOOM} ${LISTED}`, sky: `The sky above you. ${MOVE} ${LISTED}`, ride: `The view from a satellite. Drag or use the arrow keys to look around. ${ZOOM} ${LISTED}`, balloons: `A map of weather balloons. ${MOVE} ${ZOOM} ${LISTED}`, probes: `The solar system from above. ${MOVE} ${ZOOM} ${LISTED}` };
 function setView(name, focus = true) {
   const far = name === 'probes', map = name === 'balloons', r = $('slide');
-  closeAll(); S.view = name; S.topic = null; S.offset = 0; S.playing = false;
+  closeAll(); stopPointing(); if (!(TOPICAL.includes(name) && TOPICAL.includes(S.view))) { S.topic = null; S.filter.who = ''; }
+  S.view = name; S.hold = S.calm; canvas.setAttribute('aria-label', LABELS[name]); S.offset = 0; S.stopped = null; S.playing = false;
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.view === name);
   r.min = far ? -525600 : -720; r.max = far ? 525600 : 720; r.step = far ? 1440 : 1; r.value = 0; r.setAttribute('aria-label', far ? 'Move time, one year either way' : 'Move time, 12 hours either way');
-  $('time').hidden = map; measure(); goTo(S.place);
+  $('time').hidden = map; $('point').hidden = name !== 'sky' || !S.canPoint; measure(); goTo(S.place);
   if (map) { S.cam.lat = S.place.lat; S.cam.zoom = S.zoomTo = 5; getBalloons(focus ? 0 : 1200); }
-  else { S.zoomTo = WIDE; if (S.cam.zoom > 2) S.cam.zoom = WIDE; if (name === 'globe') S.cam.lat -= 12 * Math.sign(S.place.lat); }
-  tick(); show(focus);
+  else { S.zoomTo = rest(); if (S.cam.zoom > 2) S.cam.zoom = WIDE; if (name === 'globe') S.cam.lat -= 12 * Math.sign(S.place.lat); }
+  if (name === 'ride') board(S.ride || S.sats.find(s => s.id === 25544) || S.sats[0]);
+  tick(); show(focus); mark();
 }
-function select(item) {
-  const from = S.sel; stopFollowing(); S.choosing = false; S.held = false; S.all = false;
-  if (item?.mm) {
-    if (from?.mm && from !== item) S.trail.push(from);
-    S.seen.add(item.id); S.next = onward(S.sats, item, time(), S.seen);
-    if (S.view === 'globe') S.zoomTo = Math.min(.8, Math.max(.12, .8 * 6378 / item.a));
-  } else S.trail = [];
-  S.sel = item; show(true);
+/** The address follows what is open. `swap` replaces the last step instead of adding one, for stepping through a list. */
+function mark(swap = false) {
+  if (S.returning) return; const to = route.write(S), balloon = S.view === 'balloons' && S.sel?.id || null;
+  if (to !== location.hash || balloon !== (history.state?.balloon ?? null)) history[swap ? 'replaceState' : 'pushState']({ balloon }, '', to || location.pathname + location.search);
 }
+/** Open what the address says: on arrival, and when someone uses the browser's Back or Forward.
+    A satellite from the full list may take a while to load. The view opens first, and anything the person does in the meantime wins. */
+async function returnTo(hash, focus = true) {
+  const r = route.read(hash), balloon = r.view === 'balloons' && history.state?.balloon, own = S.returning = {}, known = id => id === null || !!findItem('sat', id), one = r.kind === 'sat' ? r.id : null;
+  const open = view => { if (view !== S.view || !S.opened) setView(view, false); else { closeAll(); if (view === 'globe') S.zoomTo = WIDE; } S.opened = true; };
+  try {
+    if (known(r.ride)) { if (r.ride !== null && S.ride?.id !== r.ride) { S.ride = findItem('sat', r.ride); S.opened = false; } open(r.view); } else if (!S.opened) open('globe');
+    if (r.topic !== S.topic) setTopic(r.topic);
+    S.row = []; S.at = -1; S.wanted = balloon; updateBodies(time());
+    if (!known(one) || !known(r.ride)) {
+      show(focus); await needCrowd(); if (S.returning !== own) return;
+      if (r.ride !== null && known(r.ride)) { S.ride = findItem('sat', r.ride); setView('ride', false); }
+    }
+    const item = balloon ? findItem('balloon', balloon) : r.kind && findItem(r.kind, r.id);
+    if (item) { S.wanted = null; select(item); } else { if (S.view !== 'balloons') S.zoomTo = rest(); show(focus); }
+  } finally { if (S.returning === own) S.returning = null; }
+}
+addEventListener('popstate', () => { if (S.opened) returnTo(location.hash); });
+for (const act of ['pointerdown', 'keydown', 'click']) document.addEventListener(act, () => { S.returning = S.wanted = null; }, true);
+/** Do something without adding a step to the browser's history. */
+function quietly(f) { const was = S.returning; S.returning = {}; f(); S.returning = was; }
+
+/** How far out the globe sits when nothing is chosen. Once the list is narrowed, it moves to fit what is left. */
+function rest() {
+  const usual = S.topic ? TOPICS[S.topic].zoom : WIDE; if (S.view !== 'globe' || !narrowed(S.filter)) return usual;
+  const far = chosen(S, time()).reduce((a, s) => Math.max(a, s.a), 0); return far ? Math.min(.8, Math.max(.12, .8 * 6378 / far)) : usual;
+}
+const fit = s => Math.min(.8, Math.max(.12, .8 * 6378 / s.a));                // a zoom that shows the whole orbit
+function select(item, stepping = false) {
+  if (!item) return; const from = S.sel; stopFollowing(); S.choosing = false; S.held = false;
+  if (!S.row.includes(keyOf(item)) && !from) { S.sel = null; render(S, time()); }   // opened from the picture or a link, so work out the list it sits in
+  if (S.row.includes(keyOf(item))) S.at = S.row.indexOf(keyOf(item)); else if (!from) S.at = -1;
+  if (item.mm) {
+    if (!stepping && from?.mm && from !== item) S.from = from;
+    S.seen.add(item.id); S.next = onward(S.sats, item, time(), S.seen, TOPICAL.includes(S.view) && (S.topic || narrowed(S.filter)) ? chosen(S, time()) : []); if (S.view === 'globe') S.zoomTo = fit(item);
+  }
+  S.sel = item; if (!stepping) { show(true); mark(); return; }
+  show(); panel.scrollTop = 0; say(panel.querySelector('h2')?.textContent || ''); mark(true);
+}
+/** To the one before or after in the list. The button keeps its place, so it can be pressed again and again. */
+function step(by) {
+  const n = S.row.length, on = S.row.indexOf(keyOf(S.sel)), i = on < 0 ? S.at - (by < 0 ? -1 : 0) : on; if (i < 0 || !n) return;
+  const [kind, ...id] = S.row[(i + by + n) % n].split(' '); select(findItem(kind, id.join(' ')), true);
+}
+const findItem = (kind, id) => kind === 'sat' ? S.sats.find(s => s.id === +id) || S.crowd?.find(s => s.id === +id) : kind === 'body' ? S.bodies.find(b => b.name === id) : S.balloons?.balloons.find(b => b.id === id);
+/** Out of a card and back to its list, at the line it came from. */
 function goBack() {
   if (S.choosing) { S.choosing = false; S.locating = S.finding = null; S.all = false; show(true); return; }
-  if (S.sel) {
-    const last = S.trail.pop(); stopFollowing(); S.held = false; S.all = false; S.sel = last || null;
-    if (last) S.next = onward(S.sats, last, time(), S.seen);
-    if (S.view === 'globe') S.zoomTo = last ? Math.min(.8, Math.max(.12, .8 * 6378 / last.a)) : S.topic ? TOPICS[S.topic].zoom : WIDE;
-  } else { S.topic = null; S.all = false; S.zoomTo = WIDE; }
-  show(true);
+  const was = keyOf(S.sel); stopFollowing(); if (S.row.indexOf(was) >= 8) S.all = true;               // open the list far enough to show the line it came from
+  S.held = false; S.sel = S.from = null; if (S.view === 'globe') S.zoomTo = rest();
+  show(true); mark(); const line = [...panel.querySelectorAll('[data-go]')].find(b => b.dataset.go === was); line?.focus({ preventScroll: true }); line?.scrollIntoView({ block: 'nearest' });
 }
 async function setTopic(k) {
-  closeAll(); S.topic = k; S.zoomTo = TOPICS[k].zoom; goTo(S.place); if ('gpw'.includes(k)) S.cam.lat = Math.max(-35, Math.min(35, S.place.lat));
+  const own = S.sel ? null : document.activeElement?.closest?.('.kinds button'), y = own?.getBoundingClientRect().top;
+  closeAll(); S.topic = k || null; S.filter.who = ''; S.zoomTo = rest(); if (k) goTo(S.place); if (k && 'gpw'.includes(k)) S.cam.lat = Math.max(-35, Math.min(35, S.place.lat));
   if (k === 'a') S.crowdFailed = false;
-  show(true);
+  if (own) {                                                                 // a button in the row of kinds stays under the finger, so the next one is as easy
+    show(); mark(); const same = panel.querySelector('.kinds [aria-pressed=true]'); same.focus({ preventScroll: true });
+    const by = same.getBoundingClientRect().top - y; panel.scrollTop += by; if (getComputedStyle(panel).overflowY === 'visible') scrollBy(0, by);
+    say(`${k ? TOPICS[k].title : 'A mix'}. ${$('count')?.textContent || ''}`);
+  } else { show(true); mark(); }
   if (k === 'a') { await needCrowd(); if (S.topic === 'a') { show(); say(S.crowdFailed ? 'The full list did not load.' : 'Every satellite is showing.'); } }
 }
+function sifted() { S.all = false; S.picked = null; if (!S.sel) S.zoomTo = rest(); if (!S.sel) { show(); say($('count')?.textContent || ''); } }
+
+// ── Riding along ──
+function board(s) {
+  S.ride = s; S.seen.add(s.id); S.sel = S.from = null; S.all = false; S.held = false; S.eye = { ...ride.opening(ride.seat(s, time())), zoom: 1 }; S.looked = 0; lookAround(); S.near = S.around.near;
+  needCrowd().then(() => { if (S.view === 'ride' && S.ride === s) { lookAround(); S.near = S.around.near; show(); } });
+}
+/** Who is near. Looks through the whole list, so it is done about once a second and not for every frame. */
+function lookAround() { S.around = ride.around(ride.company(S, S.show), S.ride, time()); }
+/** The list of neighbors keeps its order while someone is using it, so that nothing moves under a finger. */
+const handling = () => performance.now() - S.handled < 8000 || !!document.activeElement?.closest?.('#panel li');
+for (const [on, what] of [[panel, 'pointermove'], [panel, 'pointerdown'], [panel, 'scroll'], [window, 'scroll']]) on.addEventListener(what, () => { S.handled = performance.now(); }, { passive: true });
 const needCrowd = () => S.crowdJob ||= loadCrowd().then(c => { S.crowd = [...S.sats, ...c]; S.crowdFailed = false; }).catch(() => { S.crowdJob = null; S.crowdFailed = true; });
 
 // ── Balloons ──
@@ -111,6 +180,7 @@ async function getBalloons(wait = 0) {
   }
   if (S.ask !== own) return; S.balloons = got;
   if (S.view !== 'balloons') return;
+  const wanted = S.wanted && findItem('balloon', S.wanted); S.wanted = null; if (wanted && !S.sel) { quietly(() => select(wanted)); return; }   // the browser's Back led to this one
   if (got.sample && !got.balloons.some(b => Math.abs(b.lon - pl.lon) < 25 && Math.abs(b.lat - pl.lat) < 15)) { S.cam.lat = 38; S.cam.lon = -85; }
   show(); if (document.activeElement !== panel.querySelector('h2')) say(panel.querySelector('h2')?.textContent || '');
 }
@@ -138,21 +208,45 @@ async function locate() {
 }
 $('place').addEventListener('click', () => { if (S.choosing) { goBack(); return; } stopFollowing(); S.choosing = true; S.all = false; show(true); });
 
+// ── Point my phone ──
+const HINTS = { asking: 'Asking your phone.', flat: 'Hold your phone flat for a moment, so the compass can find north.', unsure: 'The compass is unsure. Tilt and turn your phone in a figure eight.', none: 'This device did not give a compass reading.', refused: 'Your phone said no. Closing this page and opening it again may let you choose again.', low: 'Now raise it, with its back to the sky.' };
+function stopPointing(why = '') { S.unhear?.(); S.unhear = null; S.listening = null; S.aim = null; S.pointing = why; $('point').textContent = 'Point my phone'; delete $('point').dataset.on; caption(); clearTimeout(S.hush); if (why) S.hush = setTimeout(() => { if (S.pointing === why) { S.pointing = ''; caption(); } }, 12e3); }
+async function startPointing() {
+  const own = S.listening = {}; toNow(); S.pointing = 'asking'; $('point').textContent = 'Stop pointing'; $('point').dataset.on = ''; say(HINTS.asking);
+  try {
+    const stop = await compass.listen(declination(S.place.lat, S.place.lon, 2027 + time() / 365.25), r => {
+      if (S.listening !== own) return; const was = S.pointing; S.pointing = !r.ready ? 'flat' : !r.sure ? 'unsure' : r.el < (was === 'on' ? -6 : 0) ? 'low' : 'on';
+      if (r.ready) { S.aim = r; S.face = r.az; } if (S.pointing !== was && HINTS[S.pointing]) say(HINTS[S.pointing]);
+    }, () => { if (S.listening === own) { stopPointing('none'); say(HINTS.none); } });
+    if (S.listening !== own) stop(); else S.unhear = stop;
+  } catch { if (S.listening === own) { stopPointing('refused'); say(HINTS.refused); } }
+}
+/** The line in place of the time slider: what to do, or what the phone points at. */
+function caption() {
+  const near = S.aim?.el > 0 && v.marks.filter(m => 'el' in m).map(m => ({ m, far: compass.apart(m, S.aim) * (m.small ? 2 : 1) })).sort((a, b) => a.far - b.far)[0], hit = near && near.far < 12 ? near.m.item : null;
+  const text = HINTS[S.pointing] || (hit ? `That is ${hit.name === 'Moon' || hit.name === 'Sun' ? 'the ' : ''}${hit.title || hit.name}` : S.aim ? 'Nothing named just there' : ''), box = $('aim');
+  if (box.textContent !== text) box.textContent = text; box.hidden = S.view !== 'sky' || !text; box.disabled = !hit;
+  if (S.target !== hit) { S.target = hit; S.since = performance.now(); S.told = false; } if (hit && !S.told && performance.now() - S.since > 1200) { S.told = true; say(text); }
+}
+$('point').addEventListener('click', () => S.listening ? stopPointing() : startPointing());
+$('aim').addEventListener('click', () => { if (S.target) select(S.target); });
+
 /** The device says they have moved since last time. Bring the view along without interrupting. */
 function moveTo(pl) { setPlace(pl); if (!S.sel && !S.choosing) { goTo(pl); if (S.view === 'balloons') getBalloons(); } show(); }
 
 const ACTIONS = {
-  back: goBack, locate, surprise: () => { if (S.view === 'sky') setView('globe', false); select(surprise(S.sats, S.seen)); }, follow: followToggle,
+  back: goBack, step: by => step(+by), locate, surprise: () => { if (S.view === 'sky') quietly(() => setView('globe', false)); select(surprise(S.sats, S.seen)); }, follow: followToggle,
+  up: () => { S.filter.up = !S.filter.up; sifted(); }, clear: () => { S.filter = noFilter(); sifted(); panel.querySelector('.sift button')?.focus(); },
+  show: k => { S.show = k; S.all = false; lookAround(); S.near = S.around.near; show(); say(`${S.near.length} nearest, ${ride.SHOWS[k].toLowerCase()}`); }, ride: id => { S.ride = id === 'any' ? surprise(S.sats, S.seen) : findItem('sat', id); if (S.view === 'ride') { board(S.ride); tick(); show(true); mark(); } else setView('ride'); },
   all: () => { const n = panel.querySelectorAll('li button').length; S.all = true; if ($('towns')) $('towns').innerHTML = towns(S, $('town').value); else show(); panel.querySelectorAll('li button')[n]?.focus(); },
   where: () => $('place').click(),
   place: name => { setPlace(place.fromCity(S.places.find(p => p.name === name))); setView(S.view); },
   topic: setTopic,
-  sat: id => select(S.sats.find(s => s.id === +id) || S.crowd?.find(s => s.id === +id)),
-  body: name => select(S.bodies.find(b => b.name === name)),
-  balloon: id => select(S.balloons.balloons.find(b => b.id === id)),
-  face: name => { setView('sky'); select(S.bodies.find(b => b.name === name)); S.face = S.sel.az; tick(); },
+  sat: id => select(findItem('sat', id)), body: id => select(findItem('body', id)), balloon: id => select(findItem('balloon', id)),
+  face: name => { quietly(() => setView('sky')); select(S.bodies.find(b => b.name === name)); S.face = S.sel.az; tick(); },
 };
 panel.addEventListener('click', e => { const go = e.target.closest('[data-go]')?.dataset.go; if (!go) return; const [kind, ...rest] = go.split(' '); ACTIONS[kind](rest.join(' ')); });
+panel.addEventListener('change', e => { const k = e.target.dataset.filter; if (k) { S.filter[k] = e.target.value; sifted(); } });
 panel.addEventListener('input', async e => {
   if (e.target.id === 'town') { $('towns').innerHTML = towns(S, e.target.value); const n = $('towns').querySelectorAll('li').length; say(n ? `${n} ${n > 1 ? 'cities' : 'city'} listed` : 'No city found'); return; }
   if (e.target.id !== 'find') return;
@@ -169,19 +263,20 @@ function tick() {
   const text = far ? inZone(d, { month: 'short', day: 'numeric', year: 'numeric' }) : `${inZone(d, { weekday: 'short' })} ${clock(d)}${away ? ` in ${S.place.name}` : ''}${S.view === 'sky' ? `, facing ${dir(S.face)}` : ''}`;
   if ($('clock').textContent !== text) { $('clock').textContent = text; $('slide').setAttribute('aria-valuetext', S.offset ? text : `Now, ${text}`); }
   $('now').hidden = !S.offset; $('time').classList.toggle('moved', !!S.offset);
-  const moving = S.playing || motion.drifts(S), does = S.playing ? 'Pause time' : moving ? 'Stop the picture turning' : 'Play time forward';
+  const riding = S.view === 'ride', moving = riding ? !S.hold : S.playing || motion.drifts(S), does = riding ? S.hold ? 'Carry on' : 'Hold still' : S.playing ? 'Pause time' : moving ? 'Stop the picture turning' : 'Play time forward';
   if ($('play').title !== does) { $('play').dataset.moving = moving; $('play').title = does; $('play').setAttribute('aria-label', does); }
 }
-function toNow() { S.offset = 0; S.playing = false; $('slide').value = 0; tick(); show(); }
-$('slide').addEventListener('input', e => { S.playing = false; S.offset = +e.target.value; tick(); if (!S.due) S.due = requestAnimationFrame(() => { S.due = 0; show(); }); });
+function toNow() { S.offset = 0; S.stopped = null; S.playing = false; $('slide').value = 0; tick(); show(); }
+$('slide').addEventListener('input', e => { S.playing = false; S.stopped = null; S.offset = +e.target.value; tick(); if (!S.due) S.due = requestAnimationFrame(() => { S.due = 0; show(); }); });
 $('now').addEventListener('click', () => { toNow(); $('slide').focus(); });
 $('play').addEventListener('click', () => {
+  if (S.view === 'ride') { S.hold = !S.hold; tick(); show(); return; }
   if (S.playing) { S.playing = false; S.still = true; }                      // still for now, but not for next time
   else if (motion.drifts(S)) { S.still = true; store.set('asteria still', 'yes'); }
   else { S.playing = true; S.touched = -1e9; if (!S.calm && motion.drifts({ ...S, still: false })) { S.still = false; store.set('asteria still', null); } }
   tick();
 });
-less.addEventListener('change', () => { S.calm = less.matches; S.still = S.calm || store.get('asteria still') === 'yes'; tick(); });
+less.addEventListener('change', () => { S.calm = less.matches; S.still = S.calm || store.get('asteria still') === 'yes'; S.hold = S.calm; tick(); });
 document.querySelector('nav').addEventListener('click', e => { if (e.target.dataset.view) setView(e.target.dataset.view); });
 $('logo').addEventListener('click', () => $('about').showModal());
 $('about').addEventListener('click', e => { if (e.target === $('about') || e.target.closest('[data-close]')) $('about').close(); });
@@ -193,11 +288,13 @@ const between = (lo, x, hi) => Math.max(lo, Math.min(hi, x));
 function zoom(k) {
   touch(); if (S.view === 'probes') S.solarZoom = between(1, S.solarZoom * k, 5);
   else if (S.view === 'balloons') S.zoomTo = between(2.5, S.zoomTo * k, 14);
+  else if (S.view === 'ride') S.eye.zoom = between(.55, S.eye.zoom * k, 5);
   else if (S.view === 'globe') S.zoomTo = between(.1, S.zoomTo * k, 3);
 }
 function pan(x, y) {
   touch(); S.held = true;
-  if (S.view === 'sky') S.face = (S.face - x * .35 + 720) % 360;
+  if (S.view === 'sky') { if (!S.listening) S.face = (S.face - x * .35 + 720) % 360; }
+  else if (S.view === 'ride') { const k = 60 / Math.min(v.W, v.H) / S.eye.zoom * 1.6; S.eye.yaw = (S.eye.yaw - x * k + 540) % 360 - 180; S.eye.pitch = between(-89, S.eye.pitch + y * k, ride.highest(ride.seat(S.ride, time()))); }
   else if (S.view === 'probes') S.turnBy -= x * .006;
   else { const R = Math.max(.8, Math.min(v.W, v.H - v.foot - v.head) / 2 * S.cam.zoom * RAD); S.cam.lon -= x / R / Math.max(.3, Math.cos(S.cam.lat * RAD)); S.cam.lat = between(-80, S.cam.lat + y / R, 80); }
   tick();
@@ -211,7 +308,7 @@ canvas.addEventListener('pointerup', e => {
   fingers.delete(e.pointerId); if (moved > 5 || S.choosing) return;
   const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, near = 26 ** 2;
   for (const m of v.marks) { const q = (m.x - x) ** 2 + (m.y - y) ** 2; if (q < near) { near = q; best = m.item; } }
-  if (best) select(best); else if (S.sel) { S.trail = []; goBack(); }
+  if (best) select(best); else if (S.sel) goBack();
 });
 canvas.addEventListener('pointercancel', e => fingers.delete(e.pointerId));
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015)); }, { passive: false });
@@ -229,13 +326,17 @@ new ResizeObserver(measure).observe(canvas); new ResizeObserver(measure).observe
 // ── Every frame ──
 const PICTURES = {
   globe(d) {
-    const P = draw.projector(v, S.cam), every = S.topic === 'a', list = every ? [] : S.sats.filter(s => s.topics.includes(S.topic || 'l'));
-    draw.earth(v, P, d); if (every && S.crowd) draw.crowd(v, P, d, S.crowd); draw.here(v, P, S.place);
-    draw.satellites(v, P, d, S.sel?.mm && !list.includes(S.sel) ? [...list, S.sel] : list, { sel: S.sel, trails: !S.topic || 'hf'.includes(S.topic), names: !S.topic || S.topic === 'h', lines: 'gp'.includes(S.topic || '-'), place: S.place });
+    const P = draw.projector(v, S.cam), every = S.topic === 'a', all = chosen(S, d), many = every && all.length > 60, list = many ? [] : all, lead = s => s.topics?.includes('l') || S.topic === 'h';
+    draw.earth(v, P, d); if (many) draw.crowd(v, P, d, all); draw.here(v, P, S.place);
+    draw.satellites(v, P, d, S.sel?.mm && !list.includes(S.sel) ? [...list, S.sel] : list, { sel: S.sel, lead, trails: !S.topic || S.topic === 'h', names: list.length <= 30 || S.cam.zoom > 1.2, lines: 'gp'.includes(S.topic || '-'), place: S.place });
+  },
+  ride(d) {
+    const at = ride.seat(S.ride, d), far = S.sel?.mm && ride.from(at, S.sel).miles >= ride.BESIDE, near = far && !S.around.near.includes(S.sel) ? [...S.around.near, S.sel] : S.around.near;   // one that is docked has no direction to draw it in
+    drawRide(v, { d, at, eye: S.eye, near, sel: S.sel, place: S.place, cities: S.places, bodies: lights(at, d) });
   },
   sky(d) {
-    updateBodies(d); const list = S.sats.filter(x => x.topics.includes('l'));
-    draw.skyDome(v, { d, face: S.face, place: S.place, sats: S.sel?.mm && !list.includes(S.sel) ? [...list, S.sel] : list, bodies: S.bodies, sel: S.sel, sunEl: sunHeight(S.place, d) });
+    updateBodies(d); const list = chosen(S, d);
+    draw.skyDome(v, { d, face: S.face, place: S.place, sats: S.sel?.mm && !list.includes(S.sel) ? [...list, S.sel] : list, bodies: S.bodies, sel: S.sel, sunEl: sunHeight(S.place, d), aim: S.aim }); caption();
   },
   balloons(d) {
     const P = draw.projector(v, S.cam), B = S.balloons; draw.earth(v, P, d, { borders: true, night: false }); draw.here(v, P, S.place);
@@ -247,23 +348,43 @@ const PICTURES = {
     draw.solar(v, { d, bodies: S.bodies, sel: S.sel, turnBy: S.turnBy, zoom: S.solarZoom, path });
   },
 };
+/** While riding, turn toward the chosen satellite until someone drags the picture. */
+function turnHead(d, dt) {
+  if (!S.sel?.mm || S.held || S.sel === S.ride) return; const at = ride.seat(S.ride, d), f = ride.from(at, S.sel); if (f.miles < ride.BESIDE) return; const k = S.calm ? 1 : 1 - Math.exp(-3 * dt);
+  S.eye.yaw = (S.eye.yaw + ((f.yaw - S.eye.yaw + 540) % 360 - 180) * k + 540) % 360 - 180; S.eye.pitch += (between(-89, f.pitch, ride.highest(at)) - S.eye.pitch) * k;
+}
+/** The Sun and Moon as seen from a satellite. They are so far off that Earth's own view of them will do. */
+function lights(at, d) {
+  const E = deep.planet('Earth', d), way = x => { const n = Math.hypot(...x); return toGround(deep.sky(x).map(q => q / n), at.G); };
+  return [['Sun', E.map(x => -x)], ['Moon', deep.moon(d)]].map(([name, x]) => ({ name, color: S.info[name]?.color || draw.INK, dir: way(x) }));
+}
+/** The little window on a satellite's card. It shows only satellites that are already loaded, so that opening a card stays light. Paused, it holds still. */
+const w = { W: 320, H: 160, dpr: 2, marks: [], labels: [] };
+function peek(now) {
+  const box = $('peek'), s = S.sel; if (!box || !s?.mm) return;
+  if (w.s !== s || w.offset !== S.offset || !S.still) { w.d = time(); w.offset = S.offset; }
+  if (w.s !== s || now - w.looked > 2000) { w.looked = now; w.near = ride.around(S.crowd || S.sats, s, w.d, 40).near; }
+  w.s = s; w.map = S.map; w.g = box.getContext('2d'); const at = ride.seat(s, w.d);
+  draw.begin(w); drawRide(w, { d: w.d, at, eye: ride.glance(at), near: w.near, bodies: lights(at, w.d), small: true });
+}
 /** The point on the ground below the chosen satellite, for the camera to follow. */
-function aim(d) { if (!S.sel?.mm) return null; const p = toGround(position(S.sel, d), turn(d)); return { lon: Math.atan2(p[1], p[0]) / RAD, lat: between(-65, Math.asin(p[2] / Math.hypot(...p)) / RAD, 65) }; }
+function below(d) { if (!S.sel?.mm) return null; const p = toGround(position(S.sel, d), turn(d)); return { lon: Math.atan2(p[1], p[0]) / RAD, lat: between(-65, Math.asin(p[2] / Math.hypot(...p)) / RAD, 65) }; }
 let before = 0, played = 0;
 function frame(now) {
   requestAnimationFrame(frame);                                              // ask first, so one bad frame never stops the picture
   const dt = Math.min(.1, (now - before) / 1000); before = now;
   if (v.W < 80 || v.H - v.foot - v.head < 80) return;                        // not laid out yet, or too small to draw in
-  motion.step(S, now, dt, aim(time())); S.cam.zoom += (S.zoomTo - S.cam.zoom) * (S.calm ? 1 : 1 - Math.exp(-6 * dt));
+  motion.step(S, now, dt, below(time())); S.cam.zoom += (S.zoomTo - S.cam.zoom) * (S.calm ? 1 : 1 - Math.exp(-6 * dt));
   if (S.playing) { if (S.offset >= +$('slide').max) toNow(); else { $('slide').value = S.offset; tick(); if (now - played > 1000) { played = now; show(); } } }
-  draw.begin(v); v.taken.push([0, 0, v.corner, 52]); PICTURES[S.view](time()); draw.finish(v);
+  if (S.view === 'ride') { if (now - S.looked > 1000) { S.looked = now; lookAround(); } turnHead(time(), dt); }
+  draw.begin(v); v.taken.push([0, 0, v.corner, 52]); if (!$('point').hidden) v.taken.push([v.W - 170, 0, 170, 52]); PICTURES[S.view](time()); draw.finish(v); peek(now);
 }
 async function start() {
   let D; try { D = await loadCore(); } catch (e) { console.error(e); panel.innerHTML = '<h2>The data did not load</h2><p>Reload the page to try again.</p>'; return; }
   Object.assign(S, D); v.map = D.map;
   setPlace(place.opening(store, D.places, Intl.DateTimeFormat().resolvedOptions().timeZone), false);
   for (const x of document.querySelectorAll('[inert]')) x.inert = false;
-  setView('globe', false); requestAnimationFrame(frame); setInterval(() => { tick(); if (!S.playing) show(); }, 5000);
+  returnTo(location.hash, false); requestAnimationFrame(frame); setInterval(() => { tick(); if (S.view === 'ride' && !S.sel && !handling()) S.near = S.around.near; if (!S.playing) show(); }, 5000);
   // Follow someone who moves, but only if they chose their own location before and the browser still allows it.
   if (S.place.mine && await place.allowed()) place.ask(D.places).then(pl => { if (S.place.mine && (pl.lat !== S.place.lat || pl.lon !== S.place.lon)) moveTo(pl); }).catch(() => { /* the last known place still stands */ });
 }

@@ -4,8 +4,8 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
 export function packet(type, body) { const out = [type]; let n = body.length; do { let b = n % 128; n = n >> 7; if (n) b |= 128; out.push(b); } while (n); return new Uint8Array([...out, ...body]); }
 export const connectPacket = id => packet(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str(id)]);
-export const subscribePacket = (n, topics) => packet(0x82, [n >> 8, n & 255, ...topics.flatMap(t => [...str(t), 0])]);
-export const pingPacket = () => new Uint8Array([0xC0, 0]);
+const subscribePacket = (n, topics) => packet(0x82, [n >> 8, n & 255, ...topics.flatMap(t => [...str(t), 0])]);
+const pingPacket = () => new Uint8Array([0xC0, 0]);
 
 /** Collects bytes and hands back whole packets. Web sockets may split or join them. */
 export function reader() {

@@ -11,15 +11,16 @@
 <link rel="preload" href="fonts/marcellus-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/alegreya-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css"></head><body>
 <header><h1>Asteria</h1>
-<nav aria-label="Views" inert><button data-view="globe">Globe</button><button data-view="sky">Sky</button><button data-view="balloons">Balloons</button><button data-view="probes">Probes</button></nav>
+<nav aria-label="Views" inert><button data-view="globe">Globe</button><button data-view="sky">Sky</button><button data-view="ride">Ride</button><button data-view="balloons">Balloons</button><button data-view="probes">Probes</button></nav>
 <button id="logo" aria-label="About awryLabs" aria-haspopup="dialog"><i>awry</i><b>Labs</b></button></header>
-<main><div class="view"><canvas id="c" tabindex="0" role="application" aria-label="Picture of what is above you. Drag or use the arrow keys to move it. Plus and minus zoom, except in Sky. Everything in it can also be listed or searched for in the panel."></canvas>
+<main><div class="view"><canvas id="c" tabindex="0" role="application" aria-label="Picture of what is above you"></canvas>
 <button id="place" inert>Above</button>
+<button id="point" hidden>Point my phone</button><button id="aim" hidden disabled></button>
 <div class="time" id="time" inert><button id="play" aria-label="Play time forward"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500Z"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500h3v13H8zM14 5.500h3v13h-3z"/></svg></button><span id="clock"></span><input id="slide" type="range" value="0" aria-label="Move time"><button id="now" hidden>Now</button></div></div>
 <section id="panel" aria-label="Details"></section></main>
 <p class="sr" id="say" role="status"></p>
 <dialog id="about" aria-labelledby="made"><h2 id="made">Made by <i>awry</i><b>Labs</b></h2>
-<p>Asteria is free. No account, no ads, no tracking. Your exact location stays in this browser. When you open Balloons, your browser asks SondeHub about the nearest city on our list, or a very rough area if none is near.</p>
+<p>Asteria is free. No account, no ads, no tracking. Your exact location and your phone's motion readings stay in this browser. When you open Balloons, your browser asks SondeHub about the nearest city on our list, or a very rough area if none is near.</p>
 <p>Weather balloon readings come from the volunteers of <a href="https://sondehub.org/">SondeHub</a>. <a href="https://sondehub.org/go/donate">Please support their work</a>.</p>
 <ul><li><a href="https://awrylabs.com/">awrylabs.com</a></li><li><a href="https://awrylabs.com/asteria/privacy/">Privacy policy</a></li><li><a href="https://github.com/rhoekstr/asteria">How it is made</a></li><li><a href="mailto:coffee@awrylabs.com?subject=Asteria">coffee@awrylabs.com</a></li></ul>
 <button class="act quiet" data-close>Close</button></dialog>
