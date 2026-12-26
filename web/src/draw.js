@@ -2,7 +2,7 @@
 import { RAD, TAU, RE, unit, dot, look, position, toGround, turn, sun } from './orbit.js';
 import * as deep from './deep.js';
 export const INK = '#f6f2ff', SOFT = '#c3bae3', GOLD = '#ffd36b', DUSK = '#1b1636';
-const SEA = '#2d2659', LAND = '#5a5293', LINE = '#7d74b8';
+const SEA = '#241e4a', LAND = '#463e7a', LINE = '#6a61a3';
 export const FACE = '"Alegreya Sans", system-ui, sans-serif';
 
 export function begin(v) { v.marks = []; v.labels = []; v.taken = []; v.g.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); v.g.fillStyle = DUSK; v.g.fillRect(0, 0, v.W, v.H); }
@@ -30,7 +30,16 @@ export function projector(v, cam) {
   return { R, X, Y, at: p => [X + R * dot(p, r), Y - R * dot(p, u), dot(p, f)] };
 }
 let shapes = null;
-const solid = list => list.map(l => { const out = []; for (let i = 0; i < l.length; i += 2) out.push(unit(l[i + 1] / 10, l[i] / 10)); return out; });
+/** Map lines as points on the globe. Long edges get points along the way, or a border like the 49th parallel would cut a straight chord. */
+const solid = list => list.map(l => {
+  const out = [];
+  for (let i = 0; i < l.length; i += 2) {
+    const lon = l[i] / 10, lat = l[i + 1] / 10, east = i + 2 < l.length ? l[i + 2] / 10 - lon : 0, north = i + 2 < l.length ? l[i + 3] / 10 - lat : 0;
+    const steps = Math.abs(east) > 180 ? 1 : Math.max(1, Math.ceil(Math.max(Math.abs(east), Math.abs(north)) / 3));
+    for (let k = 0; k < steps; k++) out.push(unit(lat + north * k / steps, lon + east * k / steps));
+  }
+  return out;
+});
 export function earth(v, P, d, { borders = false, night = true } = {}) {
   const { g, map } = v, { R, X, Y, at } = P; shapes ||= { land: solid(map.land), lakes: solid(map.lakes), borders: solid(map.borders) };
   disc(g, X, Y, R, SEA); g.save(); g.beginPath(); g.arc(X, Y, R, 0, TAU); g.clip();
@@ -44,10 +53,11 @@ export function earth(v, P, d, { borders = false, night = true } = {}) {
   };
   fill(shapes.land, LAND); fill(shapes.lakes, SEA);
   if (borders) { g.strokeStyle = SEA; g.lineWidth = 1.2; g.beginPath(); for (const l of shapes.borders) { let pen = false; for (const q of l) { const p = at(q); if (p[2] < .2) { pen = false; continue; } pen ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); pen = true; } } g.stroke(); }
-  if (night) {                                                  // three soft steps from day to night
+  if (night) {                                                  // eight faint steps from day to night, so no edge shows
     const s = at(toGround(sun(d), turn(d))), tilt = Math.atan2(s[1] - Y, s[0] - X);
-    for (const drop of [0, .1, .2]) {
-      const k = Math.max(-1, Math.min(1, s[2])), w = k * R; g.save(); g.translate(X, Y); g.rotate(tilt); g.translate(-drop * R * Math.sqrt(1 - k * k), 0); g.fillStyle = 'rgba(18,13,40,.19)';
+    for (let step = 0; step < 8; step++) {
+      const drop = step * .035;
+      const k = Math.max(-1, Math.min(1, s[2])), w = k * R; g.save(); g.translate(X, Y); g.rotate(tilt); g.translate(-drop * R * Math.sqrt(1 - k * k), 0); g.fillStyle = 'rgba(18,13,40,.055)';
       g.beginPath(); g.arc(0, 0, R + 2, Math.PI / 2, Math.PI * 1.5); g.ellipse(0, 0, Math.abs(w), R + 2, 0, -Math.PI / 2, Math.PI / 2, k > 0); g.fill(); g.restore();
     }
   }
@@ -63,7 +73,7 @@ export function satellites(v, P, d, sats, { sel, trails, names, lines, place }) 
   for (const s of sats) {
     const pos = toGround(position(s, d), G), p = P.at(scale(pos)); if (hidden(p, P)) continue;
     if (lines && home[2] > -.1 && look(place, pos).el > 10) { g.strokeStyle = 'rgba(255,211,107,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(home[0], home[1]); g.lineTo(p[0], p[1]); g.stroke(); }
-    if (trails) { g.lineWidth = 2; g.lineCap = 'round'; let a = p; const span = Math.min(8, 1440 / s.mm / 14) / 1440; for (let k = 1; k <= 8; k++) { const t = d - span * k / 8, b = P.at(scale(toGround(position(s, t), G))); if (hidden(b, P)) break; g.strokeStyle = `rgba(246,242,255,${.55 * (1 - k / 9)})`; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); a = b; } }
+    if (trails) { g.lineWidth = 2; g.lineCap = 'butt'; let a = p; const span = Math.min(8, 1440 / s.mm / 14) / 1440; for (let k = 1; k <= 8; k++) { const t = d - span * k / 8, b = P.at(scale(toGround(position(s, t), G))); if (hidden(b, P)) break; g.strokeStyle = `rgba(246,242,255,${.55 * (1 - k / 9)})`; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); a = b; } }
     const on = s === sel, r = names ? 5 : 3.5; disc(g, p[0], p[1], r, on ? GOLD : INK); v.marks.push({ x: p[0], y: p[1], r, item: s });
     if (on) ring(g, p[0], p[1], 11);
     if (names || on) say(v, s.title, p[0], p[1], on ? 11 : r, on ? GOLD : INK, on ? 0 : 1);
@@ -111,8 +121,8 @@ export function solar(v, { d, bodies, sel, turnBy, zoom, path }) {
   const { g } = v, H = v.H - (v.foot || 0), R = Math.min(v.W / 2 - 18, H / 2 - 14) * zoom, X = v.W / 2, Y = H / 2;
   const at = p => { const a = Math.atan2(p[1], p[0]) + turnBy, q = R * squeeze(Math.hypot(...p)); return [X + q * Math.cos(a), Y - q * Math.sin(a)]; };
   g.lineWidth = 1; for (const n in deep.EL) { g.strokeStyle = sel?.name === n ? GOLD : '#40386f'; g.beginPath(); for (let k = 0; k <= 120; k++) { const p = at(deep.planet(n, d, k / 120 * TAU)); k ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); }
-  const L = R * squeeze(DAYLIGHT); g.setLineDash([2, 7]); g.strokeStyle = GOLD; g.beginPath(); g.arc(X, Y, L, 0, TAU); g.stroke(); g.setLineDash([]);
-  say(v, 'One day at the speed of light', X - L * .5, Y - L * .8, 2, GOLD, 2);
+  const L = R * squeeze(DAYLIGHT); g.setLineDash([2, 7]); g.strokeStyle = LINE; g.beginPath(); g.arc(X, Y, L, 0, TAU); g.stroke(); g.setLineDash([]);
+  say(v, 'One day at the speed of light', X - L * .5, Y - L * .8, 2, SOFT, 2);
   if (path) { g.strokeStyle = GOLD; g.setLineDash([4, 5]); g.beginPath(); path.forEach((p, i) => i ? g.lineTo(...at(p)) : g.moveTo(...at(p))); g.stroke(); g.setLineDash([]); }
   for (const b of bodies) {
     if (b.name === 'Moon') continue; const p = at(b.v), on = b.name === sel?.name, r = b.name === 'Sun' ? 9 : b.probe ? 5 : 6;

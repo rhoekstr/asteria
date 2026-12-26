@@ -81,7 +81,7 @@ panel.addEventListener('input', async e => {
   $('found').innerHTML = hit.length ? `<ul>${hit.map(s => `<li><button data-go="sat ${s.id}">${esc(s.title)}<span></span></button></li>`).join('')}</ul>` : '<p class="soft">No working satellite has that name.</p>';
 });
 // ── Time and place ──
-function tick() { const d = time(); $('clock').textContent = S.view === 'probes' ? toDate(d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : S.view === 'sky' ? `${clock(d)}, facing ${dir(S.face)}` : `${toDate(d).toLocaleDateString([], { weekday: 'short' })} ${clock(d)}`; $('now').hidden = !S.offset; }
+function tick() { const d = time(); $('clock').textContent = S.view === 'probes' ? toDate(d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : S.view === 'sky' ? `${clock(d)}, facing ${dir(S.face)}` : `${toDate(d).toLocaleDateString([], { weekday: 'short' })} ${clock(d)}`; $('now').hidden = !S.offset; $('time').classList.toggle('moved', !!S.offset); }
 $('slide').addEventListener('input', e => { S.offset = +e.target.value; tick(); show(); });
 $('now').addEventListener('click', () => { S.offset = 0; $('slide').value = 0; tick(); show(); $('slide').focus(); });
 document.querySelector('nav').addEventListener('click', e => { if (e.target.dataset.view) setView(e.target.dataset.view); });

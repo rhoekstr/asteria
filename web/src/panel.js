@@ -31,7 +31,7 @@ function firstSight(S, d) { const n = nextSights(S, d)[0]; return n ? `${head(`L
 const views = {
   globe(S, d) {
     if (S.topic) return topic(S, d);
-    return firstSight(S, d) + `<h3>Worth knowing</h3>` + list(S.sats.filter(s => s.topics.includes('l')).map(s => ({ s, l: where(S, s, d) })).sort((a, b) => (b.l.el > 0) - (a.l.el > 0)).map(x => ['sat ' + x.s.id, x.s.title, whereWords(x.l)]))
+    return firstSight(S, d) + `<h3>Worth knowing</h3>` + list(S.sats.filter(s => s.topics.includes('l')).map(s => ({ s, l: where(S, s, d) })).sort((a, b) => (b.l.el > 0) - (a.l.el > 0)).map(x => ['sat ' + x.s.id, x.s.title, x.l.el > 0 ? whereWords(x.l) : '']))
       + `<h3>Look into something</h3>` + list(Object.entries(TOPICS).map(([k, t]) => ['topic ' + k, t.title, k === 'a' ? num(S.updated.count) : S.sats.filter(s => s.topics.includes(k)).length]))
       + `<input type="search" id="find" aria-label="Find any satellite by name" placeholder="Find any satellite by name"><div id="found"></div>`;
   },
@@ -106,6 +106,6 @@ function balloonCard(S, b) {
     b.temp !== null && ['Air around it', `${num(b.temp * 1.8 + 32)}°F`.replace('-', '−')],
     ['Last heard', `${clock(toDays(Date.parse(b.time)))}, ${ago(S.balloons.sample ? 0 : Date.now() - Date.parse(b.time)).replace('just now', S.balloons.sample ? 'Dec 25' : 'just now')}`],
     S.landing && ['May land', `${num(milesBetween(S.place, S.landing))} miles ${dir(heading(S.place, S.landing))} of you${S.landing.time ? `, around ${clock(toDays(S.landing.time))}` : ''}`],
-  ]) + (S.balloons.sample ? '' : `<button class="act" data-go="follow">${S.following ? 'Stop following' : 'Follow it live'}</button>${S.following ? `<p class="soft">${{ live: 'Listening. New readings appear as volunteers hear them.', closed: 'The live feed closed.', refused: 'The live feed turned us away.' }[S.feed] || 'Connecting.'}</p>` : ''}`) + `<p><a href="https://sondehub.org/${encodeURIComponent(b.id)}">Open it on SondeHub</a></p>` + CREDIT;
+  ]) + (S.balloons.sample ? '' : `<button class="act${S.following ? ' quiet' : ''}" data-go="follow">${S.following ? 'Stop following' : 'Follow it live'}</button>${S.following ? `<p class="soft">${{ live: 'Listening. New readings appear as volunteers hear them.', closed: 'The live feed closed.', refused: 'The live feed turned us away.' }[S.feed] || 'Connecting.'}</p>` : ''}`) + `<p><a href="https://sondehub.org/${encodeURIComponent(b.id)}">Open it on SondeHub</a></p>` + CREDIT;
 }
 export function render(S, d) { const x = S.sel; return !x ? views[S.view](S, d) : x.mm ? satCard(S, d, x) : 'alt' in x ? balloonCard(S, x) : bodyCard(S, d, x); }
