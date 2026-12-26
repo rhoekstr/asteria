@@ -1,7 +1,7 @@
 # Asteria: product requirements
 
 **The name:** Asteria is the Greek Titaness of the stars. NASA also flew a small satellite called ASTERIA. No trademark search has been done.
-**Status:** ready to build from a working draft, December 26, 2026
+**Status:** working and online, December 26, 2026. Steps 1 to 4 are not finished
 **Owner:** Robert Hoekstra, Awry Labs
 **Lives at:** asteria.awrylabs.com
 
@@ -30,7 +30,13 @@ The field is crowded, and other trackers show more. Asteria wins by being calm, 
 | Balloons | A regional map with a stem showing each balloon's height | Follow one live, see where it may land, go and find it |
 | Probes | The solar system from above, with 11 spacecraft | See how long a hello takes to arrive |
 
-The panel beside the picture shows one thing at a time: a list, a topic or a card. A Back button leads out.
+The panel beside the picture shows one thing at a time: a list, a topic or a card. A Back button leads out, one step at a time.
+
+**Finding your way.** Each satellite's card ends with "Where next": a few others and the reason for each, such as the closest one right now. "Surprise me" picks one with a story.
+
+**Your place.** Asteria guesses a city from the time zone. The place button opens a search of the cities it knows, and "Use my location" for everyone else.
+
+**Motion.** The globe and the solar system move slowly until touched, and the globe follows a chosen satellite. The pause button stops that, and is remembered. People who ask their device for less motion never get it. Play moves time forward.
 
 The page opens with the next thing they can see with their own eyes, such as "Look up today at 6:53 AM."
 
@@ -51,7 +57,7 @@ Starlink has no topic of its own **(default)**. It is the blue in "Everything at
 
 Weather services launch together twice a day. Each balloon climbs for about two hours, pops, and comes down on a parachute. People go and find them.
 
-- A round shape is climbing, a half-round one is falling, and a hollow dot is down.
+- A round shape is climbing, a half-round one is falling, and a hollow dot is down or has gone quiet.
 - Following shows new readings and the likely landing spot as SondeHub works them out.
 - Safety and manners come with it: a balloon with gas left in it is a fire risk, land has owners, and power lines, roads and railways are never worth it.
 - The rules for using SondeHub are in `docs/DATA.md`. They are firm.
@@ -74,7 +80,7 @@ All four views, on desktop and phone, by touch, mouse and keyboard. Pass times, 
 | Space Station pass times | Within a minute |
 | PyEphem planets | Within 0.1° |
 | NASA Horizons, Voyager 1 a month on | Matches |
-| Live balloon feed | Works against a local stand-in, **not yet against SondeHub itself** |
+| Live balloon feed | Works against SondeHub itself, December 26, 2026: 12 balloons, live readings and a landing estimate |
 
 Satellites that are about to fall drift faster, so their positions are good for about half a day.
 
@@ -83,12 +89,12 @@ Satellites that are about to fall drift faster, so their positions are good for 
 **Step 0. Prove the live sources.** Do this before any polish.
 1. Put the kit in a new repository and run the workflow by hand. Confirm that CelesTrak and Horizons answer GitHub's machines.
 2. Open the page locally during a launch wave, around 7 AM or 7 PM Eastern. Load balloons, follow one, and confirm that readings and a landing spot arrive.
-3. Draft a short email for Robert to send to support@sondehub.org: what Asteria is, its address, how little it asks for, and whether they would prefer something else.
+3. Credit SondeHub's volunteers on the balloon view, in About and in the README, and suggest that people support them. Robert decided on December 26, 2026 not to email them.
 
-**Gate:** all three sources work, and Robert has sent the email. If CelesTrak refuses GitHub, run the scripts on the Mac mini and push the files.
+**Gate:** all three sources work. If CelesTrak refuses GitHub, run the scripts on the Mac mini and push the files.
 
 **Step 1. The phone in your hand.**
-1. A "Use my location" button beside the city list. It asks only when tapped and stays in the page.
+1. A "Use my location" button beside the city list. It first asks when tapped. Later visits check again if the browser still allows it. The position stays in the browser. Done December 26, 2026.
 2. A "Point my phone" button in Sky that turns the dome with the compass. iPhones need permission from a tap.
 
 **Gate:** Robert stands outside with an iPhone, and the Moon or a planet is where the page says.
@@ -111,7 +117,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 
 | Risk | What to do |
 | --- | --- |
-| SondeHub closes its service to outside apps | The balloon view falls back to a link. Nothing else depends on it |
+| SondeHub closes its service to outside apps | The view says so, shows a saved evening and links to SondeHub. `web/data/feeds.json` switches the feed off for everyone. Nothing else depends on it |
 | GitHub pauses scheduled jobs after 60 quiet days in a public repository | It emails first. The page also shows the age of its data |
 | A highlighted satellite dies or falls | The script warns when one is missing. Check statuses monthly |
 | Someone gets hurt chasing a balloon | Keep the safety note on the balloon view, not behind a link |
@@ -120,4 +126,3 @@ Satellites that are about to fall drift faster, so their positions are good for 
 
 1. Is the list of 10 highlights right? They are the Space Station, Tiangong, Hubble, BlueBird 6, GOES-19, Sentinel-2C, Landsat 9, NOAA-21, AO-7 and Vanguard 1.
 2. Should Starlink get its own topic?
-3. Public or private repository? GitHub Pages needs a paid plan for a private one.

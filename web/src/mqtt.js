@@ -27,14 +27,16 @@ export function message(p) { const n = p.body[0] << 8 | p.body[1], q = p.flags >
 export function listen(url, topics, onMessage, onState = () => {}) {
   const ws = new WebSocket(url, 'mqtt'); ws.binaryType = 'arraybuffer';
   const read = reader(); let ping, done = false;
-  const stop = () => { done = true; clearInterval(ping); if (ws.readyState < 2) ws.close(); };
+  const end = why => { if (done) return; onState(why); stop(); }, late = setTimeout(() => end('closed'), 15e3);     // a feed that never says hello is closed
+  const stop = () => { done = true; clearTimeout(late); clearInterval(ping); if (ws.readyState < 2) ws.close(); };
   ws.onopen = () => ws.send(connectPacket('Asteria-' + crypto.randomUUID()));
-  ws.onmessage = e => {
+  ws.onmessage = e => { try { hear(e); } catch { end('closed'); } };                             // nonsense on the line
+  const hear = e => {
     for (const p of read(new Uint8Array(e.data))) {
-      if (p.type === 2) { if (p.body[1]) { onState('refused'); stop(); return; } ws.send(subscribePacket(1, topics)); ping = setInterval(() => ws.send(pingPacket()), 45e3); onState('live'); }
+      if (p.type === 2) { if (p.body[1]) { end('refused'); return; } clearTimeout(late); ws.send(subscribePacket(1, topics)); ping = setInterval(() => ws.send(pingPacket()), 45e3); onState('live'); }
       if (p.type === 3) { const m = message(p); let data; try { data = JSON.parse(m.text); } catch { continue; } onMessage(m.topic, data); }
     }
   };
-  ws.onclose = () => { clearInterval(ping); if (!done) onState('closed'); };
+  ws.onclose = () => end('closed');
   return stop;
 }

@@ -1,15 +1,27 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Asteria</title>
+<title>Asteria: what is above you right now</title>
 <meta name="description" content="What is above you right now, and what you can do with it: satellites, planets, weather balloons and deep-space probes.">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<meta name="theme-color" content="#1b1636">
+<link rel="canonical" href="https://asteria.awrylabs.com/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://asteria.awrylabs.com/"><meta property="og:site_name" content="awryLabs">
+<meta property="og:title" content="Asteria: what is above you right now"><meta property="og:description" content="Satellites, planets, weather balloons and deep-space probes, and what you can do with each.">
+<meta property="og:image" content="https://asteria.awrylabs.com/share.png"><meta property="og:image:alt" content="Asteria: what is above you right now, and what you can do with it."><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/marcellus-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/alegreya-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css"></head><body>
 <header><h1>Asteria</h1>
-<nav aria-label="Views"><button data-view="globe">Globe</button><button data-view="sky">Sky</button><button data-view="balloons">Balloons</button><button data-view="probes">Probes</button></nav>
-<label>From <select id="place"></select></label></header>
-<main><div class="view"><canvas id="c" tabindex="0" role="application" aria-label="Picture of what is above you. Drag or use the arrow keys to turn it, plus and minus to zoom. Everything in it is also listed in the panel."></canvas>
-<div class="time" id="time"><span id="clock"></span><input id="slide" type="range" value="0" aria-label="Move time"><button id="now" hidden>Now</button></div></div>
-<section id="panel" aria-live="off"></section></main>
+<nav aria-label="Views" inert><button data-view="globe">Globe</button><button data-view="sky">Sky</button><button data-view="balloons">Balloons</button><button data-view="probes">Probes</button></nav>
+<button id="logo" aria-label="About awryLabs" aria-haspopup="dialog"><i>awry</i><b>Labs</b></button></header>
+<main><div class="view"><canvas id="c" tabindex="0" role="application" aria-label="Picture of what is above you. Drag or use the arrow keys to move it. Plus and minus zoom, except in Sky. Everything in it can also be listed or searched for in the panel."></canvas>
+<button id="place" inert>Above</button>
+<div class="time" id="time" inert><button id="play" aria-label="Play time forward"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500Z"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500h3v13H8zM14 5.500h3v13h-3z"/></svg></button><span id="clock"></span><input id="slide" type="range" value="0" aria-label="Move time"><button id="now" hidden>Now</button></div></div>
+<section id="panel" aria-label="Details"></section></main>
+<p class="sr" id="say" role="status"></p>
+<dialog id="about" aria-labelledby="made"><h2 id="made">Made by <i>awry</i><b>Labs</b></h2>
+<p>Asteria is free. No account, no ads, no tracking. Your exact location stays in this browser. When you open Balloons, your browser asks SondeHub about the nearest city on our list, or a very rough area if none is near.</p>
+<p>Weather balloon readings come from the volunteers of <a href="https://sondehub.org/">SondeHub</a>. <a href="https://sondehub.org/go/donate">Please support their work</a>.</p>
+<ul><li><a href="https://awrylabs.com/">awrylabs.com</a></li><li><a href="https://awrylabs.com/asteria/privacy/">Privacy policy</a></li><li><a href="https://github.com/rhoekstr/asteria">How it is made</a></li><li><a href="mailto:coffee@awrylabs.com?subject=Asteria">coffee@awrylabs.com</a></li></ul>
+<button class="act quiet" data-close>Close</button></dialog>
 <script type="module" src="src/main.js"></script>
 </body></html>

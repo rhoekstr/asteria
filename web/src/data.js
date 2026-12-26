@@ -1,18 +1,42 @@
 /* Loads the files beside the page. The big one, crowd.csv, waits until someone asks for it. */
 import { prepare, toDays, unit } from './orbit.js';
-const get = async (f, kind = 'json') => { const r = await fetch('data/' + f); if (!r.ok) throw new Error(f); return r[kind](); };
-const nice = s => s.replace(/^NAVSTAR (\d+).*$/, 'GPS $1').replace(/\s*\((USA \d+|GPS.*|GOES.*)\)/, '').replace(/\b([A-Z])([A-Z]{3,})\b/g, (m, a, b) => a + b.toLowerCase());
+
+/** Pass a spare if the page can live without the file. */
+async function get(file, kind = 'json', spare) {
+  try { const r = await fetch('data/' + file); if (!r.ok) throw new Error(`${file} answered ${r.status}`); return await r[kind](); }
+  catch (e) { if (spare === undefined) throw e; console.warn('Carrying on without', file, e); return spare; }
+}
+const SPARE = {
+  stories: { highlights: [], satellites: {}, useful: {} }, bodies: {}, probes: { probes: {} }, updated: {}, fell: [], feeds: { balloons: false }, map: { land: [], lakes: [], borders: [] },
+  places: [{ name: 'New York', lat: 40.71, lon: -74.01, zones: [], zone: 'America/New_York' }],
+};
+/** Catalog names shout. Names that are really initials stay as they are. */
+const INITIALS = /^(DMSP|NOAA|GOES|TIROS|INSAT|HST|ISS|SITRO|LES|EWS|MTG|OPS|MIR|RAVAN|HORS|GEO|LAGEOS)$/;
+const nice = s => s.replace(/^NAVSTAR (\d+).*$/, 'GPS $1').replace(/\s*\((USA \d+|GPS.*|GOES.*)\)/, '').replace(/\b([A-Z])([A-Z]{3,})\b/g, (m, a, b) => INITIALS.test(m) ? m : a + b.toLowerCase());
+
 export function rows(text) {
   const [head, ...lines] = text.trim().split(/\r?\n/), keys = head.split(',');
-  return lines.map(l => { const s = {}; l.split(',').forEach((v, i) => { s[keys[i]] = i > 1 && i < 10 ? +v : v; }); s.id = +s.id; s.title = nice(s.name); return prepare(s); });
+  return lines.map(l => {
+    const s = {}; l.split(',').forEach((v, i) => { s[keys[i]] = i > 1 && i < 10 ? +v : v; });
+    s.id = +s.id; s.title = nice(s.name); s.kind ||= s.name.startsWith('STARLINK') ? 's' : 'o';
+    return prepare(s);
+  });
 }
+/** Each probe's day is the day its position was true. One that Horizons could not answer for keeps an older one. */
+export const probeDays = p => Object.fromEntries(Object.keys(p.probes).map(n => [n, toDays(Date.parse(p.behind?.[n] ?? p.epoch))]));
+
 export async function loadCore() {
-  const [core, stories, bodies, probes, map, places, updated, fell] = await Promise.all([get('core.csv', 'text'), ...['stories', 'bodies', 'probes', 'map', 'places', 'updated', 'fell'].map(f => get(f + '.json'))]);
+  const [core, ...rest] = await Promise.all([get('core.csv', 'text'), ...Object.keys(SPARE).map(f => get(f + '.json', 'json', SPARE[f]))]);
+  const { stories, bodies, probes, updated, fell, map, places, feeds } = Object.fromEntries(Object.keys(SPARE).map((f, i) => [f, rest[i]]));
   const sats = rows(core);
-  for (const s of sats) { const st = stories.satellites[s.id], u = stories.useful[s.id]; if (st || u) { s.title = u?.name || st.name; s.text = st?.story || u.text; s.year = st?.year; s.do = u?.do; s.link = u?.link; } }
+  for (const s of sats) {
+    const story = stories.satellites[s.id], use = stories.useful[s.id]; if (!story && !use) continue;
+    s.title = use?.name || story.name; s.text = story?.story || use.text; s.year = story?.year; s.do = use?.do; s.link = use?.link;
+  }
   sats.sort((a, b) => stories.highlights.indexOf(a.id) - stories.highlights.indexOf(b.id));
   places.forEach(p => { p.u = unit(p.lat, p.lon); });
-  return { sats, bodies, probes: probes.probes, probeDay: toDays(Date.parse(probes.epoch)), map, places, updated, fell };
+  for (const n in bodies) if (bodies[n].probe && !probes.probes[n]) delete bodies[n];
+  return { sats, info: bodies, probes: probes.probes, probeDay: probeDays(probes), probesFrom: probes.epoch, places, updated, fell, map, feeds };
 }
 export const loadCrowd = async () => rows(await get('crowd.csv', 'text'));
 export const loadSample = () => get('balloons-sample.json');

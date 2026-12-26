@@ -8,13 +8,15 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 | Launch and decay dates | CelesTrak `satcat.csv` | Same script | Same | Same |
 | Probe positions | [NASA/JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) | `scripts/update_probes.py` | Weekly | Free, no key |
 | Planets, Moon, Jupiter's moons | Worked out in `web/src/deep.js` | None needed | Never | Published formulas from JPL and Meeus |
-| Weather balloons | [SondeHub](https://sondehub.org/) | `web/src/balloons.js`, from the visitor's browser | Once per visit | CC BY-SA 2.0. Credit is on the page |
+| Weather balloons | [SondeHub](https://sondehub.org/) | `web/src/balloons.js`, from the visitor's browser | When Balloons opens, at most once per place per 10 minutes | CC BY-SA 2.0. Credit is on the page |
 | Coastlines, borders, lakes | [Natural Earth](https://www.naturalearthdata.com/) | `web/data/map.json` | Never | Public domain |
 
 ## CelesTrak
 - Use the CSV form. The old two-line form cannot hold catalog numbers above 99,999, which passed in July 2026.
 - The active list leaves out silent satellites, so the script asks for each of those by number.
-- The scripts were tested on saved copies of real downloads, not on a live request. Step 0 covers that.
+- The scripts have run live from GitHub's machines since December 26, 2026. They ask at most three times a day, and keep the last good files if CelesTrak refuses or sends too little.
+
+- If you change a refresh script, `stories.json`, `bodies.json` or `orbit.js`, commit fresh data too. The site uses the files in the repository until the next refresh.
 
 ## Horizons
 - A shell in the cloud could not reach it, but a browser could. The 11 positions in the kit came from it on December 25, 2026.
@@ -24,12 +26,15 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 Its [access page](https://github.com/projecthorus/sondehub-infra/wiki/3rd-party-predictor-access) says AI-written apps have pushed its costs above its donations. It limits rates, blocks offenders and has closed its landing prediction service to other apps.
 
 **What we do**
-1. One `GET /sondes` when someone opens Balloons, for the area around them, covering three hours. Kept for 10 minutes.
+1. One `GET /sondes` when someone opens Balloons, for the area around their city, covering three hours. Kept for 10 minutes for the whole browser, not just one tab. Someone using their own location is asked about by the nearest listed city, or by a point rounded to 10 degrees when no city is within 500 miles.
 2. If someone taps Follow, open one live connection for that balloon: `sondes/{id}` and `prediction/{id}`. Landing estimates are free on this feed.
 3. Hang up when they stop, leave the view or hide the tab.
-4. If refused, show the last answer or the sample. Do not retry.
+4. If it fails, show the last answer while it is under three hours old, then the saved evening of December 25, 2026, and always say why. Leave SondeHub alone for 10 minutes, then an hour if it fails again. If it says "slow down", an hour. If it says no, a day.
+   An answer the page cannot read counts as a failure, so a changed format never looks like an empty sky.
+   **The off switch:** set `balloons` to `false` in `web/data/feeds.json` and push. Every page opened after that stops asking, and the view keeps working with the saved evening and links to SondeHub. Use it the day SondeHub asks.
+5. Thank the volunteers wherever their readings appear, and link to [their donation page](https://sondehub.org/go/donate) and [how to build a receiver](https://github.com/projecthorus/radiosonde_auto_rx/wiki).
 
-**What it recommends instead:** a shared mirror, so that visitors do not each connect. Asteria has no server, so it keeps traffic tiny. Ask SondeHub before launch (step 0), and move to a mirror if they prefer one.
+**What it recommends instead:** a shared mirror, so that visitors do not each connect. Asteria has no server, so it keeps traffic tiny. If visitor numbers grow, or SondeHub asks, move to a mirror.
 
 **Reading the data**
 - `vel_v` is up or down speed in meters a second. Some instruments leave it out.

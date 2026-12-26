@@ -1,5 +1,5 @@
 {
- "note": "Every story needs a source before launch. tests/stories.test.js fails in release mode while any source is empty.",
+ "note": "Every story needs a source before launch. tests/content.test.js fails in release mode while any source is empty.",
  "highlights": [25544, 48274, 20580, 67232, 60133, 60989, 49260, 54234, 7530, 5],
  "satellites": {
   "5": {"name": "Vanguard 1", "year": 1958, "story": "The oldest thing people ever put in space that is still there. It is about the size of a grapefruit and has been silent since 1964.", "source": ""},

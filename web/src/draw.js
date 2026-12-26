@@ -1,5 +1,5 @@
 /* All the pictures. Each view fills `marks` with what can be tapped, and asks for labels, which are placed so that they never overlap. */
-import { RAD, TAU, RE, unit, dot, look, position, toGround, turn, sun } from './orbit.js';
+import { RAD, TAU, RE, unit, dot, look, position, toGround, turn, sun, milesBetween } from './orbit.js';
 import * as deep from './deep.js';
 export const INK = '#f6f2ff', SOFT = '#c3bae3', GOLD = '#ffd36b', DUSK = '#1b1636';
 const SEA = '#241e4a', LAND = '#463e7a', LINE = '#6a61a3';
@@ -23,10 +23,13 @@ export function finish(v) {
 }
 const ring = (g, x, y, r) => { g.strokeStyle = GOLD; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
 
+/** The part of the canvas between the place button and the time slider. */
+const room = v => { const top = v.head || 0, H = v.H - (v.foot || 0) - top; return { H, Y: top + H / 2 }; };
+
 // ── The globe ──
 export function projector(v, cam) {
   const a = cam.lat * RAD, o = cam.lon * RAD, r = [-Math.sin(o), Math.cos(o), 0], u = [-Math.sin(a) * Math.cos(o), -Math.sin(a) * Math.sin(o), Math.cos(a)], f = unit(cam.lat, cam.lon);
-  const R = Math.min(v.W, v.H - (v.foot || 0)) / 2 * cam.zoom, X = v.W / 2, Y = (v.H - (v.foot || 0)) / 2;
+  const { H, Y } = room(v), R = Math.min(v.W, H) / 2 * cam.zoom, X = v.W / 2;
   return { R, X, Y, at: p => [X + R * dot(p, r), Y - R * dot(p, u), dot(p, f)] };
 }
 let shapes = null;
@@ -65,7 +68,7 @@ export function earth(v, P, d, { borders = false, night = true } = {}) {
 }
 const hidden = (p, P) => p[2] < 0 && Math.hypot(p[0] - P.X, p[1] - P.Y) < P.R;
 const scale = p => [p[0] / RE, p[1] / RE, p[2] / RE];
-export function here(v, P, place) { const p = P.at(place.u); if (p[2] < 0) return null; disc(v.g, p[0], p[1], 7, DUSK); ring(v.g, p[0], p[1], 6); say(v, place.name, p[0], p[1], 8, GOLD, 0); return p; }
+export function here(v, P, place) { const p = P.at(place.u); if (p[2] < 0) return null; disc(v.g, p[0], p[1], 7, DUSK); ring(v.g, p[0], p[1], 6); v.taken.push([p[0] - 6, p[1] - 6, 12, 12]); say(v, place.mine ? 'You' : place.name, p[0], p[1], 8, GOLD, 0); return p; }
 
 /** Satellites on the globe. `sats` are few enough to have trails and names. */
 export function satellites(v, P, d, sats, { sel, trails, names, lines, place }) {
@@ -80,7 +83,7 @@ export function satellites(v, P, d, sats, { sel, trails, names, lines, place }) 
   }
   if (sel) { g.strokeStyle = 'rgba(255,211,107,.8)'; g.lineWidth = 1.4; g.beginPath(); let pen = false; for (let k = 0; k <= 180; k++) { const p = P.at(scale(toGround(position(sel, d + k / 180 / sel.mm), G))); if (hidden(p, P)) { pen = false; continue; } pen ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); pen = true; } g.stroke(); }
 }
-/** Everything at once: 15,000 plain dots. */
+/** Everything at once: thousands of plain dots. */
 export function crowd(v, P, d, list) {
   const { g } = v, G = turn(d), c = Math.cos(G), s = Math.sin(G), o = [0, 0, 0];
   for (const [kind, color] of [['o', SOFT], ['s', '#8fa9ff']]) { g.fillStyle = color; for (const q of list) { if (q.kind !== kind) continue; position(q, d, o); const p = P.at([(o[0] * c + o[1] * s) / RE, (o[1] * c - o[0] * s) / RE, o[2] / RE]); if (hidden(p, P) || p[0] < 0 || p[0] > v.W) continue; g.fillRect(p[0], p[1], 1.6, 1.6); v.marks.push({ x: p[0], y: p[1], r: 1, item: q }); } }
@@ -88,15 +91,15 @@ export function crowd(v, P, d, list) {
 
 // ── The sky over one place ──
 export function skyDome(v, { d, face, place, sats, bodies, sel, sunEl }) {
-  const { g } = v, H = v.H - (v.foot || 0), R = Math.min(v.W / 2 - 36, H / 2 - 36), X = v.W / 2, Y = H / 2, mix = (a, b, t) => a.map((q, i) => Math.round(q + (b[i] - q) * t));
+  const { g } = v, { H, Y } = room(v), R = Math.min(v.W / 2 - 36, H / 2 - 30), X = v.W / 2, mix = (a, b, t) => a.map((q, i) => Math.round(q + (b[i] - q) * t));
   const t = Math.max(0, Math.min(1, (sunEl + 14) / 18)), top = mix([30, 24, 62], [72, 112, 184], t), edge = t < .55 ? mix([54, 45, 104], [236, 146, 120], t / .55) : mix([236, 146, 120], [156, 190, 230], (t - .55) / .45);
   const sh = g.createRadialGradient(X, Y, 0, X, Y, R); sh.addColorStop(0, `rgb(${top})`); sh.addColorStop(.6, `rgb(${mix(top, edge, .25)})`); sh.addColorStop(1, `rgb(${edge})`); disc(g, X, Y, R, sh);
   const at = (az, el) => { const a = (az - face) * RAD, r = R * (90 - el) / 90; return [X + r * Math.sin(a), Y + r * Math.cos(a)]; };       // you are looking up, so east is left of north
   g.textAlign = 'center'; g.font = '21px Marcellus, Georgia, serif';
   ['North', 'East', 'South', 'West'].forEach((n, i) => { const a = (i * 90 - face) * RAD, x = X + (R + 17) * Math.sin(a), y = Y + (R + 17) * Math.cos(a); g.fillStyle = INK; g.save(); g.translate(x, y); let q = -a; if (Math.cos(a) < -.01) q += Math.PI; g.rotate(q); g.fillText(n, 0, 7); g.restore(); v.taken.push([x - 13, y - 26, 26, 52]); }); g.textAlign = 'left';
   if (sel?.mm) { g.strokeStyle = GOLD; g.lineWidth = 1.5; g.setLineDash([5, 5]); g.beginPath(); let pen = false; const span = Math.min(.06, .3 / sel.mm); for (let k = -30; k <= 60; k++) { const q = d + span * k / 60, l = look(place, toGround(position(sel, q), turn(q))); if (l.el < 0) { pen = false; continue; } const p = at(l.az, l.el); pen ? g.lineTo(...p) : g.moveTo(...p); pen = true; } g.stroke(); g.setLineDash([]); }
-  for (const b of bodies) { if (b.probe || b.name === 'Earth' || b.name === 'Neptune' && sel?.name !== 'Neptune' || b.el < 0) continue; const p = at(b.az, b.el), r = b.name === 'Sun' ? 15 : b.name === 'Moon' ? 11 : 6; disc(g, ...p, r, b.color); v.marks.push({ x: p[0], y: p[1], r, item: b }); if (b === sel || b.name === sel?.name) ring(g, ...p, r + 5); say(v, b.name, ...p, r, INK, 0); }
-  const G = turn(d); for (const s of sats) { const l = look(place, toGround(position(s, d), G)); if (l.el < 0) continue; const p = at(l.az, l.el), on = s === sel; disc(g, ...p, 4, on ? GOLD : INK); if (on) ring(g, ...p, 10); v.marks.push({ x: p[0], y: p[1], r: 4, item: s }); if (sats.length < 40) say(v, s.title, ...p, on ? 10 : 4, on ? GOLD : SOFT, on ? 0 : 2); }
+  for (const b of bodies) { if (b.probe || b.name === 'Earth' || b.name === 'Neptune' && sel?.name !== 'Neptune' || b.el < 0) continue; const p = at(b.az, b.el), r = b.name === 'Sun' ? 15 : b.name === 'Moon' ? 11 : 6; disc(g, ...p, r + 2, DUSK); disc(g, ...p, r, b.color); v.marks.push({ x: p[0], y: p[1], r, item: b }); if (b === sel || b.name === sel?.name) ring(g, ...p, r + 5); say(v, b.name, ...p, r, INK, 0); }
+  const G = turn(d); for (const s of sats) { const l = look(place, toGround(position(s, d), G)); if (l.el < 0) continue; const p = at(l.az, l.el), on = s === sel; disc(g, ...p, on ? 13 : 6, on ? 'rgba(27,22,54,.55)' : DUSK); disc(g, ...p, 4, on ? GOLD : INK); if (on) ring(g, ...p, 10); v.marks.push({ x: p[0], y: p[1], r: 4, item: s }); if (sats.length < 40) say(v, s.title, ...p, on ? 10 : 4, on ? GOLD : SOFT, on ? 0 : 2); }
 }
 
 // ── Balloons: a stem shows how high each one is ──
@@ -106,19 +109,21 @@ export function balloons(v, P, list, { sel, path, place, cities, stateOf }) {
   const { g } = v;
   for (const c of cities) { const p = P.at(c.u); if (p[2] < .3 || c.name === place.name) continue; g.fillStyle = SOFT; g.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); say(v, c.name, p[0], p[1], 2, SOFT, 3); }
   if (path?.length) { g.strokeStyle = GOLD; g.setLineDash([5, 5]); g.lineWidth = 1.5; g.beginPath(); path.forEach((q, i) => { const p = P.at(unit(q[0], q[1])); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.stroke(); g.setLineDash([]); const e = P.at(unit(...path.at(-1))); g.lineWidth = 3; g.beginPath(); g.moveTo(e[0] - 6, e[1] - 6); g.lineTo(e[0] + 6, e[1] + 6); g.moveTo(e[0] + 6, e[1] - 6); g.lineTo(e[0] - 6, e[1] + 6); g.stroke(); }
+  const named = new Set(), spots = [];                                       // where balloons crowd together, only the one nearest home says its height
+  for (const b of [...list].sort((a, c) => milesBetween(place, a) - milesBetween(place, c))) { const p = P.at(unit(b.lat, b.lon)), y = p[1] - b.alt / TOP * TALL; if (spots.every(q => Math.hypot(q[0] - p[0], (q[1] - y) * 2) > 90)) { spots.push([p[0], y]); named.add(b.id); } }
   for (const b of [...list].sort((a, c) => c.lat - a.lat)) {
-    const p = P.at(unit(b.lat, b.lon)); if (p[2] < .3) continue; const on = b === sel || b.id === sel?.id, st = stateOf(b), h = b.alt / TOP * TALL, x = p[0], y = p[1] - h, color = on ? GOLD : st === 'down' ? SOFT : INK;
-    if (st === 'down') { g.strokeStyle = color; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.stroke(); v.marks.push({ x, y, r: 5, item: b }); if (on) { ring(g, x, y, 11); say(v, 'Last heard here', x, y, 11, GOLD, 0); } continue; }
+    const p = P.at(unit(b.lat, b.lon)); if (p[2] < .3) continue; const on = b === sel || b.id === sel?.id, st = stateOf(b), h = st === 'quiet' ? 0 : b.alt / TOP * TALL, x = p[0], y = p[1] - h, color = on ? GOLD : st === 'down' || st === 'quiet' ? SOFT : INK;
+    if (st === 'down' || st === 'quiet') { g.strokeStyle = color; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.stroke(); v.marks.push({ x, y, r: 5, item: b }); if (on) { ring(g, x, y, 11); say(v, 'Last heard here', x, y, 11, GOLD, 0); } continue; }
     g.strokeStyle = color; g.globalAlpha = .55; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, p[1]); g.lineTo(x, y); g.stroke(); g.globalAlpha = 1; g.fillStyle = color; g.beginPath(); g.ellipse(x, p[1], 4, 1.6, 0, 0, TAU); g.fill();
     g.beginPath(); if (st !== 'falling') { g.ellipse(x, y - 7, 6.5, 8, 0, 0, TAU); g.fill(); } else { g.arc(x, y - 5, 8, Math.PI, 0); g.closePath(); g.fill(); g.strokeStyle = color; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 8, y - 5); g.lineTo(x, y + 4); g.lineTo(x + 8, y - 5); g.stroke(); }
-    v.marks.push({ x, y: y - 6, r: 9, item: b }); if (on) ring(g, x, y - 5, 15); say(v, height(b), x, y - 6, on ? 15 : 8, on ? GOLD : INK, on ? 0 : 1);
+    v.marks.push({ x, y: y - 6, r: 9, item: b }); if (on) ring(g, x, y - 5, 15); if (on || named.has(b.id)) say(v, height(b), x, y - 6, on ? 15 : 8, on ? GOLD : INK, on ? 0 : 1);
   }
 }
 
 // ── The solar system, seen from above. Distance is squeezed so that Voyager and Mercury both fit. ──
 const squeeze = r => Math.log(1 + r / .3) / Math.log(1 + 190 / .3), DAYLIGHT = 173.145;
 export function solar(v, { d, bodies, sel, turnBy, zoom, path }) {
-  const { g } = v, H = v.H - (v.foot || 0), R = Math.min(v.W / 2 - 18, H / 2 - 14) * zoom, X = v.W / 2, Y = H / 2;
+  const { g } = v, { H, Y } = room(v), R = Math.min(v.W / 2 - 18, H / 2 - 14) * zoom, X = v.W / 2;
   const at = p => { const a = Math.atan2(p[1], p[0]) + turnBy, q = R * squeeze(Math.hypot(...p)); return [X + q * Math.cos(a), Y - q * Math.sin(a)]; };
   g.lineWidth = 1; for (const n in deep.EL) { g.strokeStyle = sel?.name === n ? GOLD : '#40386f'; g.beginPath(); for (let k = 0; k <= 120; k++) { const p = at(deep.planet(n, d, k / 120 * TAU)); k ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); }
   const L = R * squeeze(DAYLIGHT); g.setLineDash([2, 7]); g.strokeStyle = LINE; g.beginPath(); g.arc(X, Y, L, 0, TAU); g.stroke(); g.setLineDash([]);

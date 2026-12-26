@@ -1,0 +1,4 @@
+{
+ "note": "Set balloons to false to stop every visitor's page from asking SondeHub. The balloon view then shows saved readings and links to SondeHub.",
+ "balloons": true
+}
