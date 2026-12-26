@@ -8,7 +8,7 @@ Read `docs/PRD.md` and `docs/DATA.md` before changing anything.
 Follow the steps in the PRD. Step 0 comes first: check the live sources from a real browser and a real GitHub run. Stop at each gate and show Robert the page.
 
 ## Rules
-- **Calm first.** No more than 12 things on the first screen, all named. The 15,000-satellite crowd appears only when someone asks. If a change makes a view busier, take something else out.
+- **Calm first.** No more than 12 large named things on the first screen, plus small quiet dots, and never the full crowd unless someone asks. If a change makes a view busier, take something else out.
 - **One thing at a time in the panel:** a list, a topic or a card.
 - Gold means you, or the thing you chose. Do not use it for anything else on the picture.
 - **No outside packages and no build step.** Plain modules in `web/src`. The fonts are in `web/fonts`, so nothing is loaded from elsewhere except balloon readings.
