@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "23 2,10,18 * * *" # three times a day, off the hour
   workflow_dispatch:
+    inputs:
+      only_probes:
+        description: Ask Horizons now, however fresh the file is, and leave CelesTrak alone
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,11 +45,11 @@ jobs:
           restore-keys: data-
       # If a source is down the site still deploys with the last good data, and the page says how old it is.
       - name: Satellites
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && !inputs.only_probes
         run: python3 scripts/update_satellites.py || echo "::warning::CelesTrak refresh failed. Using the last good data."
       - name: Probes
         if: github.event_name != 'push'
-        run: python3 scripts/update_probes.py --if-older 6 || echo "::warning::Horizons refresh failed. Using the last good data."
+        run: python3 scripts/update_probes.py --if-older ${{ inputs.only_probes && '0' || '6' }} || echo "::warning::Horizons refresh failed. Using the last good data."
       - run: npm test
       - uses: actions/cache/save@v6
         if: github.event_name != 'push'

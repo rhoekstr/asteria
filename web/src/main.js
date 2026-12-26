@@ -99,6 +99,8 @@ canvas.addEventListener('keydown', e => { const k = { ArrowLeft: [30, 0], ArrowR
 new ResizeObserver(() => { const r = canvas.getBoundingClientRect(); v.dpr = Math.min(2, devicePixelRatio || 1); v.W = r.width; v.H = r.height; canvas.width = v.W * v.dpr; canvas.height = v.H * v.dpr; }).observe(canvas);
 // ── Every frame ──
 function frame() {
+  requestAnimationFrame(frame);                          // ask first, so one bad frame never stops the picture
+  if (v.W < 80 || v.H - v.foot < 80) return;             // not laid out yet, or too small to draw in
   const d = time(); S.cam.zoom += (S.zoomTo - S.cam.zoom) * (calm ? 1 : .1); draw.begin(v);
   if (S.view === 'globe') {
     const P = draw.projector(v, S.cam); draw.earth(v, P, d); const shown = S.topic === 'a' ? [] : S.sats.filter(s => s.topics.includes(S.topic || 'l')); const all = S.sel?.mm && !shown.includes(S.sel) ? [...shown, S.sel] : shown;
@@ -107,7 +109,7 @@ function frame() {
   } else if (S.view === 'sky') { updateBodies(d); const s = S.sats.filter(x => x.topics.includes('l')); draw.skyDome(v, { d, face: S.face, place: S.place, sats: S.sel?.mm && !s.includes(S.sel) ? [...s, S.sel] : s, bodies: S.bodies, sel: S.sel, sunEl: sunHeight(S.place, d) }); }
   else if (S.view === 'balloons') { const P = draw.projector(v, S.cam); draw.earth(v, P, d, { borders: true, night: false }); draw.here(v, P, S.place); draw.balloons(v, P, S.balloons?.balloons || [], { sel: S.sel, path: S.landing?.path, place: S.place, cities: S.places, stateOf: sky.state }); }
   else { updateBodies(d); let path = null; if (S.sel?.probe) { path = [S.sel.v]; deep.drift(deep.drift(S.probes[S.sel.name], d - S.probeDay), 500, path); } draw.solar(v, { d, bodies: S.bodies, sel: S.sel, turnBy: S.turnBy, zoom: S.solarZoom, path }); }
-  draw.finish(v); requestAnimationFrame(frame);
+  draw.finish(v);
 }
 async function start() {
   let D; try { D = await loadCore(); } catch { panel.innerHTML = '<h2>The data did not load</h2><p>Reload the page to try again.</p>'; return; }
