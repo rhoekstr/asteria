@@ -178,7 +178,7 @@ const needBelt = () => S.beltJob ||= loadBelt().then(b => { S.belt = b; }).catch
 // ── Balloons ──
 async function getBalloons(wait = 0) {
   const pl = S.place, own = S.ask = {}; S.balloons = null; let got;
-  if (wait) await new Promise(r => setTimeout(r, wait));                     // someone may still be moving through the list of cities
+  for (let left = wait; left > 0 && S.ask === own; left = S.view === 'balloons' ? S.touched + wait - performance.now() : 0) await new Promise(r => setTimeout(r, left));   // someone may still be moving through the list of cities, or zooming past on the way to another view
   if (S.ask !== own || S.view !== 'balloons') return;
   try { if (!S.feeds.balloons) throw { why: 'off' }; got = await sky.load(pl); }
   catch ({ why = 'silent', until }) {                                        // no live balloons, so show the saved ones and say why

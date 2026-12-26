@@ -35,7 +35,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 Its [access page](https://github.com/projecthorus/sondehub-infra/wiki/3rd-party-predictor-access) says AI-written apps have pushed its costs above its donations. It limits rates, blocks offenders and has closed its landing prediction service to other apps.
 
 **What we do**
-1. One `GET /sondes` when someone opens Balloons, for the area around their city, covering three hours. Kept for 10 minutes for the whole browser, not just one tab. Someone using their own location is asked about by the nearest listed city, or by a point rounded to 10 degrees when no city is within 500 miles.
+1. One `GET /sondes` when someone opens Balloons, or stops there for more than a second while zooming, for the area around their city, covering three hours. Kept for 10 minutes for the whole browser, not just one tab. Someone using their own location is asked about by the nearest listed city, or by a point rounded to 10 degrees when no city is within 500 miles.
 2. If someone taps Follow, open one live connection for that balloon: `sondes/{id}` and `prediction/{id}`. Landing estimates are free on this feed.
 3. Hang up when they stop, leave the view or hide the tab.
 4. If it fails, show the last answer while it is under three hours old, then the saved evening of December 25, 2026, and always say why. Leave SondeHub alone for 10 minutes, then an hour if it fails again. If it says "slow down", an hour. If it says no, a day.

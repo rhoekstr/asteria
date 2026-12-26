@@ -38,6 +38,12 @@ test('zooming out leads from your sky to the solar system, and zooming in leads 
   await go('-', '#solar'); await go('+', '#sky'); assert.deepEqual(seen, ['#sky', '#balloons', '', '#solar', '', '#balloons', '#sky']); assert.equal(b.depth(), depth + 1);
   assert.equal(b.asked.filter(u => u.includes('sondehub')).length, 1, 'passing through does not ask SondeHub again');
 });
+test('zooming past Balloons at an easy pace asks SondeHub nothing, and stopping there asks once', async () => {
+  const asks = () => b.asked.filter(u => u.includes('sondehub')).length, was = asks(); await b.view('sky'); localStorage.clear(); await b.wait(620);
+  let there = 0; for (let i = 0; i < 12 && location.hash !== ''; i++) { await b.zoom('-'); b.frames(2); await b.wait(700); there += location.hash === '#balloons' ? 1 : 0; }
+  assert.equal(location.hash, ''); assert.ok(there > 2, 'spent well over a second in Balloons'); await b.wait(1400); assert.equal(asks(), was);
+  await b.zoom('+', 6); for (let i = 0; i < 20 && location.hash !== '#balloons'; i++) await b.zoom('+'); await b.wait(1500); assert.equal(location.hash, '#balloons'); assert.equal(asks(), was + 1);
+});
 test('a small nudge of the wheel at the end does not change the view, and a firm one does', async () => {
   await b.view('globe'); await b.view('sky'); await b.wait(620); await b.wheel(100); assert.equal(location.hash, '#sky'); for (let i = 0; i < 4; i++) await b.wheel(100); assert.equal(location.hash, '#balloons');
 });

@@ -20,7 +20,7 @@ define('document', { getElementById: at, querySelector: () => new Thing(), query
 define('matchMedia', () => ({ matches: false, addEventListener() {} })); define('ResizeObserver', class { observe() {} }); define('getComputedStyle', () => ({})); define('scrollBy', () => {});
 define('addEventListener', listen); define('removeEventListener', () => {}); define('requestAnimationFrame', f => waiting.push(f)); define('setInterval', () => 0);
 define('navigator', { onLine: true, permissions: { query: async () => ({ state: 'denied' }) } });
-const kept = new Map(); define('localStorage', { getItem: k => kept.get(k) ?? null, setItem: (k, x) => kept.set(k, String(x)), removeItem: k => kept.delete(k) });
+const kept = new Map(); define('localStorage', { getItem: k => kept.get(k) ?? null, setItem: (k, x) => kept.set(k, String(x)), removeItem: k => kept.delete(k), clear: () => kept.clear() });
 const steps = [{ hash: '', state: null }]; let step = 0; const hashOf = u => u.startsWith('#') ? u : '';
 define('location', { get hash() { return steps[step].hash; }, pathname: '/', search: '' });
 define('history', { get state() { return steps[step].state; }, pushState: (state, _, u) => { steps.length = ++step; steps.push({ hash: hashOf(u), state }); }, replaceState: (state, _, u) => { steps[step] = { hash: hashOf(u), state }; } });
