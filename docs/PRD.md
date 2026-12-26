@@ -25,15 +25,17 @@ The field is crowded, and other trackers show more. Asteria wins by being calm, 
 
 | View | What people see | What they can do |
 | --- | --- | --- |
-| Globe | About 10 named satellites with short trails, and about 130 small dots colored by kind | Tap one for its story, or choose a kind and narrow it down |
 | Sky | The dome over them, with the Moon, the planets and the chosen satellites that are up | Turn it to match the way they face, or point a phone and be told what is there |
-| Ride | The view from a satellite: Earth going by below, and the 40 nearest others with their distances | Look around, choose a neighbor, or ride that one instead |
 | Balloons | A regional map with a stem showing each balloon's height | Follow one live, see where it may land, go and find it |
-| Probes | The solar system from above, with 11 spacecraft | See how long a hello takes to arrive |
+| Globe | About 10 named satellites with short trails, and about 130 small dots colored by kind | Tap one for its story, or choose a kind and narrow it down |
+| Solar system | The Sun, planets, 21 moons, 8 dwarf planets, asteroids, belts and 11 spacecraft | Turn and tilt it, go close to a planet and watch its moons go round, see how long a hello takes to arrive |
+| Ride | The view from a satellite: Earth going by below, and the 40 nearest others with their distances | Look around, choose a neighbor, or ride that one instead |
+
+**One long zoom.** Sky, Balloons, Globe and Solar system are the same place seen from farther and farther away, so the header shows them in that order on one line, with a dot that grows. Zooming past the end of one opens the next: in far enough and you reach your own sky, out far enough and you reach the planets and probes. It takes a firm push, so nobody changes view by accident, and the zoom buttons say where they lead. A whole run of zooming is one step for the browser's Back button. Ride stands apart, because it is not a distance. The page opens on Globe, in the middle.
 
 The panel beside the picture shows one thing at a time: a list, a topic or a card. A Back button always leads to the list.
 
-**Finding your way.** On Globe and Sky, a row of kinds sits above the list, one tap apart. "In my sky now", height and who runs it narrow it further, and the picture shows exactly what the list does. The choice carries over between Globe and Sky. Arrows on a card step through that list. The browser's own Back button works, and every card has its own address, which never says where the person is. A balloon's name stays out of the address, because it would give away their region. Each satellite's card ends with "Where next": a few others and the reason for each, such as a close one or the next one higher. "Surprise me" picks one with a story.
+**Finding your way.** On Globe and Sky, a row of kinds sits above the list, one tap apart. "In my sky now", height and who runs it narrow it further, and the picture shows exactly what the list does. The choice carries over between Globe and Sky. Arrows on a card step through that list. Anything that can be tapped works the same way in every view: it says its name under the pointer, gets a gold ring when chosen, and opens the same kind of card. The browser's own Back button works, and every card has its own address, which never says where the person is. A balloon's name stays out of the address, because it would give away their region. Each card ends with "Where next": a few others and the reason for each, such as a close one, the next one higher, or a planet's moons. "Surprise me" picks one with a story, and search finds planets and probes as well as satellites.
 
 **Your place.** Asteria guesses a city from the time zone. The place button opens a search of the cities it knows, and "Use my location" for everyone else.
 
@@ -68,12 +70,14 @@ Weather services launch together twice a day. Each balloon climbs for about two 
 - The rules for using SondeHub are in `docs/DATA.md`. They are firm.
 - When the live service cannot be reached, the page shows real readings from December 25, 2026, and says so.
 
-## 5. Probes
+## 5. The solar system
 
-- Voyager 1 leads, because it is just over one light-day away.
-- Distance is squeezed so that Mercury and Voyager both fit. The page says so.
-- Only the outer probes and large planets carry labels until someone taps or zooms. That keeps the crowded middle quiet.
-- Statuses change. Voyager 1 stopped returning data on November 14, 2026, so check its card before launch and every month after.
+- Voyager 1 is named near the top, because it is just over one light-day away.
+- Distance is squeezed so that Mercury and Voyager both fit. The page says so. Directions are true, so the dwarf planets' tilted, stretched paths look that way. Dragging turns and tilts it.
+- Choosing a planet moves in close. Its moons are at their real places around it, with distance squeezed again. Play then runs slowly enough to follow the nearest one.
+- One kind at a time is listed: planets, moons, dwarf planets, asteroids or probes. Only that kind and the Sun carry labels until someone taps or zooms, with two belts and Voyager 1 beside the planets. That keeps the crowded middle quiet.
+- The belts are real asteroids, the brightest of each, but each belt is one thing to tap. Naming 1,260 rocks helps nobody.
+- Statuses change. Voyager 1 stopped returning data on November 14, 2026, and its science came back on December 19, so check its card before launch and every month after.
 
 ## 6. What already works
 
@@ -85,6 +89,8 @@ All five views, on desktop and phone, by touch, mouse and keyboard. Pass times, 
 | Space Station pass times | Within a minute |
 | PyEphem planets | Within 0.1° |
 | NASA Horizons, Voyager 1 a month on | Matches |
+| NASA Horizons, 20 moons up to five years on | Within 5°, seen from their planet |
+| NASA Horizons, four dwarf planets and Halley's Comet 500 days on | Within 1% |
 | Magnetic north | Within 2.5° of NOAA's published test values |
 | Live balloon feed | Works against SondeHub itself, December 26, 2026: 12 balloons, live readings and a landing estimate |
 

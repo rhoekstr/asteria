@@ -1,22 +1,23 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Asteria: what is above you right now</title>
-<meta name="description" content="What is above you right now, and what you can do with it: satellites, planets, weather balloons and deep-space probes.">
+<meta name="description" content="What is above you right now, and what you can do with it: satellites, weather balloons, planets, moons and deep-space probes.">
 <meta name="theme-color" content="#1b1636">
 <link rel="canonical" href="https://asteria.awrylabs.com/">
 <meta property="og:type" content="website"><meta property="og:url" content="https://asteria.awrylabs.com/"><meta property="og:site_name" content="awryLabs">
-<meta property="og:title" content="Asteria: what is above you right now"><meta property="og:description" content="Satellites, planets, weather balloons and deep-space probes, and what you can do with each.">
+<meta property="og:title" content="Asteria: what is above you right now"><meta property="og:description" content="Satellites, weather balloons, planets, moons and deep-space probes, and what you can do with each.">
 <meta property="og:image" content="https://asteria.awrylabs.com/share.png"><meta property="og:image:alt" content="Asteria: what is above you right now, and what you can do with it."><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/marcellus-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/alegreya-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css"></head><body>
 <header><h1>Asteria</h1>
-<nav aria-label="Views" inert><button data-view="globe">Globe</button><button data-view="sky">Sky</button><button data-view="ride">Ride</button><button data-view="balloons">Balloons</button><button data-view="probes">Probes</button></nav>
+<nav aria-label="Views" inert><div class="scale" role="group" aria-label="From your own sky out to the solar system"><button data-view="sky"><i></i>Sky</button><button data-view="balloons"><i></i>Balloons</button><button data-view="globe"><i></i>Globe</button><button data-view="solar"><i></i>Solar system</button></div><button data-view="ride">Ride</button></nav>
 <button id="logo" aria-label="About awryLabs" aria-haspopup="dialog"><i>awry</i><b>Labs</b></button></header>
 <main><div class="view"><canvas id="c" tabindex="0" role="application" aria-label="Picture of what is above you"></canvas>
 <button id="place" inert>Above</button>
 <button id="point" hidden>Point my phone</button><button id="aim" hidden disabled></button>
-<div class="time" id="time" inert><button id="play" aria-label="Play time forward"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500Z"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500h3v13H8zM14 5.500h3v13h-3z"/></svg></button><span id="clock"></span><input id="slide" type="range" value="0" aria-label="Move time"><button id="now" hidden>Now</button></div></div>
+<div class="time" id="time" inert><button id="play" aria-label="Play time forward"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500Z"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500h3v13H8zM14 5.500h3v13h-3z"/></svg></button><span id="clock"></span><input id="slide" type="range" value="0" aria-label="Move time"><button id="now" hidden>Now</button></div>
+<div class="zoom" inert><button id="in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button><button id="out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button></div></div>
 <section id="panel" aria-label="Details"></section></main>
 <p class="sr" id="say" role="status"></p>
 <dialog id="about" aria-labelledby="made"><h2 id="made">Made by <i>awry</i><b>Labs</b></h2>

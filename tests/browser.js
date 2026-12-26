@@ -16,7 +16,7 @@ const define = (k, value) => Object.defineProperty(globalThis, k, { value, writa
 const listen = (n, f) => (on[n] ||= []).push(f), real = new Set(text('web/index.html').match(/id="\w+"/g).map(x => x.slice(4, -1)));
 const at = id => real.has(id) ? found[id] ||= new Thing() : null;
 define('window', globalThis); define('innerHeight', 800); define('devicePixelRatio', 1);
-define('document', { getElementById: at, querySelector: () => new Thing(), querySelectorAll: () => [], createElement: () => ({ innerHTML: '', content: { children: [1] } }), addEventListener: (n, f) => { (listed.get(n) || listed.set(n, []).get(n)).push(f); }, activeElement: null, hidden: false });
+define('document', { getElementById: at, querySelector: () => new Thing(), querySelectorAll: () => [], createElement: tag => tag === 'canvas' ? { getContext: () => canvas } : { innerHTML: '', content: { children: [1] } }, addEventListener: (n, f) => { (listed.get(n) || listed.set(n, []).get(n)).push(f); }, activeElement: null, hidden: false });
 define('matchMedia', () => ({ matches: false, addEventListener() {} })); define('ResizeObserver', class { observe() {} }); define('getComputedStyle', () => ({})); define('scrollBy', () => {});
 define('addEventListener', listen); define('removeEventListener', () => {}); define('requestAnimationFrame', f => waiting.push(f)); define('setInterval', () => 0);
 define('navigator', { onLine: true, permissions: { query: async () => ({ state: 'denied' }) } });
@@ -41,9 +41,15 @@ export const depth = () => step;                                            // h
 export const frames = (n = 1) => { for (let i = 0; i < n; i++) { round = 0; clock += 50; const now = waiting; waiting = []; now.forEach(f => f(clock)); } return round; };
 export const fire = (id, name, e = {}) => { listed.get(name)?.forEach(f => f(e)); at(id).heard[name].forEach(f => f({ preventDefault() {}, ...e })); };
 /** Press a button in the panel. It has to be there. */
-export async function press(go) { if (!has(go)) throw new Error(`No button "${go}" under "${title()}"`); fire('panel', 'click', { target: { closest: () => ({ dataset: { go } }) } }); await wait(5); }
+export async function press(go) { if (!has(go)) throw new Error(`No button "${go}" under "${title()}"`); fire('panel', 'click', { target: { closest: () => ({ dataset: { go: go.replaceAll('&#39;', "'") } }) } }); await wait(5); }
 export async function choose(filter, value) { fire('panel', 'change', { target: { dataset: { filter }, value } }); await wait(5); }
+/** Press + or -, or give the wheel a turn. The page rests for a moment after it changes view. */
+export async function zoom(key, times = 1, repeat = false) { for (let i = 0; i < times; i++) { fire('c', 'keydown', { key, repeat }); await wait(5); } }
+export async function wheel(deltaY) { fire('c', 'wheel', { deltaY, deltaMode: 0 }); await wait(5); }
+/** Tap the picture at a point. */
+export function tap(x, y, pointerType = 'touch') { const e = { pointerId: 1, clientX: x, clientY: y + 10, pointerType }; fire('c', 'pointerdown', e); fire('c', 'pointerup', e); }
+export const words = id => at(id).title;
 export async function browser(by) { step += by; on.popstate.forEach(f => f()); await wait(20); }
 let nav; const plain = document.querySelector; document.querySelector = q => q === 'nav' ? nav ||= new Thing() : plain(q);
-export async function view(name) { listed.get('click')?.forEach(f => f({})); nav.heard.click.forEach(f => f({ target: { dataset: { view: name } } })); await wait(5); }
+export async function view(name) { listed.get('click')?.forEach(f => f({})); nav.heard.click.forEach(f => f({ target: { closest: () => ({ dataset: { view: name } }) } })); await wait(5); }
 export async function open(hash = '') { steps[0].hash = hash; await import('../web/src/main.js'); await wait(60); frames(2); }

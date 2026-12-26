@@ -7,7 +7,7 @@ async function get(file, kind = 'json', spare) {
   catch (e) { if (spare === undefined) throw e; console.warn('Carrying on without', file, e); return spare; }
 }
 const SPARE = {
-  stories: { highlights: [], satellites: {}, useful: {} }, bodies: {}, probes: { probes: {} }, updated: {}, fell: [], feeds: { balloons: false }, map: { land: [], lakes: [], borders: [] },
+  stories: { highlights: [], satellites: {}, useful: {} }, bodies: {}, probes: { probes: {} }, solar: { moons: {}, worlds: {} }, updated: {}, fell: [], feeds: { balloons: false }, map: { land: [], lakes: [], borders: [] },
   places: [{ name: 'New York', lat: 40.71, lon: -74.01, zones: [], zone: 'America/New_York' }],
 };
 /** Catalog names shout. Names that are really initials stay as they are. */
@@ -27,7 +27,7 @@ export const probeDays = p => Object.fromEntries(Object.keys(p.probes).map(n => 
 
 export async function loadCore() {
   const [core, ...rest] = await Promise.all([get('core.csv', 'text'), ...Object.keys(SPARE).map(f => get(f + '.json', 'json', SPARE[f]))]);
-  const { stories, bodies, probes, updated, fell, map, places, feeds } = Object.fromEntries(Object.keys(SPARE).map((f, i) => [f, rest[i]]));
+  const { stories, bodies, probes, solar, updated, fell, map, places, feeds } = Object.fromEntries(Object.keys(SPARE).map((f, i) => [f, rest[i]]));
   const sats = rows(core);
   for (const s of sats) {
     const story = stories.satellites[s.id], use = stories.useful[s.id]; if (!story && !use) continue;
@@ -36,8 +36,10 @@ export async function loadCore() {
   }
   sats.sort((a, b) => stories.highlights.indexOf(a.id) - stories.highlights.indexOf(b.id));
   places.forEach(p => { p.u = unit(p.lat, p.lon); });
-  for (const n in bodies) if (bodies[n].probe && !probes.probes[n]) delete bodies[n];
-  return { sats, info: bodies, probes: probes.probes, probeDay: probeDays(probes), probesFrom: probes.epoch, places, updated, fell, map, feeds };
+  for (const [n, b] of Object.entries(bodies)) if (b.probe && !probes.probes[n] || b.group === 'moon' && n !== 'Moon' && !solar.moons[n] || (b.group === 'dwarf' || b.group === 'small') && !solar.worlds[n]) delete bodies[n];   // nothing is shown without a real position
+  return { sats, info: bodies, probes: probes.probes, probeDay: probeDays(probes), probesFrom: probes.epoch, solar, places, updated, fell, map, feeds };
 }
 export const loadCrowd = async () => rows(await get('crowd.csv', 'text'));
+/** The asteroid belts, loaded when someone first opens the solar system. Each row is a path for deep.js, and the belt it is in. */
+export const loadBelt = async () => (await get('belt.csv', 'text')).trim().split(/\r?\n/).slice(1).map(l => { const x = l.split(','); return { belt: x.pop(), row: x.map(Number) }; });
 export const loadSample = () => get('balloons-sample.json');

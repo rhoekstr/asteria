@@ -1,11 +1,11 @@
-/* Sun, Moon, planets, Jupiter's moons and deep-space probes. No libraries.
+/* Sun, planets, moons, small worlds and deep-space probes. No libraries.
    Days (d) count from 2026-12-26 00:00 UTC. Vectors are heliocentric ecliptic J2000 in AU unless named otherwise. */
 const R = Math.PI / 180;
 export const AU = 149597870.7,
   OB = 23.4393 * R,
   J0 = 9855.5; // J0: days from J2000 to our day zero
 // JPL "approximate positions of the planets", 1800 to 2050: a,e,i,L,long.peri,node then change per century
-export const EL = {
+const EL = {
   Mercury: [
     0.38709927, 0.20563593, 7.00497902, 252.2503235, 77.45779628, 48.33076593, 3.7e-7, 1.906e-5, -0.00594749, 149472.67411175, 0.16047689,
     -0.12534081,
@@ -36,19 +36,19 @@ export const EL = {
     -0.00508664,
   ],
 };
-export function planet(n, d, Mx) {
-  const T = (d + J0) / 36525,
-    q = EL[n],
-    v = (i) => q[i] + q[i + 6] * T,
-    a = v(0),
-    e = v(1),
-    I = v(2) * R,
-    pe = v(4),
-    O = v(5) * R,
-    w = pe * R - O;
-  let M = Mx ?? ((v(3) - pe) % 360) * R,
-    E = M + e * Math.sin(M);
-  for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+/** A point on a stretched, tilted path around the Sun. Size in AU, then stretch, tilt, node, nearest point and how far along, all in radians.
+    `straight` takes the last one as the angle from the middle of the path, which spreads points evenly when drawing it. */
+export function along([a, e, I, O, w, M], straight = false) {
+  let E = M;
+  if (!straight) {
+    M = Math.atan2(Math.sin(M), Math.cos(M));
+    E = M + 0.85 * e * Math.sign(Math.sin(M));
+    for (let k = 0; k < 12; k++) {
+      const by = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+      E -= by;
+      if (Math.abs(by) < 1e-10) break;
+    }
+  }
   const x = a * (Math.cos(E) - e),
     y = a * Math.sqrt(1 - e * e) * Math.sin(E),
     cw = Math.cos(w),
@@ -62,6 +62,21 @@ export function planet(n, d, Mx) {
     (cw * sO + sw * cO * cI) * x + (-sw * sO + cw * cO * cI) * y,
     sw * sI * x + cw * sI * y,
   ];
+}
+/** A planet's path on one day, ready for `along`. */
+export function path(n, d) {
+  const T = (d + J0) / 36525,
+    v = (i) => EL[n][i] + EL[n][i + 6] * T;
+  return [v(0), v(1), v(2) * R, v(5) * R, (v(4) - v(5)) * R, ((v(3) - v(4)) % 360) * R];
+}
+export const planet = (n, d) => along(path(n, d));
+/** The same for a small world, from its row in solar.json: size, stretch, then degrees as they were on day zero. */
+export const worldPath = ([a, e, i, node, peri, m], d) => [a, e, i * R, node * R, peri * R, (m + (0.9856076686 / a ** 1.5) * d) * R];
+/** A moon as seen from its planet, in AU. Its path is treated as a steady circle, which is within 5 degrees for years. */
+export function moonAt(m, d, turn = m.at + m.rate * d) {
+  const c = (Math.cos(turn * R) * m.a) / AU,
+    s = (Math.sin(turn * R) * m.a) / AU;
+  return m.u.map((x, i) => x * c + m.w[i] * s);
 }
 const GM = 2.9591220828e-4,
   acc = (s) => {

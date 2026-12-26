@@ -3,7 +3,7 @@ import { RAD, TAU, RE, dot, sun, toGround, unit } from './orbit.js';
 import { from, outward, seat } from './ride.js';
 import { num } from './words.js';
 import { colorOf } from './browse.js';
-import { INK, SOFT, GOLD, disc, ring, say, room, ground } from './draw.js';
+import { INK, SOFT, GOLD, disc, ring, say, room, ground, put } from './draw.js';
 const SEA = '#241e4a', LAND = '#463e7a', EDGE = '#8d83cf', HALF = 50;       // half the narrow side of the picture, in degrees
 /** Lines every 10 degrees, so that the ground can be seen to move even over open sea. */
 const GRID = [], along = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i));
@@ -78,7 +78,6 @@ export function ride(v, { d, at, eye, near, sel, place, cities, bodies, small })
     const f = from(at, s); if (f.blocked) return; const p = L.to(f.dir); if (!onCanvas(v, p)) return;
     const on = s === sel, r = on ? 5 : 2 + 4 * Math.exp(-f.miles / 350), color = on ? GOLD : colorOf(s), b = L.to(outward(at, from(was, s).seen));
     if (Math.hypot(b[0] - p[0], b[1] - p[1]) < 200) { g.strokeStyle = color; g.globalAlpha = .45; g.lineWidth = r * .8; g.lineCap = 'round'; g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(p[0], p[1]); g.stroke(); g.globalAlpha = 1; }   // where it was 12 seconds ago, seen from the same seat
-    disc(g, p[0], p[1], r, color); v.marks.push({ x: p[0], y: p[1], r, item: s }); if (on) ring(g, p[0], p[1], 11);
-    if (on || named++ < 10) say(v, `${s.title}, ${num(f.miles)} mi`, p[0], p[1], on ? 11 : r, on ? GOLD : INK, on ? 0 : 2 + named / 10);
+    disc(g, p[0], p[1], r, color); put(v, s, p[0], p[1], r, { on, name: on || named++ < 10 ? `${s.title}, ${num(f.miles)} mi` : '', color: INK, rank: 2 + named / 10 });
   });
 }

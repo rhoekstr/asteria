@@ -7,7 +7,8 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 | Satellite orbits | [CelesTrak](https://celestrak.org/NORAD/elements/) | `scripts/update_satellites.py` | 3 times a day | Free. Asks people not to download the same data more often than it changes |
 | Launch and decay dates | CelesTrak `satcat.csv` | Same script | Same | Same |
 | Probe positions | [NASA/JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) | `scripts/update_probes.py` | Weekly | Free, no key |
-| Planets, Moon, Jupiter's moons | Worked out in `web/src/deep.js` | None needed | Never | Published formulas from JPL and Meeus |
+| Moons, dwarf planets, asteroids, belts | [NASA/JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) and [Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html) | `scripts/update_solar.py`, by hand | About once a year | Free, no key |
+| Planets, Moon, Jupiter's moons on its card | Worked out in `web/src/deep.js` | None needed | Never | Published formulas from JPL and Meeus |
 | Magnetic north | [IGRF-14](https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf14coeffs.txt), first six degrees | Written into `web/src/north.js` | Good until 2030, then replace the numbers | Published by the IAGA working group and hosted by NOAA |
 | Weather balloons | [SondeHub](https://sondehub.org/) | `web/src/balloons.js`, from the visitor's browser | When Balloons opens, at most once per place per 10 minutes | CC BY-SA 2.0. Credit is on the page |
 | Coastlines, borders, lakes | [Natural Earth](https://www.naturalearthdata.com/) | `web/data/map.json` | Never | Public domain |
@@ -23,6 +24,12 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 ## Horizons
 - A shell in the cloud could not reach it, but a browser could. The 11 positions in the kit came from it on December 25, 2026.
 - Between updates the page carries each probe forward using the Sun's gravity alone. That is good for weeks, but not through a planet flyby or an engine burn.
+
+## Moons and small worlds
+- `web/data/solar.json` holds one steady circle for each moon, fitted to a few years of Horizons positions. The worst is Miranda, up to 5° off. Good for a picture, not for pointing a telescope.
+- Dwarf planets, asteroids and Halley's Comet follow their published paths around the Sun, with the pull of the planets left out. Refresh the file about once a year. Apophis needs it most, and its path changes for good when it passes Earth on April 13, 2029.
+- `web/data/belt.csv` holds 1,260 of the largest and brightest, by brightness at a standard distance: 900 in the main belt, 140 Jupiter Trojans and 220 beyond Neptune. The page loads it only when someone opens the solar system.
+- To refresh: `python3 scripts/update_solar.py`. It takes about a minute, asks Horizons one question at a time, and is not on a schedule.
 
 ## SondeHub
 Its [access page](https://github.com/projecthorus/sondehub-infra/wiki/3rd-party-predictor-access) says AI-written apps have pushed its costs above its donations. It limits rates, blocks offenders and has closed its landing prediction service to other apps.

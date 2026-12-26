@@ -1,23 +1,685 @@
 {
- "Sun": {"color": "#fff4d6", "text": "Its light is about eight minutes old when it reaches you."},
- "Moon": {"color": "#efeaff", "text": ""},
- "Mercury": {"color": "#c4b6ac", "text": "The closest planet to the Sun. BepiColombo, a European and Japanese mission, arrived in November 2026.", "checked": "2026-12-26", "source": "https://www.esa.int/articles/about-us/directorates/operations/bepicolombo-safely-in-mercury-orbit-despite-unexpected-challenge"},
- "Venus": {"color": "#fff1c4", "text": "The brightest planet in our sky. One turn there takes longer than its whole year.", "source": "https://science.nasa.gov/venus/venus-facts/"},
- "Earth": {"color": "#8fd0ff", "text": "You are here."},
- "Mars": {"color": "#ff9270", "text": "Two NASA rovers, Curiosity and Perseverance, are at work on it.", "checked": "2026-12-26", "source": "https://www.nasa.gov/missions/mars-2020-perseverance/perseverance-rover/nasas-mars-rovers-close-out-year-of-records-new-science/"},
- "Jupiter": {"color": "#f0c9a0", "text": "Steady binoculars are enough to see its four biggest moons, the ones Galileo found in 1610.", "source": "https://en.wikipedia.org/wiki/Galilean_moons"},
- "Saturn": {"color": "#ead9a4", "text": "A small telescope shows the rings.", "source": "https://en.wikipedia.org/wiki/Saturn"},
- "Uranus": {"color": "#a5e3e8", "text": "Just at the limit of your eyes in a very dark place. Binoculars help.", "source": "https://en.wikipedia.org/wiki/Uranus"},
- "Neptune": {"color": "#93abff", "text": "Too faint for eyes alone. Only one spacecraft, Voyager 2, has ever been there.", "source": "https://en.wikipedia.org/wiki/Neptune"},
- "Voyager 1": {"probe": true, "far": true, "text": "The farthest thing people have ever built. It passed one light-day from Earth on November 18, 2026, four days after its data stopped making it back. Engineers got it talking again, and its science reached Earth once more on December 19.", "source": ["https://science.nasa.gov/blogs/voyager/2026/12/22/nasas-voyager-1-returns-science-data-to-earth-again/", "https://www.nasa.gov/news-release/nasas-voyager-1-makes-history-reaching-one-light-day-from-earth/"], "checked": "2026-12-26"},
- "Voyager 2": {"probe": true, "far": true, "text": "The only spacecraft to visit Uranus and Neptune. Like its twin, it carries a golden record of sounds from Earth.", "source": "https://science.nasa.gov/mission/voyager/voyager-2/"},
- "Pioneer 10": {"probe": true, "far": true, "text": "The first to fly past Jupiter. Last heard from in 2003, and still coasting.", "source": "https://science.nasa.gov/mission/pioneer-10/"},
- "Pioneer 11": {"probe": true, "far": true, "text": "The first to fly past Saturn. Last heard from in 1995.", "source": "https://science.nasa.gov/mission/pioneer-11/"},
- "New Horizons": {"probe": true, "far": true, "text": "Gave us our first close look at Pluto in 2015, then kept going.", "source": "https://science.nasa.gov/mission/new-horizons/"},
- "Lucy": {"probe": true, "text": "Heading for asteroids that share Jupiter's orbit. It is due at the first of them in August 2027.", "checked": "2026-12-26", "source": "https://science.nasa.gov/mission/lucy/"},
- "Psyche": {"probe": true, "text": "On its way to an asteroid that may be mostly metal, due in 2029.", "checked": "2026-12-26", "source": "https://science.nasa.gov/mission/psyche/"},
- "Europa Clipper": {"probe": true, "text": "Flew past Earth on December 3, 2026 for a last push toward Jupiter. It is due in April 2030, to study a moon with an ocean under its ice.", "checked": "2026-12-26", "source": "https://science.nasa.gov/mission/europa-clipper/"},
- "JUICE": {"probe": true, "text": "Europe's mission to Jupiter's icy moons, due in 2031.", "checked": "2026-12-26", "source": "https://www.esa.int/articles/juice-to-fly-past-earth-for-third-gravity-assist"},
- "Parker Solar Probe": {"probe": true, "text": "The fastest thing ever built. It dives through the Sun's outer atmosphere at up to 430,000 miles an hour.", "checked": "2026-12-26", "source": "https://science.nasa.gov/science-research/heliophysics/nasas-parker-solar-probe-makes-history-with-closest-pass-to-Sun"},
- "Starman's Tesla": {"probe": true, "text": "A real car with a mannequin at the wheel, launched in 2018 and still circling the Sun.", "source": "https://www.space.com/spacex-starman-tesla-falcon-heavy-first-orbit-sun.html"}
+ "Sun": {
+  "group": "star",
+  "color": "#fff4d6",
+  "text": "Its light is about eight minutes old when it reaches you.",
+  "width": 1391400,
+  "source": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html"
+ },
+ "Mercury": {
+  "group": "planet",
+  "color": "#c4b6ac",
+  "text": "The closest planet to the Sun. BepiColombo, a European and Japanese mission, arrived in November 2026.",
+  "checked": "2026-12-26",
+  "source": [
+   "https://www.esa.int/articles/about-us/directorates/operations/bepicolombo-safely-in-mercury-orbit-despite-unexpected-challenge",
+   "https://nssdc.gsfc.nasa.gov/planetary/factsheet/"
+  ],
+  "width": 4879,
+  "day": 4222.6
+ },
+ "Venus": {
+  "group": "planet",
+  "color": "#fff1c4",
+  "text": "The brightest planet in our sky. One turn there takes longer than its whole year. Sunrise to sunrise is shorter, because it spins backward.",
+  "source": [
+   "https://science.nasa.gov/venus/venus-facts/",
+   "https://nssdc.gsfc.nasa.gov/planetary/factsheet/"
+  ],
+  "width": 12104,
+  "day": 2802
+ },
+ "Earth": {
+  "group": "planet",
+  "color": "#8fd0ff",
+  "text": "You are here.",
+  "width": 12756,
+  "day": 24,
+  "source": [
+   "https://nssdc.gsfc.nasa.gov/planetary/factsheet/",
+   "https://science.nasa.gov/solar-system/asteroids/apophis-facts/"
+  ],
+  "see": {
+   "Moon": "circles it",
+   "Apophis": "will pass close by in 2029"
+  },
+  "checked": "2026-12-26"
+ },
+ "Mars": {
+  "group": "planet",
+  "color": "#ff9270",
+  "text": "Two NASA rovers, Curiosity and Perseverance, are at work on it.",
+  "checked": "2026-12-26",
+  "source": [
+   "https://www.nasa.gov/missions/mars-2020-perseverance/perseverance-rover/nasas-mars-rovers-close-out-year-of-records-new-science/",
+   "https://nssdc.gsfc.nasa.gov/planetary/factsheet/",
+   "https://ssd.jpl.nasa.gov/sats/discovery.html"
+  ],
+  "width": 6792,
+  "day": 24.7,
+  "moons": 2,
+  "see": {
+   "Asteroid belt": "the next thing out"
+  }
+ },
+ "Jupiter": {
+  "group": "planet",
+  "color": "#f0c9a0",
+  "text": "The biggest planet. Steady binoculars are enough to see its four largest moons, the ones Galileo found in 1610.",
+  "source": [
+   "https://en.wikipedia.org/wiki/Galilean_moons",
+   "https://nssdc.gsfc.nasa.gov/planetary/factsheet/",
+   "https://ssd.jpl.nasa.gov/sats/discovery.html"
+  ],
+  "width": 142984,
+  "day": 9.9,
+  "moons": 115,
+  "checked": "2026-12-26",
+  "see": {
+   "Europa Clipper": "on its way there",
+   "JUICE": "on its way there",
+   "Jupiter's Trojans": "share its orbit"
+  }
+ },
+ "Saturn": {
+  "group": "planet",
+  "color": "#ead9a4",
+  "text": "A small telescope shows the rings. It has more known moons than any other planet.",
+  "source": [
+   "https://en.wikipedia.org/wiki/Saturn",
+   "https://nssdc.gsfc.nasa.gov/planetary/factsheet/",
+   "https://ssd.jpl.nasa.gov/sats/discovery.html"
+  ],
+  "width": 120536,
+  "day": 10.7,
+  "moons": 293,
+  "checked": "2026-12-26",
+  "see": {
+   "Pioneer 11": "the first visitor"
+  }
+ },
+ "Uranus": {
+  "group": "planet",
+  "color": "#a5e3e8",
+  "text": "It lies on its side, so its moons circle it almost upright. It is just at the limit of your eyes in a very dark place, and binoculars help.",
+  "source": [
+   "https://en.wikipedia.org/wiki/Uranus",
+   "https://science.nasa.gov/uranus/facts/",
+   "https://nssdc.gsfc.nasa.gov/planetary/factsheet/",
+   "https://ssd.jpl.nasa.gov/sats/discovery.html"
+  ],
+  "width": 51118,
+  "day": 17.2,
+  "moons": 29,
+  "checked": "2026-12-26",
+  "see": {
+   "Voyager 2": "the only visitor"
+  }
+ },
+ "Neptune": {
+  "group": "planet",
+  "color": "#93abff",
+  "text": "Too faint for eyes alone. Only one spacecraft, Voyager 2, has ever been there.",
+  "source": [
+   "https://en.wikipedia.org/wiki/Neptune",
+   "https://nssdc.gsfc.nasa.gov/planetary/factsheet/",
+   "https://ssd.jpl.nasa.gov/sats/discovery.html"
+  ],
+  "width": 49528,
+  "day": 16.1,
+  "moons": 16,
+  "checked": "2026-12-26",
+  "see": {
+   "Voyager 2": "the only visitor",
+   "Kuiper Belt": "begins at its orbit"
+  }
+ },
+ "Moon": {
+  "group": "moon",
+  "of": "Earth",
+  "color": "#efeaff",
+  "text": "",
+  "width": 3475,
+  "source": "https://ssd.jpl.nasa.gov/sats/phys_par/"
+ },
+ "Phobos": {
+  "group": "moon",
+  "of": "Mars",
+  "color": "#c9b2a4",
+  "text": "A lumpy little moon that goes round Mars three times a day. Its biggest crater, Stickney, is nearly six miles across.",
+  "width": 22.2,
+  "source": [
+   "https://science.nasa.gov/mars/moons/phobos/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Deimos": {
+  "group": "moon",
+  "of": "Mars",
+  "color": "#d8c4b4",
+  "text": "The smaller of the two moons of Mars. It takes about 30 hours to go round.",
+  "width": 12.4,
+  "source": [
+   "https://science.nasa.gov/mars/moons/deimos/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Io": {
+  "group": "moon",
+  "of": "Jupiter",
+  "color": "#f3e08a",
+  "text": "The most volcanic place we know. It has hundreds of volcanoes, and some throw lava dozens of miles high.",
+  "width": 3643.0,
+  "source": [
+   "https://science.nasa.gov/jupiter/jupiter-moons/io/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ],
+  "see": {
+   "Voyager 1": "saw its volcanoes first"
+  }
+ },
+ "Europa": {
+  "group": "moon",
+  "of": "Jupiter",
+  "color": "#e8dcc8",
+  "text": "Under its ice there is probably a salty ocean, 40 to 100 miles deep.",
+  "width": 3121.6,
+  "source": [
+   "https://science.nasa.gov/jupiter/jupiter-moons/europa/europa-facts/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ],
+  "see": {
+   "Europa Clipper": "on its way to study it"
+  },
+  "checked": "2026-12-26"
+ },
+ "Ganymede": {
+  "group": "moon",
+  "of": "Jupiter",
+  "color": "#c8bba8",
+  "text": "The largest moon of all, bigger than Mercury, and the only one known to make its own magnetic field.",
+  "width": 5262.4,
+  "source": [
+   "https://science.nasa.gov/jupiter/jupiter-moons/ganymede/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ],
+  "see": {
+   "JUICE": "on its way there"
+  },
+  "checked": "2026-12-26"
+ },
+ "Callisto": {
+  "group": "moon",
+  "of": "Jupiter",
+  "color": "#a89c94",
+  "text": "Covered in craters. It may hide a salty ocean far below the surface.",
+  "width": 4820.6,
+  "source": [
+   "https://science.nasa.gov/jupiter/jupiter-moons/callisto/facts/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Mimas": {
+  "group": "moon",
+  "of": "Saturn",
+  "color": "#d5d2dc",
+  "text": "One crater is so big that the blow which made it probably came close to breaking the moon apart.",
+  "width": 396.4,
+  "source": [
+   "https://science.nasa.gov/saturn/moons/mimas/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Enceladus": {
+  "group": "moon",
+  "of": "Saturn",
+  "color": "#f4f8ff",
+  "text": "It sprays its hidden ocean out into space, where a spacecraft has tasted it and found most of the chemical ingredients life needs.",
+  "width": 504.2,
+  "source": [
+   "https://science.nasa.gov/saturn/moons/enceladus/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Tethys": {
+  "group": "moon",
+  "of": "Saturn",
+  "color": "#dfe2ea",
+  "text": "One valley runs from near its north pole to its south pole, and one crater is 250 miles across.",
+  "width": 1062.2,
+  "source": [
+   "https://science.nasa.gov/saturn/moons/tethys/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Dione": {
+  "group": "moon",
+  "of": "Saturn",
+  "color": "#d9d6d2",
+  "text": "The bright streaks on it are walls of ice, some of them a thousand feet high or more.",
+  "width": 1122.8,
+  "source": [
+   "https://science.nasa.gov/saturn/moons/dione/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Rhea": {
+  "group": "moon",
+  "of": "Saturn",
+  "color": "#cfcac6",
+  "text": "Saturn’s second largest moon, a frozen dirty snowball about three quarters ice.",
+  "width": 1527.0,
+  "source": [
+   "https://science.nasa.gov/saturn/moons/rhea/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Titan": {
+  "group": "moon",
+  "of": "Saturn",
+  "color": "#d99a5b",
+  "text": "The only moon with a thick atmosphere. It has rain, rivers and seas of liquid methane and ethane. NASA plans to launch a flying robot there, Dragonfly, in 2028.",
+  "width": 5149.5,
+  "source": [
+   "https://science.nasa.gov/saturn/moons/titan/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ],
+  "checked": "2026-12-26"
+ },
+ "Iapetus": {
+  "group": "moon",
+  "of": "Saturn",
+  "color": "#b8a894",
+  "text": "One half is as dark as coal and the other is bright.",
+  "width": 1468.6,
+  "source": [
+   "https://science.nasa.gov/saturn/moons/iapetus/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Miranda": {
+  "group": "moon",
+  "of": "Uranus",
+  "color": "#cdd2d4",
+  "text": "Some of its canyons are as much as 12 times as deep as the Grand Canyon.",
+  "width": 471.6,
+  "source": [
+   "https://science.nasa.gov/uranus/moons/miranda/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Ariel": {
+  "group": "moon",
+  "of": "Uranus",
+  "color": "#dde4e4",
+  "text": "The brightest of the five big moons of Uranus.",
+  "width": 1157.8,
+  "source": [
+   "https://science.nasa.gov/uranus/moons/ariel/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Umbriel": {
+  "group": "moon",
+  "of": "Uranus",
+  "color": "#8f9296",
+  "text": "The darkest of the big moons of Uranus, with one bright ring that may be frost.",
+  "width": 1169.4,
+  "source": [
+   "https://science.nasa.gov/uranus/moons/umbriel/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Titania": {
+  "group": "moon",
+  "of": "Uranus",
+  "color": "#cbbfb6",
+  "text": "The largest moon of Uranus, cut by valleys, some nearly 1,000 miles long.",
+  "width": 1577.8,
+  "source": [
+   "https://science.nasa.gov/uranus/moons/titania/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Oberon": {
+  "group": "moon",
+  "of": "Uranus",
+  "color": "#bdaea6",
+  "text": "The second largest moon of Uranus, heavily cratered, with a mountain nearly four miles high.",
+  "width": 1522.8,
+  "source": [
+   "https://science.nasa.gov/uranus/moons/oberon/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Triton": {
+  "group": "moon",
+  "of": "Neptune",
+  "color": "#e6d2cc",
+  "text": "The only large moon that goes round its planet backward. Neptune probably captured it from the Kuiper Belt.",
+  "width": 2705.2,
+  "source": [
+   "https://science.nasa.gov/neptune/neptune-moons/triton/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ],
+  "see": {
+   "Kuiper Belt": "where it probably came from"
+  }
+ },
+ "Charon": {
+  "group": "moon",
+  "of": "Pluto",
+  "color": "#b9b0ac",
+  "text": "Half as wide as Pluto. The two are sometimes called a double dwarf planet.",
+  "width": 1212,
+  "source": [
+   "https://science.nasa.gov/dwarf-planets/pluto/moons/charon/",
+   "https://ssd.jpl.nasa.gov/sats/phys_par/"
+  ]
+ },
+ "Ceres": {
+  "group": "dwarf",
+  "color": "#cbbfb0",
+  "text": "The largest thing in the asteroid belt, with a quarter of all its mass, and the first dwarf planet a spacecraft visited.",
+  "source": [
+   "https://science.nasa.gov/dwarf-planets/ceres/facts/",
+   "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=1"
+  ],
+  "width": 939.4,
+  "see": {
+   "Asteroid belt": "where it lives"
+  }
+ },
+ "Pluto": {
+  "group": "dwarf",
+  "color": "#e4c9ae",
+  "text": "Called a planet until 2006. Its stretched, tilted path swings from 30 to 49 times as far from the Sun as Earth is.",
+  "source": [
+   "https://science.nasa.gov/dwarf-planets/pluto/facts/",
+   "https://nssdc.gsfc.nasa.gov/planetary/factsheet/"
+  ],
+  "width": 2376,
+  "see": {
+   "New Horizons": "the only visitor"
+  }
+ },
+ "Haumea": {
+  "group": "dwarf",
+  "color": "#dcdfe8",
+  "text": "It spins once every four hours, so fast that it is stretched into the shape of a football. It has two moons and a ring.",
+  "source": [
+   "https://science.nasa.gov/dwarf-planets/haumea/"
+  ]
+ },
+ "Makemake": {
+  "group": "dwarf",
+  "color": "#e0b098",
+  "text": "The second brightest thing in the Kuiper Belt after Pluto, with one small dark moon.",
+  "source": [
+   "https://science.nasa.gov/dwarf-planets/makemake/"
+  ]
+ },
+ "Eris": {
+  "group": "dwarf",
+  "color": "#eceaf2",
+  "text": "About the size of Pluto and much farther away. Finding it in 2005 led to a new meaning for the word planet, and Pluto lost its place.",
+  "source": [
+   "https://science.nasa.gov/dwarf-planets/eris/"
+  ],
+  "see": {
+   "Pluto": "lost its place because of it"
+  }
+ },
+ "Quaoar": {
+  "group": "dwarf",
+  "color": "#c99a86",
+  "text": "A likely dwarf planet, about half as wide as Pluto. It has two thin rings, farther out than rings should be able to last.",
+  "source": [
+   "https://en.wikipedia.org/wiki/Quaoar"
+  ],
+  "width": 1100
+ },
+ "Gonggong": {
+  "group": "dwarf",
+  "color": "#d27f68",
+  "text": "A likely dwarf planet, and very red. It is named after a Chinese water god.",
+  "source": [
+   "https://en.wikipedia.org/wiki/Gonggong_(dwarf_planet)"
+  ],
+  "width": 1230
+ },
+ "Sedna": {
+  "group": "dwarf",
+  "color": "#d98a70",
+  "text": "A likely dwarf planet on one of the most stretched paths known. It is nearly at its closest to the Sun now, and will not be back for about 11,400 years.",
+  "source": [
+   "https://en.wikipedia.org/wiki/Sedna_(dwarf_planet)"
+  ],
+  "width": 1000
+ },
+ "Vesta": {
+  "group": "small",
+  "color": "#d8cdbc",
+  "text": "A giant asteroid that NASA’s Dawn spacecraft circled in 2011 and 2012. Some dark spots on it were probably left by other asteroids.",
+  "source": [
+   "https://science.nasa.gov/solar-system/asteroids/4-vesta/",
+   "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=4"
+  ],
+  "width": 522.8
+ },
+ "Pallas": {
+  "group": "small",
+  "color": "#bfc3c9",
+  "text": "The third largest asteroid. Its path is tilted so steeply that it is hard for a spacecraft to reach.",
+  "source": [
+   "https://en.wikipedia.org/wiki/2_Pallas"
+  ],
+  "width": 513
+ },
+ "Hygiea": {
+  "group": "small",
+  "color": "#a7a2a0",
+  "text": "The fourth largest asteroid, and nearly round.",
+  "source": [
+   "https://en.wikipedia.org/wiki/10_Hygiea"
+  ],
+  "width": 433
+ },
+ "16 Psyche": {
+  "group": "small",
+  "color": "#c5c9d2",
+  "text": "Probably a mix of rock and metal. It may be part of the core of a world that never finished forming.",
+  "source": [
+   "https://science.nasa.gov/solar-system/asteroids/16-psyche/",
+   "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=16"
+  ],
+  "width": 222,
+  "checked": "2026-12-26",
+  "see": {
+   "Psyche": "on its way there"
+  }
+ },
+ "Apophis": {
+  "group": "small",
+  "color": "#b5a48f",
+  "text": "It will pass safely about 20,000 miles from Earth on April 13, 2029, closer than some satellites.",
+  "source": [
+   "https://science.nasa.gov/solar-system/asteroids/apophis-facts/"
+  ],
+  "width": 0.34,
+  "checked": "2026-12-26"
+ },
+ "Halley's Comet": {
+  "group": "small",
+  "color": "#cfe9ff",
+  "text": "Last here in 1986, and due back in 2061. It is far out beyond Neptune now, on its way in again.",
+  "source": [
+   "https://science.nasa.gov/solar-system/comets/1p-halley/",
+   "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=1P"
+  ],
+  "width": 11,
+  "checked": "2026-12-26"
+ },
+ "Asteroid belt": {
+  "group": "belt",
+  "color": "#a99fc4",
+  "text": "Most asteroids circle here, between Mars and Jupiter. All of them together weigh less than the Moon. Each dot is a real one: 900 of the largest and brightest, where they are now.",
+  "source": [
+   "https://science.nasa.gov/solar-system/asteroids/facts/"
+  ],
+  "belt": "b",
+  "at": 2.7,
+  "see": {
+   "Ceres": "the largest",
+   "Vesta": "visited by Dawn",
+   "16 Psyche": "rich in metal",
+   "Pallas": "on a steep tilt"
+  }
+ },
+ "Jupiter's Trojans": {
+  "group": "belt",
+  "color": "#c4a78c",
+  "text": "Two swarms of asteroids that share Jupiter’s path, one ahead of it and one behind. These are 140 of the largest and brightest.",
+  "source": [
+   "https://science.nasa.gov/solar-system/asteroids/facts/",
+   "https://science.nasa.gov/blogs/lucy/2026/10/28/nasas-lucy-reaches-trojan-asteroid-region-5-years-after-launch/"
+  ],
+  "belt": "t",
+  "at": 5.2,
+  "see": {
+   "Lucy": "among the leading swarm now",
+   "Jupiter": "leads one swarm and follows the other"
+  },
+  "checked": "2026-12-26"
+ },
+ "Kuiper Belt": {
+  "group": "belt",
+  "color": "#8fb0c9",
+  "text": "Millions of small, icy things beyond Neptune, left over from when the planets formed. The dots are 220 of the largest and brightest things beyond Neptune.",
+  "source": [
+   "https://science.nasa.gov/solar-system/kuiper-belt/facts/"
+  ],
+  "belt": "k",
+  "at": 43,
+  "see": {
+   "Pluto": "the best known",
+   "Haumea": "spins once every four hours",
+   "Makemake": "the second brightest there",
+   "New Horizons": "flew past two worlds there"
+  }
+ },
+ "Voyager 1": {
+  "group": "probe",
+  "probe": true,
+  "far": true,
+  "text": "The farthest thing people have ever built. It passed one light-day from Earth on November 18, 2026, four days after its data stopped making it back. Engineers got it talking again, and its science reached Earth once more on December 19.",
+  "source": [
+   "https://science.nasa.gov/blogs/voyager/2026/12/22/nasas-voyager-1-returns-science-data-to-earth-again/",
+   "https://www.nasa.gov/news-release/nasas-voyager-1-makes-history-reaching-one-light-day-from-earth/"
+  ],
+  "checked": "2026-12-26",
+  "see": {
+   "Io": "where it saw volcanoes"
+  }
+ },
+ "Voyager 2": {
+  "group": "probe",
+  "probe": true,
+  "far": true,
+  "text": "The only spacecraft to visit Uranus and Neptune. Like its twin, it carries a golden record of sounds from Earth.",
+  "source": "https://science.nasa.gov/mission/voyager/voyager-2/",
+  "see": {
+   "Uranus": "it is the only visitor",
+   "Neptune": "it is the only visitor"
+  }
+ },
+ "Pioneer 10": {
+  "group": "probe",
+  "probe": true,
+  "far": true,
+  "text": "The first to fly past Jupiter. Last heard from in 2003, and still coasting.",
+  "source": "https://science.nasa.gov/mission/pioneer-10/",
+  "see": {
+   "Jupiter": "it got there first"
+  }
+ },
+ "Pioneer 11": {
+  "group": "probe",
+  "probe": true,
+  "far": true,
+  "text": "The first to fly past Saturn. Last heard from in 1995.",
+  "source": "https://science.nasa.gov/mission/pioneer-11/",
+  "see": {
+   "Saturn": "it got there first"
+  }
+ },
+ "New Horizons": {
+  "group": "probe",
+  "probe": true,
+  "far": true,
+  "text": "Gave us our first close look at Pluto in 2015, then kept going.",
+  "source": "https://science.nasa.gov/mission/new-horizons/",
+  "see": {
+   "Pluto": "it flew past in 2015"
+  }
+ },
+ "Lucy": {
+  "group": "probe",
+  "probe": true,
+  "text": "Now among the asteroids that share Jupiter's path. It is due at the first of them in August 2027.",
+  "checked": "2026-12-26",
+  "source": [
+   "https://science.nasa.gov/mission/lucy/",
+   "https://science.nasa.gov/blogs/lucy/2026/10/28/nasas-lucy-reaches-trojan-asteroid-region-5-years-after-launch/"
+  ],
+  "see": {
+   "Jupiter's Trojans": "where it is"
+  }
+ },
+ "Psyche": {
+  "group": "probe",
+  "probe": true,
+  "text": "On its way to an asteroid rich in metal, due in 2029.",
+  "checked": "2026-12-26",
+  "source": "https://science.nasa.gov/mission/psyche/",
+  "see": {
+   "16 Psyche": "where it is going"
+  }
+ },
+ "Europa Clipper": {
+  "group": "probe",
+  "probe": true,
+  "text": "Flew past Earth on December 3, 2026 for a last push toward Jupiter. It is due in April 2030, to study a moon with an ocean under its ice.",
+  "checked": "2026-12-26",
+  "source": "https://science.nasa.gov/mission/europa-clipper/",
+  "see": {
+   "Europa": "where it is going"
+  }
+ },
+ "JUICE": {
+  "group": "probe",
+  "probe": true,
+  "text": "Europe's mission to Jupiter's icy moons, due in 2031.",
+  "checked": "2026-12-26",
+  "source": "https://www.esa.int/articles/juice-to-fly-past-earth-for-third-gravity-assist",
+  "see": {
+   "Ganymede": "where it is going"
+  }
+ },
+ "Parker Solar Probe": {
+  "group": "probe",
+  "probe": true,
+  "text": "The fastest thing ever built. It dives through the Sun's outer atmosphere at up to 430,000 miles an hour.",
+  "checked": "2026-12-26",
+  "source": "https://science.nasa.gov/science-research/heliophysics/nasas-parker-solar-probe-makes-history-with-closest-pass-to-Sun",
+  "see": {
+   "Sun": "what it studies"
+  }
+ },
+ "Starman's Tesla": {
+  "group": "probe",
+  "probe": true,
+  "text": "A real car with a mannequin at the wheel, launched in 2018 and still circling the Sun.",
+  "source": "https://www.space.com/spacex-starman-tesla-falcon-heavy-first-orbit-sun.html"
+ }
 }

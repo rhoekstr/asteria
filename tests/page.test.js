@@ -8,7 +8,7 @@ test('a link to a satellite in the full list shows the page at once, and does no
   assert.match(b.title(), /Look up|Above/); assert.ok(b.frames() > 50); await b.view('sky'); assert.equal(location.hash, '#sky'); const sky = b.title();
   release(); await b.wait(400); assert.equal(b.title(), sky); assert.equal(location.hash, '#sky');
 });
-for (const [name, kind] of [['globe', 'sat'], ['sky', 'sat'], ['ride', 'sat'], ['probes', 'body']]) test(`${name}: open a card, step along, and go back to the list`, async () => {
+for (const [name, kind] of [['globe', 'sat'], ['sky', 'sat'], ['ride', 'sat'], ['solar', 'body']]) test(`${name}: open a card, step along, and go back to the list`, async () => {
   await b.view(name); await b.wait(30); const list = b.title(), items = b.buttons(kind); await b.press(items[1]); assert.notEqual(b.title(), list); assert.match(b.place(), /^\d+ of \d+$/);
   const was = b.title(), depth = b.depth(); await b.press('step 1'); assert.notEqual(b.title(), was); assert.equal(b.depth(), depth, 'stepping adds nothing to the browser history'); await b.press('step -1'); assert.equal(b.title(), was);
   await b.press('back'); assert.equal(b.title(), list); assert.ok(!location.hash.includes(':')); await b.browser(-1); assert.equal(b.title(), was); b.frames(2);
@@ -26,11 +26,49 @@ test('balloons: Back keeps the map, reopens the card, and asks SondeHub only onc
   await b.browser(-1); near(b.frames(60), map, 2); await b.press(id); await b.view('globe'); await b.browser(-1); await b.wait(1400); assert.equal(b.title(), card); assert.equal(b.asked.filter(u => u.includes('sondehub')).length, 1);
 });
 test('riding beside something docked never breaks the picture', async () => {
-  await b.view('globe'); await b.press('sat 48274'); await b.press('ride 48274'); await b.wait(20); const docked = /tell apart: <button[^>]*data-go="([^"]+)/.exec(b.html())?.[1];
+  await b.view('globe'); await b.press('sat 48274'); await b.press('ride 48274'); await b.wait(20); const docked = /tell apart.<\/p><div class="chips"><button data-go="([^"]+)/.exec(b.html())?.[1];
   if (docked) await b.press(docked); b.frames(5); b.fire('c', 'keydown', { key: 'ArrowUp' }); b.frames(5); assert.deepEqual(b.bad.slice(0, 3), []);
 });
 test('arrows follow the list the card was opened from, also after Back', async () => {
   await b.view('globe'); await b.press('sat 25544'); const was = b.place(); await b.press('topic h'); await b.browser(-1); assert.equal(b.place(), was);
 });
-test('one tap is one step back', async () => { await b.view('sky'); await b.press('sat 25544').catch(() => b.press(b.buttons('sat')[0])); let n = b.depth(); await b.press('surprise'); assert.equal(b.depth(), n + 1); await b.view('probes'); });
+test('one tap is one step back', async () => { await b.view('sky'); await b.press('sat 25544').catch(() => b.press(b.buttons('sat')[0])); let n = b.depth(); await b.press('surprise'); assert.equal(b.depth(), n + 1); await b.view('solar'); });
+test('zooming out leads from your sky to the solar system, and zooming in leads back, one step of history in all', async () => {
+  await b.view('sky'); const depth = b.depth(), seen = [location.hash], go = async (key, end) => { for (let i = 0; i < 60 && !location.hash.startsWith(end); i++) { await b.zoom(key); b.frames(3); if (seen.at(-1) !== location.hash) { seen.push(location.hash); await b.wait(620); } } };
+  await go('-', '#solar'); await go('+', '#sky'); assert.deepEqual(seen, ['#sky', '#balloons', '', '#solar', '', '#balloons', '#sky']); assert.equal(b.depth(), depth + 1);
+  assert.equal(b.asked.filter(u => u.includes('sondehub')).length, 1, 'passing through does not ask SondeHub again');
+});
+test('a small nudge of the wheel at the end does not change the view, and a firm one does', async () => {
+  await b.view('globe'); await b.view('sky'); await b.wait(620); await b.wheel(100); assert.equal(location.hash, '#sky'); for (let i = 0; i < 4; i++) await b.wheel(100); assert.equal(location.hash, '#balloons');
+});
+test('zooming away after Back does not swallow the card that Back led to', async () => {
+  await b.view('globe'); await b.press('sat 20580'); const out = async (key, end) => { for (let i = 0; i < 60 && location.hash !== end; i++) { await b.zoom(key); b.frames(2); if (location.hash === end) await b.wait(620); } };
+  await b.wait(620); await out('-', '#solar'); await out('+', ''); await b.browser(-1); assert.equal(b.title(), 'Hubble'); await out('-', '#solar'); await b.browser(-1); assert.equal(b.title(), 'Hubble');
+});
+test('Command and minus belong to the browser', async () => { await b.view('sky'); await b.wait(620); b.fire('c', 'keydown', { key: '-', metaKey: true }); assert.equal(location.hash, '#sky'); });
+test('a key held down stops at the end of a view', async () => { await b.view('globe'); await b.wait(620); await b.zoom('-', 60, true); assert.equal(location.hash, ''); await b.zoom('-', 1); assert.equal(location.hash, '#solar'); });
+test('tapping the picture opens what is there, in every view, and tapping empty space goes back', async () => {
+  for (const view of ['globe', 'solar', 'sky', 'ride', 'balloons']) {
+    await b.view(view); await b.wait(60); b.frames(120); const list = b.title(); let hit = null;
+    for (let y = 50; y < 560 && !hit; y += 12) for (let x = 10; x < 730; x += 12) { b.tap(x, y); if (b.title() !== list) { hit = b.title(); break; } }
+    assert.ok(hit, `nothing to tap in ${view}`); b.frames(60); b.tap(2, 2); assert.equal(b.title(), list, `${view}, after ${hit}`);
+  }
+});
+test('a thing opened from outside its list still has its neighbors, and its list is in the address', async () => {
+  await b.view('globe'); await b.view('solar'); await b.press('group planet'); await b.press('body Voyager 1'); assert.match(b.place(), /of 11/); assert.equal(location.hash, '#solar/probe/body:Voyager%201');
+  await b.press('back'); assert.ok(b.has('body Voyager 2')); await b.press('group moon'); await b.browser(-1); assert.equal(location.hash, '#solar/probe'); assert.ok(b.has('body Voyager 2'));
+});
+test('the buttons say where the zoom leads', async () => { await b.view('sky'); b.frames(1); assert.equal(b.words('out'), 'Zoom out to balloons'); assert.equal(b.words('in'), 'Zoom in'); });
+test('every planet, moon, dwarf planet, asteroid, belt and probe opens from the panel, and its picture and card are whole', async () => {
+  let n = 0; await b.view('solar'); await b.wait(20);
+  for (const g of ['planet', 'moon', 'dwarf', 'small', 'probe']) {
+    await b.press(`group ${g}`); if (b.has('all')) await b.press('all'); const items = b.buttons('body').filter((x, i, all) => all.indexOf(x) === i && x !== 'body Voyager 1' || g === 'probe');
+    for (const go of new Set(items)) { await b.press(go); n++; b.frames(8); assert.equal(b.title().replace('&#39;', "'"), go.slice(5).replace('&#39;', "'")); assert.ok(!/undefined|NaN|Infinity/.test(b.html()), go); await b.press('back'); }
+  }
+  assert.ok(n >= 58, `${n} opened`); assert.deepEqual(b.bad.slice(0, 3), []);
+});
+test('something from the solar system opens there, wherever it was found', async () => {
+  await b.view('globe'); await b.press('sat 25544'); await b.press('back'); await b.view('solar'); await b.press('group planet'); await b.press('body Saturn'); await b.press('body Titan'); assert.equal(b.title(), 'Titan'); assert.match(b.html(), /where you just were/);
+  await b.press('body Saturn'); await b.browser(-1); assert.equal(b.title(), 'Titan'); assert.equal(location.hash, '#solar//body:Titan');
+});
 test('nothing drawn along the way had a bad number', () => assert.deepEqual(b.bad.slice(0, 3), []));

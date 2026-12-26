@@ -14,9 +14,6 @@ export const TOPICS = {
 };
 const PLAIN = '#f6f2ff';
 export const colorOf = s => { const k = [...(s.topics || '')].find(k => 'fwgp'.includes(k)); return k ? TOPICS[k].color : s.kind === 's' ? TOPICS.a.color : PLAIN; };
-/** The key a button carries for this thing. */
-export const keyOf = x => !x ? '' : x.mm ? 'sat ' + x.id : 'alt' in x ? 'balloon ' + x.id : 'body ' + x.name;
-
 const HEIGHTS = { low: ['Low, under 1,200 miles', 0, 1931], mid: ['In between', 1931, 32187], high: ['Very high, over 20,000 miles', 32187, Infinity] };
 const family = s => s.title.split(/[-\s(]/)[0];
 export const noFilter = () => ({ up: false, high: '', who: '' });
