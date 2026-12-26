@@ -26,8 +26,8 @@ export function message(p) { const n = p.body[0] << 8 | p.body[1], q = p.flags >
 /** Listen to a few topics. Returns a function that hangs up. It does not reconnect by itself. */
 export function listen(url, topics, onMessage, onState = () => {}) {
   const ws = new WebSocket(url, 'mqtt'); ws.binaryType = 'arraybuffer';
-  const read = reader(); let ping;
-  const stop = () => { clearInterval(ping); if (ws.readyState < 2) ws.close(); };
+  const read = reader(); let ping, done = false;
+  const stop = () => { done = true; clearInterval(ping); if (ws.readyState < 2) ws.close(); };
   ws.onopen = () => ws.send(connectPacket('Asteria-' + crypto.randomUUID()));
   ws.onmessage = e => {
     for (const p of read(new Uint8Array(e.data))) {
@@ -35,6 +35,6 @@ export function listen(url, topics, onMessage, onState = () => {}) {
       if (p.type === 3) { const m = message(p); let data; try { data = JSON.parse(m.text); } catch { continue; } onMessage(m.topic, data); }
     }
   };
-  ws.onclose = () => { clearInterval(ping); onState('closed'); };
+  ws.onclose = () => { clearInterval(ping); if (!done) onState('closed'); };
   return stop;
 }

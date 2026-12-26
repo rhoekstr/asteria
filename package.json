@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8000 -d web",
-    "test": "node --test tests/*.test.js",
+    "test": "node --test tests/*.test.js && python3 -m unittest discover -s tests",
     "release": "RELEASE=1 node --test tests/*.test.js"
   }
 }

@@ -33,6 +33,10 @@ jobs:
         with:
           node-version: 22
       # The newest good data lives in the cache, so the repo history stays small.
+      # The key covers everything that decides what the data looks like. Change one of those, and the files in the repo
+      # are used until the next refresh, so commit fresh data with such a change (see docs/DATA.md).
+      - id: shape
+        run: echo "key=data-${{ hashFiles('scripts/*.py', 'web/data/stories.json', 'web/data/bodies.json', 'web/src/orbit.js') }}-" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v6
         with:
           path: |
@@ -41,8 +45,9 @@ jobs:
             web/data/updated.json
             web/data/fell.json
             web/data/probes.json
-          key: data-${{ github.run_id }}
-          restore-keys: data-
+          key: ${{ steps.shape.outputs.key }}${{ github.run_id }}
+          restore-keys: ${{ steps.shape.outputs.key }}
+      - run: cp -r web/data "$RUNNER_TEMP/before"
       # If a source is down the site still deploys with the last good data, and the page says how old it is.
       - name: Satellites
         if: github.event_name != 'push' && !inputs.only_probes
@@ -50,9 +55,16 @@ jobs:
       - name: Probes
         if: github.event_name != 'push'
         run: python3 scripts/update_probes.py --if-older ${{ inputs.only_probes && '0' || '6' }} || echo "::warning::Horizons refresh failed. Using the last good data."
-      - run: npm test
+      - name: Test
+        id: test
+        run: |
+          if npm test; then echo "good=true" >> "$GITHUB_OUTPUT"; exit; fi
+          [ "$GITHUB_EVENT_NAME" = push ] && exit 1
+          echo "::warning::The new data failed the tests. Using the last good data."
+          rm -r web/data && cp -r "$RUNNER_TEMP/before" web/data
+          npm test
       - uses: actions/cache/save@v6
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && steps.test.outputs.good
         with:
           path: |
             web/data/core.csv
@@ -60,7 +72,7 @@ jobs:
             web/data/updated.json
             web/data/fell.json
             web/data/probes.json
-          key: data-${{ github.run_id }}
+          key: ${{ steps.shape.outputs.key }}${{ github.run_id }}
       - uses: actions/configure-pages@v6
         with:
           enablement: true

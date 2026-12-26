@@ -11,6 +11,7 @@ import io
 import json
 import pathlib
 import time
+import urllib.error
 import urllib.request
 
 import groups
@@ -19,7 +20,9 @@ BASE = "https://celestrak.org"
 DATA = groups.WEB
 ZERO = dt.datetime(2026, 12, 26)  # day zero, shared with web/src/orbit.js
 HEAD = "id,name,epoch,inc,raan,ecc,argp,ma,mm,ndot".split(",")
-FEWEST = 10000  # far fewer than this means a bad download
+FEWEST = {"satellites": 10000, "GPS satellites": 24, "catalog entries": 40000}  # fewer than this means a bad download
+SHRINK = .9  # so does losing a tenth of the satellites since last time
+REST = 7  # hours to leave CelesTrak alone after a good refresh
 
 
 def fetch(path, local):
@@ -60,35 +63,56 @@ def came_down(catalog, today, days=21, most=8):
     return [{"name": r["OBJECT_NAME"], "kind": "rocket" if r["OBJECT_TYPE"] == "R/B" else "satellite", "date": r["DECAY_DATE"], "launched": r["LAUNCH_DATE"]} for r in rows[:most]]
 
 
-def write(path, head, rows):
-    tmp = path.with_suffix(".tmp")
-    with open(tmp, "w", newline="") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(head)
-        w.writerows(rows)
-    tmp.replace(path)
+def table(head, rows):
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(head)
+    w.writerows(rows)
+    return out.getvalue()
+
+
+def write_all(files):
+    """Write every file beside the old one first, then swap them in, so a crash cannot leave a mix."""
+    for name, text in files.items():
+        (DATA / (name + ".tmp")).write_text(text)
+    for name in files:
+        (DATA / (name + ".tmp")).replace(DATA / name)
+
+
+def enough(what, count, least=0):
+    if count < max(FEWEST[what], least):
+        raise SystemExit(f"Only {count} {what} arrived. Keeping the old files.")
 
 
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--local", help="folder of saved downloads, for testing")
     a = a.parse_args()
+    last = json.loads((DATA / "updated.json").read_text())
+    now = dt.datetime.now(dt.timezone.utc)
+    hours = (now - dt.datetime.fromisoformat(last["orbits"].replace("Z", "+00:00"))).total_seconds() / 3600
+    if hours < REST and not a.local:
+        print(f"Orbits are {hours:.1f} hours old. Leaving CelesTrak alone.")
+        return
     gp = "/NORAD/elements/gp.php?"
     active = read(fetch(gp + "GROUP=active&FORMAT=csv", a.local))
-    if len(active) < FEWEST:
-        raise SystemExit(f"Only {len(active)} satellites arrived. Keeping the old files.")
+    enough("satellites", len(active), last["count"] * SHRINK)
     gps = set(read(fetch(gp + "GROUP=gps-ops&FORMAT=csv", a.local)))
+    enough("GPS satellites", len(gps))
     catalog = {int(r["NORAD_CAT_ID"]): r for r in csv.DictReader(io.StringIO(fetch("/pub/satcat.csv", a.local)))}
-    before, kept = old_rows(), []
-    for num in sorted(groups.STORIES - set(active)):  # silent satellites are not in the active list
+    enough("catalog entries", len(catalog))
+    before, kept, refused = old_rows(), [], False
+    for num in sorted((groups.STORIES | groups.HIGHLIGHTS) - set(active)):  # silent satellites are not in the active list
         try:
+            if refused:
+                raise OSError("CelesTrak has already turned us away")
             active.update(read(fetch(gp + f"CATNR={num}&FORMAT=csv", a.local)))
-        except (OSError, ValueError):
+        except (OSError, ValueError) as e:
+            refused = refused or isinstance(e, urllib.error.HTTPError) and e.code in (403, 429)
             if num in before:
                 kept.append(num)
     today = dt.date.today() if not a.local else dt.date(2026, 12, 25)
     recent = (today - dt.timedelta(days=90)).isoformat()
-    stories = json.loads((DATA / "stories.json").read_text())
     core, crowd = [], []
     for num, r in sorted(active.items()):
         c, v = catalog.get(num, {}), row(r)
@@ -96,21 +120,22 @@ def main():
         if groups.PART_OF_STATION.match(name) and num not in groups.STATIONS:
             continue  # modules of a station would pile up on one dot
         t = groups.topics(num, name, v[8], v[5], float(v[9]), launched, recent, gps, bool(groups.VISITOR.match(name)))
-        if num in stories["highlights"]:
+        if num in groups.HIGHLIGHTS:
             t = "l" + t
         if t:
             core.append(v + [t, launched, c.get("OWNER", "")])
         else:
             crowd.append(v + [groups.crowd_kind(name)])
     core += [list(before[n].values()) for n in kept]
-    missing = set(stories["highlights"]) - {x[0] for x in core} - set(kept)
+    missing = groups.HIGHLIGHTS - {x[0] for x in core} - set(kept)
     if missing:
         print("Warning: these highlights are gone and need replacing in stories.json:", sorted(missing))
-    write(DATA / "core.csv", HEAD + ["topics", "launched", "owner"], core)
-    write(DATA / "crowd.csv", HEAD + ["kind"], crowd)
-    (DATA / "fell.json").write_text(json.dumps(came_down(catalog, today), indent=1) + "\n")
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    (DATA / "updated.json").write_text(json.dumps({"orbits": stamp, "count": len(core) + len(crowd)}) + "\n")
+    write_all({
+        "core.csv": table(HEAD + ["topics", "launched", "owner"], core),
+        "crowd.csv": table(HEAD + ["kind"], crowd),
+        "fell.json": json.dumps(came_down(catalog, today), indent=1) + "\n",
+        "updated.json": json.dumps({"orbits": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "count": len(core) + len(crowd)}) + "\n",
+    })
     print(f"{len(core)} in core, {len(crowd)} in the crowd, {len(kept)} kept from last time")
 
 

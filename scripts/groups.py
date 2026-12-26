@@ -4,7 +4,9 @@ import pathlib
 import re
 
 WEB = pathlib.Path(__file__).resolve().parent.parent / "web" / "data"
-STORIES = {int(k) for k in json.loads((WEB / "stories.json").read_text())["satellites"]}
+_TEXT = json.loads((WEB / "stories.json").read_text())
+STORIES = {int(k) for k in _TEXT["satellites"]}
+HIGHLIGHTS = set(_TEXT["highlights"])
 STATIONS = {25544, 48274}
 WEATHER = re.compile(r"(GOES \d|NOAA \d|METOP|METEOSAT|MTG|HIMAWARI|METEOR-M|FENGYUN|ELEKTRO|ARKTIKA|INSAT-3D|GEO-KOMPSAT-2A|DMSP|SUOMI|EWS)")
 PART_OF_STATION = re.compile(r"(ISS|CSS)\b")
