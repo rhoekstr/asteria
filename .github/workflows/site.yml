@@ -1,0 +1,66 @@
+name: Refresh and deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 2,10,18 * * *" # three times a day, off the hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # The newest good data lives in the cache, so the repo history stays small.
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            web/data/core.csv
+            web/data/crowd.csv
+            web/data/updated.json
+            web/data/fell.json
+            web/data/probes.json
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+      # If a source is down the site still deploys with the last good data, and the page says how old it is.
+      - name: Satellites
+        if: github.event_name != 'push'
+        run: python3 scripts/update_satellites.py || echo "::warning::CelesTrak refresh failed. Using the last good data."
+      - name: Probes
+        if: github.event_name != 'push'
+        run: python3 scripts/update_probes.py --if-older 6 || echo "::warning::Horizons refresh failed. Using the last good data."
+      - run: npm test
+      - uses: actions/cache/save@v6
+        if: github.event_name != 'push'
+        with:
+          path: |
+            web/data/core.csv
+            web/data/crowd.csv
+            web/data/updated.json
+            web/data/fell.json
+            web/data/probes.json
+          key: data-${{ github.run_id }}
+      - uses: actions/configure-pages@v6
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v5

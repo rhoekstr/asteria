@@ -1,0 +1,23 @@
+{
+ "Sun": {"color": "#ffd98a", "text": "Its light is about eight minutes old when it reaches you."},
+ "Moon": {"color": "#efeaff", "text": ""},
+ "Mercury": {"color": "#c4b6ac", "text": "The closest planet to the Sun. BepiColombo, a European and Japanese mission, arrived in November 2026."},
+ "Venus": {"color": "#fff1c4", "text": "The brightest thing in the night sky after the Moon. It is often mistaken for a plane."},
+ "Earth": {"color": "#8fd0ff", "text": "You are here."},
+ "Mars": {"color": "#ff9270", "text": "Two NASA rovers, Curiosity and Perseverance, are at work on it."},
+ "Jupiter": {"color": "#f0c9a0", "text": "Steady binoculars are enough to see its four biggest moons, the ones Galileo found in 1610."},
+ "Saturn": {"color": "#ead9a4", "text": "Any small telescope shows the rings."},
+ "Uranus": {"color": "#a5e3e8", "text": "Just at the limit of your eyes in a very dark place. Binoculars help."},
+ "Neptune": {"color": "#93abff", "text": "Too faint for eyes alone. Only one spacecraft, Voyager 2, has ever been there."},
+ "Voyager 1": {"probe": true, "far": true, "text": "The farthest thing people have ever built. It passed one light-day from Earth on November 18, 2026. Four days earlier its data stopped making it back. Engineers still hear its signal and are working on it.", "checked": "2026-12-25", "source": "https://www.nasa.gov/news-release/nasas-voyager-1-makes-history-reaching-one-light-day-from-earth/"},
+ "Voyager 2": {"probe": true, "far": true, "text": "The only spacecraft to visit Uranus and Neptune. Like its twin, it carries a golden record of sounds from Earth."},
+ "Pioneer 10": {"probe": true, "far": true, "text": "The first to fly past Jupiter. Last heard from in 2003, and still coasting."},
+ "Pioneer 11": {"probe": true, "far": true, "text": "The first to fly past Saturn. Last heard from in 1995."},
+ "New Horizons": {"probe": true, "far": true, "text": "Gave us our first close look at Pluto in 2015, then kept going."},
+ "Lucy": {"probe": true, "text": "Heading for asteroids that share Jupiter's orbit. It is due at the first of them in August 2027."},
+ "Psyche": {"probe": true, "text": "On its way to an asteroid that may be mostly metal, due in 2029."},
+ "Europa Clipper": {"probe": true, "text": "Flew past Earth on December 3, 2026 for a last push toward Jupiter. It is due in April 2030, to study a moon with an ocean under its ice."},
+ "JUICE": {"probe": true, "text": "Europe's mission to Jupiter's icy moons, due in 2031."},
+ "Parker Solar Probe": {"probe": true, "text": "The fastest thing ever built. It dives through the Sun's outer atmosphere at up to 430,000 miles an hour."},
+ "Starman's Tesla": {"probe": true, "text": "A real car with a mannequin at the wheel, launched in 2018 and still circling the Sun."}
+}

@@ -1,0 +1,37 @@
+{
+ "note": "Every story needs a source before launch. tests/stories.test.js fails in release mode while any source is empty.",
+ "highlights": [25544, 48274, 20580, 67232, 60133, 60989, 49260, 54234, 7530, 5],
+ "satellites": {
+  "5": {"name": "Vanguard 1", "year": 1958, "story": "The oldest thing people ever put in space that is still there. It is about the size of a grapefruit and has been silent since 1964.", "source": ""},
+  "29": {"name": "TIROS 1", "year": 1960, "story": "The first successful weather satellite. It worked for 78 days and proved that clouds were worth watching from space.", "source": ""},
+  "340": {"name": "Telstar 1", "year": 1962, "story": "Relayed the first live TV across the Atlantic. A nuclear test in space the day before its launch left radiation that helped kill it within months.", "source": ""},
+  "424": {"name": "Alouette 1", "year": 1962, "story": "Canada's first satellite, and the first designed and built by any country besides the Soviet Union and the United States.", "source": ""},
+  "858": {"name": "Syncom 3", "year": 1964, "story": "The first satellite to hang over one spot on Earth. It carried the Tokyo Olympics to American TV.", "source": ""},
+  "965": {"name": "Transit 5B-5", "year": 1964, "story": "A nuclear-powered Navy navigation satellite, from the system that came before GPS. Hobbyists still hear it.", "source": ""},
+  "1002": {"name": "LES-1", "year": 1965, "story": "A ghost. It went silent in 1967, then was heard again about 45 years later.", "source": ""},
+  "1317": {"name": "Early Bird", "year": 1965, "story": "The first commercial communications satellite. It could carry 240 phone calls or one TV channel.", "source": ""},
+  "1778": {"name": "Asterix", "year": 1965, "story": "Made France the third country to launch its own satellite. It was named after the comic-book hero.", "source": ""},
+  "2866": {"name": "LES-5", "year": 1967, "story": "Lost for decades, until an amateur in Canada heard it transmitting in 2020.", "source": ""},
+  "3029": {"name": "ATS-3", "year": 1967, "story": "Took some of the first color pictures of the whole Earth. One became the cover of the Whole Earth Catalog.", "source": ""},
+  "4382": {"name": "Dong Fang Hong 1", "year": 1970, "story": "China's first satellite. It played a song, The East Is Red, from orbit.", "source": ""},
+  "5580": {"name": "Prospero", "year": 1971, "story": "The only satellite Britain ever launched on its own rocket. The program had already been canceled.", "source": ""},
+  "7530": {"name": "AO-7", "year": 1974, "story": "Its batteries failed in 1981. In 2002 it came back to life, and it relays ham radio whenever it is in sunlight.", "source": ""},
+  "8820": {"name": "LAGEOS 1", "year": 1976, "story": "A mirrored ball for bouncing lasers off. It carries a plaque designed with Carl Sagan, because it should stay up for millions of years.", "source": ""},
+  "20580": {"name": "Hubble", "year": 1990, "story": "Launched with a flawed mirror, fixed by astronauts, and still working. It is slowly sinking and has no engine of its own.", "source": ""},
+  "25338": {"name": "NOAA 15", "year": 1998, "story": "For 27 years anyone with a cheap radio could pull weather pictures straight from it. It was switched off in August 2025.", "source": ""},
+  "25544": {"name": "Space Station", "year": 1998, "story": "People have lived here without a break since November 2000. After the Moon and Venus, it is usually the brightest thing in the night sky.", "source": ""},
+  "25994": {"name": "Terra", "year": 1999, "story": "Watched fires, ice and oceans for almost 27 years. It stopped collecting data on December 1, 2026.", "source": ""},
+  "27386": {"name": "Envisat", "year": 2002, "story": "The size of a bus. It went silent without warning in 2012, and is now one of the largest pieces of junk in orbit.", "source": ""},
+  "27607": {"name": "SO-50", "year": 2002, "story": "A small Saudi satellite that became a dependable first voice relay for ham radio beginners.", "source": ""}
+ },
+ "useful": {
+  "25544": {"do": "Watch it cross the sky with your own eyes."},
+  "20580": {"do": "Spot it on a dark night, best from the southern half of the U.S. and closer to the equator."},
+  "48274": {"name": "Tiangong", "text": "China's space station, with a crew on board.", "do": "Watch it cross the sky with your own eyes."},
+  "67232": {"name": "BlueBird 6", "text": "A giant antenna, unfolded in space to reach ordinary phones.", "do": "Look for it at dusk or dawn. It can outshine most stars."},
+  "60133": {"name": "GOES-19", "text": "Watches the eastern half of the Americas without ever looking away.", "do": "See your weather, minutes old", "link": "https://www.star.nesdis.noaa.gov/goes/index.php"},
+  "60989": {"name": "Sentinel-2C", "text": "Photographs every patch of land on Earth every few days, with its twin.", "do": "Find the latest picture of your area", "link": "https://browser.dataspace.copernicus.eu/"},
+  "49260": {"name": "Landsat 9", "text": "The newest in a line of cameras that has watched the land change since 1972.", "do": "See how your area has changed", "link": "https://earthexplorer.usgs.gov/"},
+  "54234": {"name": "NOAA-21", "text": "Spots wildfires, night lights and storms twice a day everywhere.", "do": "Check for fires near you", "link": "https://firms.modaps.eosdis.nasa.gov/map/"}
+ }
+}

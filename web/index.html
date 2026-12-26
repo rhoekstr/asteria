@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asteria</title>
+<meta name="description" content="What is above you right now, and what you can do with it: satellites, planets, weather balloons and deep-space probes.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><h1>Asteria</h1>
+<nav aria-label="Views"><button data-view="globe">Globe</button><button data-view="sky">Sky</button><button data-view="balloons">Balloons</button><button data-view="probes">Probes</button></nav>
+<label>From <select id="place"></select></label></header>
+<main><div class="view"><canvas id="c" tabindex="0" role="application" aria-label="Picture of what is above you. Drag or use the arrow keys to turn it, plus and minus to zoom. Everything in it is also listed in the panel."></canvas>
+<div class="time" id="time"><span id="clock"></span><input id="slide" type="range" value="0" aria-label="Move time"><button id="now" hidden>Now</button></div></div>
+<section id="panel" aria-live="off"></section></main>
+<script type="module" src="src/main.js"></script>
+</body></html>
