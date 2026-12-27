@@ -18,7 +18,8 @@ Follow the steps in the PRD. Step 0, checking the live sources from a real brows
 - CelesTrak: no more than three refreshes a day. Horizons: one request at a time, once a week for the probes. Moons and small worlds are refreshed by hand about once a year, and the paths of the probes by hand after a flyby.
 - A person's location stays in the page. Requests carry whole degrees only.
 - **Never predict when something will fall.** Say it is losing height, and link to the official predictions.
-- Every claim about a satellite or probe needs a source in `stories.json` or `bodies.json`. Statuses go stale, so date them.
+- Every claim about a satellite, probe, star or galaxy needs a source in `stories.json`, `bodies.json`, `stars.json` or `galaxies.json`. Statuses and planet counts go stale, so date them.
+- Do not copy from the Gaia, Hipparcos, Yale Bright Star or HYG catalogs, because of their terms. `docs/DATA.md` says what to use instead.
 - No flights. Robert dropped them, and the worldwide feed needs written permission.
 - Everything on the canvas must also be reachable from the panel by keyboard.
 - Show the age of the data. If a source fails, keep the last good file and say so.
