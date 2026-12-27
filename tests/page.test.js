@@ -102,10 +102,17 @@ test('every star and galaxy opens from the panel, and its picture and card are w
     if (g) await b.press(`group ${g}`); for (const go of new Set(b.buttons(kind))) { await b.press(go); seen.add(go); b.frames(5); assert.equal(b.title(), go.slice(kind.length + 1)); assert.ok(!/undefined|NaN|Infinity|: 0 light/.test(b.html()), go); await b.press('back'); }
   } } assert.equal(seen.size, 49); assert.deepEqual(b.bad.slice(0, 3), []);
 });
-test('a star leads to the sky and Back leads to its card, and the Sun leads home', async () => {
-  await b.view('stars'); const up = ['Polaris', 'Capella', 'Vega', 'Sirius', 'Canopus', 'Arcturus', 'Achernar']; let went = false;
-  for (const n of up) { if (!b.has(`star ${n}`)) continue; await b.press(`star ${n}`); if (b.has(`face star ${n}`)) { await b.press(`face star ${n}`); assert.match(location.hash, /^#sky\/\/star:/); assert.equal(b.title(), n); b.frames(2); await b.browser(-1); assert.match(location.hash, /^#stars/); assert.equal(b.title(), n); went = true; } await b.press('back'); }
-  assert.ok(went); b.fire('c', 'keydown', { key: 'ArrowUp' }); b.frames(30); b.tap(400, 300 - 12); assert.equal(b.title(), 'Sun'); assert.match(location.hash, /^#stars\/.*\/body:Sun$/); await b.press('view solar'); assert.equal(location.hash, '#solar');
+test('a star leads to the sky and Back leads to its card, by night and by day, and the Sun leads home', async () => {
+  const real = Date.now;                                                           // New York at midnight, when stars are up, and at noon, when the card offers the evening
+  try { for (const [at, act] of [['2026-12-27T05:00Z', 'face'], ['2026-12-27T17:00Z', 'later']]) {
+    Date.now = () => Date.parse(at); await b.view('globe'); await b.view('stars'); let went = 0;
+    for (const n of ['Polaris', 'Capella', 'Vega', 'Sirius', 'Canopus', 'Arcturus', 'Achernar']) {
+      if (!b.has(`star ${n}`)) continue; await b.press(`star ${n}`);
+      if (b.has(`${act} star ${n}`)) { await b.press(`${act} star ${n}`); assert.match(location.hash, /^#sky\/\/star:/); assert.equal(b.title(), n); assert.equal(+document.getElementById('slide').value > 0, act === 'later'); b.frames(2); await b.browser(-1); assert.match(location.hash, /^#stars/); assert.equal(b.title(), n); went++; } await b.press('back');
+    }
+    assert.ok(went, `${act} at ${at}`); if (!document.getElementById('now').hidden) b.fire('now', 'click');
+  } } finally { Date.now = real; }
+  await b.view('stars'); b.fire('c', 'keydown', { key: 'ArrowUp' }); b.frames(30); b.tap(400, 300 - 12); assert.equal(b.title(), 'Sun'); assert.match(location.hash, /^#stars\/.*\/body:Sun$/); await b.press('view solar'); assert.equal(location.hash, '#solar');
 });
 test('Play while choosing a place among the stars never breaks the clock', async () => {
   for (const view of ['stars', 'galaxies']) { await b.view(view); b.fire('place', 'click'); b.fire('play', 'click'); b.frames(20); await b.press('back'); b.frames(5); assert.ok(Number.isFinite(+document.getElementById('slide').value)); assert.match(b.words('play'), /picture turn/); await b.view('solar'); assert.ok(!/NaN|Invalid/.test(b.html())); } assert.deepEqual(b.bad.slice(0, 3), []);
