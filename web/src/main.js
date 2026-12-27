@@ -4,7 +4,7 @@ import * as deep from './deep.js';
 import * as draw from './draw.js';
 import * as place from './place.js';
 import * as motion from './motion.js';
-import { deep as faraway } from './motion.js';
+import { faraway, timeless } from './motion.js';
 import * as ride from './ride.js';
 import * as compass from './compass.js';
 import * as route from './route.js';
@@ -14,14 +14,14 @@ import { start as sunStart } from './camera.js';
 import * as solar from './draw-solar.js';
 import * as starry from './draw-stars.js';
 import * as galaxy from './draw-galaxies.js';
-import { dots, galaxies, listed, rise, stars } from './far.js';
+import { dots, galaxies, rise, stars } from './far.js';
 import { people, move as moveBodies, groupOf, moonsOf, round } from './system.js';
 import * as scale from './scale.js';
 import { WIDE } from './scale.js';
 import { TOPICS, chosen, narrowed, noFilter } from './browse.js';
 import { find, fits, homeOf, keyOf, nameOf, next, pick, search, surprise, typeOf } from './things.js';
 import { loadBelt, loadCore, loadCrowd, loadJourneys, loadSample } from './data.js';
-import { render, towns } from './panel.js';
+import { evening, render, towns } from './panel.js';
 import { ago, esc, num, dir, clock, inZone, setZone } from './words.js';
 
 const $ = id => document.getElementById(id), canvas = $('c'), panel = $('panel');
@@ -64,22 +64,22 @@ function note() {
   return `Orbits from CelesTrak, ${age}${days > 6 ? '. Low satellites will be out of place' : ''}. Probe positions from NASA/JPL Horizons${probes}. Map from Natural Earth.`;
 }
 /** Clear whatever is open on top of a view or a list. */
-function closeAll() { stopFollowing(); S.sel = S.from = null; S.all = false; S.choosing = false; S.locating = S.finding = null; S.held = false; }
+function closeAll() { stopFollowing(); S.sel = S.from = null; S.all = S.allStars = false; S.choosing = false; S.locating = S.finding = null; S.held = false; }
 function goTo(p) { S.cam.lon = p.lon; S.cam.lat = Math.max(-60, Math.min(60, p.lat)); }
 
 const TOPICAL = ['globe', 'sky'];                                              // the kind and the filters carry over between these
-const MOVE = 'Drag or use the arrow keys to move it.', SPIN = 'Drag or use the arrow keys to turn and tilt it.', ZOOM = 'Plus and minus zoom.', ON = 'Zooming past the end opens the next view.', LISTED = 'Everything in it can also be reached from the panel.';
+const MOVE = 'Drag or use the arrow keys to move it.', SPIN = 'Drag or use the arrow keys to turn and tilt it.', ZOOM = 'Plus and minus zoom.', ON = 'Zooming past the end opens the next view.', LAST = 'Zooming all the way in opens the stars.', LISTED = 'Everything in it can also be reached from the panel.';
 const LABELS = { globe: `The globe, with satellites around it. ${MOVE} ${ZOOM} ${LISTED}`, sky: `The sky above you. ${MOVE} ${ZOOM} ${LISTED}`, ride: `The view from a satellite. Drag or use the arrow keys to look around. ${ZOOM} ${LISTED}`, balloons: `A map of weather balloons. ${MOVE} ${ZOOM} ${LISTED}`, solar: `The solar system. ${SPIN} ${ZOOM} ${LISTED}`, stars: `The Sun among the stars. ${SPIN} ${ZOOM} ${LISTED}`, galaxies: `Our galaxy and its neighbors. ${SPIN} ${ZOOM} ${LISTED}` };
 /** Open a view. `zoomed` means someone got here by zooming, so nothing on the page may jump: the reader stays where they are. */
 function setView(name, focus = true, zoomed = false) {
   if (name === 'balloons' && !S.feeds.balloons) name = 'globe';
-  const far = name === 'solar', map = name === 'balloons', timeless = name === 'stars' || name === 'galaxies', r = $('slide'), from = S.opened ? S.view : null, way = scale.way(from, name), mapped = way && !faraway(from) && from !== 'sky' && !faraway(name) && !S.calm;
+  const far = name === 'solar', map = name === 'balloons', still = timeless(name), r = $('slide'), from = S.opened ? S.view : null, way = scale.way(from, name), mapped = way && !faraway(from) && from !== 'sky' && !faraway(name) && !S.calm;
   if (way) keepPicture(way); closeAll(); stopPointing(); if (!TOPICAL.includes(name) && !map) { S.topic = null; S.filter.who = ''; }   // the kind survives a look at the balloons on the way
-  S.view = name; if (route.GROUPS[name]) S.group = route.groupIn(name, S.group); S.turned = S.level = false; S.hold = S.calm; S.over = null; canvas.setAttribute('aria-label', name === 'ride' ? LABELS[name] : `${LABELS[name]} ${ON}`); S.stopped = null;
-  if (!zoomed || map || timeless || Math.abs(S.offset) > (far ? 525600 : 720)) S.offset = 0; if (!zoomed || map || timeless) S.playing = false;   // time that is playing carries on through a zoom
+  S.view = name; if (route.GROUPS[name]) S.group = route.groupIn(name, S.group); S.turned = S.level = false; S.hold = S.calm; S.still ||= S.calm; S.over = null; canvas.setAttribute('aria-label', name === 'ride' ? LABELS[name] : `${LABELS[name]} ${name === 'galaxies' ? LAST : ON}`); S.stopped = null;
+  if (!zoomed || map || still || Math.abs(S.offset) > (far ? 525600 : 720)) S.offset = 0; if (!zoomed || map || still) S.playing = false;   // time that is playing carries on through a zoom
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.view === name);
   r.min = far ? -525600 : -720; r.max = far ? 525600 : 720; r.step = far ? 1440 : 1; r.value = S.offset; r.setAttribute('aria-label', far ? 'Move time, one year either way' : 'Move time, 12 hours either way');
-  $('time').hidden = map; $('time').classList.toggle('timeless', timeless); $('clock').hidden = $('slide').hidden = timeless; $('point').hidden = name !== 'sky' || !S.canPoint; measure(); scale.arrive(S, from, far || name === 'stars' ? 1 : name === 'galaxies' ? galaxy.REST : rest(), zoomed);
+  $('time').hidden = map; $('time').classList.toggle('timeless', still); $('clock').hidden = $('slide').hidden = still; $('point').hidden = name !== 'sky' || !S.canPoint; measure(); scale.arrive(S, from, FAR[name]?.near() ?? rest(), zoomed);
   const home = { lon: S.place.lon, lat: Math.max(-60, Math.min(60, S.place.lat)) - (name === 'globe' ? 12 * Math.sign(S.place.lat) : 0) }; S.fly = mapped ? home : null; if (!mapped) Object.assign(S.cam, home);
   if (map) getBalloons(focus ? 0 : 1200); if (far) { needBelt(); needJourneys(); }
   if (name === 'ride') board(S.ride || S.sats.find(s => s.id === 25544) || S.sats[0]);
@@ -143,7 +143,7 @@ function settle() {
 function select(item, stepping = false, lined = false) {
   if (!item) return; if (!fits(S.view, item)) quietly(() => setView(homeOf(item), false));
   const from = S.sel, key = keyOf(item); stopFollowing(); S.choosing = false; S.over = null; if (!stepping && !(from && S.lined && lined)) S.lined = lined && !from;
-  if (!S.row.includes(key) && !from) { S.sel = null; if (S.view === 'solar') S.group = groupOf(item); if (S.view === 'stars' && item.in && !listed(S).includes(item)) S.group = item.in[0]; render(S, time()); }     // opened from the picture or a link, so work out the list it sits in
+  if (!S.row.includes(key) && !from) { S.sel = null; if (S.view === 'solar') S.group = groupOf(item); if (S.view === 'stars' && item.in && !item.in.includes(S.group)) S.group = item.in[0]; render(S, time()); }     // opened from the picture or a link, so work out the list it sits in
   if (S.row.includes(key)) S.at = S.row.indexOf(key); else if (!from) S.at = -1;
   if (!stepping) S.from = from && from !== item && typeOf(from) === typeOf(item) ? from : null;
   S.seen.add(item.id ?? item.name); S.sel = item; S.next = next(S, item, time(), typeOf(item) === 'sat' && TOPICAL.includes(S.view) && (S.topic || narrowed(S.filter)) ? chosen(S, time()) : []); settle();
@@ -160,7 +160,7 @@ function goBack() {
   if (S.choosing) { if (history.state?.choosing) history.back(); else stopChoosing(); return; }
   const was = keyOf(S.sel), line = () => [...panel.querySelectorAll('[data-go]')].find(b => b.dataset.go === was); stopFollowing();
   S.sel = S.from = null; settle();
-  show(true); mark(); if (!line() && S.lined && S.row.includes(was)) { S.all = true; show(true); } line()?.focus({ preventScroll: true }); if (S.lined) line()?.scrollIntoView({ block: 'nearest' });
+  show(true); mark(); if (!line() && S.lined && S.row.includes(was)) { S.all = S.allStars = true; show(true); } line()?.focus({ preventScroll: true }); if (S.lined) line()?.scrollIntoView({ block: 'nearest' });
 }
 async function setTopic(k) {
   const own = S.sel ? null : document.activeElement?.closest?.('.kinds button'), y = own?.getBoundingClientRect().top;
@@ -260,11 +260,12 @@ const ACTIONS = {
   back: goBack, step: by => step(+by), locate, surprise: () => { if (S.view === 'sky') quietly(() => setView('globe', false)); select(surprise(S)); }, follow: followToggle,
   up: () => { S.filter.up = !S.filter.up; sifted(); }, clear: () => { S.filter = noFilter(); sifted(); panel.querySelector('.sift button')?.focus(); },
   show: k => { S.show = k; S.all = false; lookAround(); S.near = S.around.near; show(); say(`${S.near.length} nearest, ${ride.SHOWS[k].toLowerCase()}`); }, ride: id => { S.ride = id === 'any' ? surprise(S) : find(S, `sat ${id}`); if (S.view === 'ride') { board(S.ride); tick(); show(true); mark(); } else setView('ride'); },
-  all: () => { const n = panel.querySelectorAll('li button').length; S.all = true; if ($('towns')) $('towns').innerHTML = towns(S, $('town').value); else show(); panel.querySelectorAll('li button')[n]?.focus(); },
+  all: which => { const rows = () => [...panel.querySelectorAll('li button')], had = rows().map(b => b.dataset.go); S[which || 'all'] = true; if ($('towns')) $('towns').innerHTML = towns(S, $('town').value); else show(); rows().find((b, i) => b.dataset.go !== had[i])?.focus(); },
   where: () => $('place').click(),
   place: async name => { await leaveChoosing(); setPlace(place.fromCity(S.places.find(p => p.name === name))); setView(S.view); },
   topic: setTopic, view: name => setView(name),
   group: k => { S.group = k; S.all = false; show(); mark(); say(panel.querySelector('[data-go^=group][aria-pressed=true]')?.textContent || ''); },
+  later: key => { const b = find(S, key), at = evening(S, b, time()).found; if (!at) return; quietly(() => setView('sky')); S.offset = $('slide').value = Math.ceil((at.t - toDays(Date.now())) * 1440) + 1; select(b); S.face = b.az; tick(); },
   face: key => { quietly(() => setView('sky')); select(find(S, key)); S.face = S.sel.az; tick(); },
 };
 panel.addEventListener('click', e => { const go = e.target.closest('[data-go]')?.dataset.go; if (!go) return; const [kind, ...rest] = go.split(' '); if (ACTIONS[kind]) ACTIONS[kind](rest.join(' ')); else select(find(S, go), false, !!e.target.closest('li')); });   // what is not an action is a thing to open
@@ -283,13 +284,12 @@ panel.addEventListener('input', async e => {
 });
 
 // ── Time ──
-const timeless = () => S.view === 'stars' || S.view === 'galaxies';         // nothing there moves in a lifetime, so the button only turns the picture
 function tick() {
   const d = time(), far = S.view === 'solar', full = { dateStyle: 'short', timeStyle: 'short' }, away = inZone(d, full) !== toDate(d).toLocaleString([], full);
   const text = far ? inZone(d, { month: 'short', day: 'numeric', year: 'numeric' }) : `${inZone(d, { weekday: 'short' })} ${clock(d)}${away ? ` in ${S.place.name}` : ''}${S.view === 'sky' ? `, facing ${dir(S.face)}` : ''}`;
   if ($('clock').textContent !== text) { $('clock').textContent = text; $('slide').setAttribute('aria-valuetext', S.offset ? text : `Now, ${text}`); }
   $('now').hidden = !S.offset; $('time').classList.toggle('moved', !!S.offset);
-  const riding = S.view === 'ride', moving = riding ? !S.hold : S.playing || motion.drifts(S), does = riding ? S.hold ? 'Carry on' : 'Hold still' : S.playing ? 'Pause time' : moving ? 'Stop the picture turning' : timeless() ? 'Let the picture turn' : 'Play time forward';
+  const riding = S.view === 'ride', moving = riding ? !S.hold : S.playing || motion.drifts(S), does = riding ? S.hold ? 'Carry on' : 'Hold still' : S.playing ? 'Pause time' : moving ? 'Stop the picture turning' : timeless(S.view) ? 'Let the picture turn' : 'Play time forward';
   if ($('play').title !== does) { $('play').dataset.moving = moving; $('play').title = does; $('play').setAttribute('aria-label', does); }
 }
 function toNow() { S.offset = 0; S.stopped = null; S.playing = false; $('slide').value = 0; tick(); show(); }
@@ -297,7 +297,7 @@ $('slide').addEventListener('input', e => { S.playing = false; S.stopped = null;
 $('now').addEventListener('click', () => { toNow(); $('slide').focus(); });
 $('play').addEventListener('click', () => {
   if (S.view === 'ride') { S.hold = !S.hold; tick(); show(); return; }
-  if (timeless() && S.still) { S.still = false; S.touched = -1e9; if (!S.calm) store.set('asteria still', null); }
+  if (timeless(S.view) && !motion.drifts(S)) { S.still = false; S.touched = -1e9; if (!S.calm) store.set('asteria still', null); }
   else if (S.playing) { S.playing = false; S.still = true; }                      // still for now, but not for next time
   else if (motion.drifts(S)) { S.still = true; store.set('asteria still', 'yes'); }
   else { S.playing = true; S.touched = -1e9; if (!S.calm && motion.drifts({ ...S, still: false })) { S.still = false; store.set('asteria still', null); } }
@@ -415,7 +415,7 @@ function frame(now) {
 }
 async function start() {
   let D; try { D = await loadCore(); } catch (e) { console.error(e); panel.innerHTML = '<h2>The data did not load</h2><p>Reload the page to try again.</p>'; return; }
-  Object.assign(S, D, { bodies: people(D.info), stars: stars(D.sky.stars), galaxies: galaxies(D.galaxies), dots: dots(D.sky) }); S.far = [...S.stars, ...S.galaxies]; v.map = D.map;
+  Object.assign(S, D, { bodies: people(D.info), stars: stars(D.sky?.stars), galaxies: galaxies(D.galaxies), dots: dots(D.sky) }); S.far = [...S.stars, ...S.galaxies]; v.map = D.map;
   setPlace(place.opening(store, D.places, Intl.DateTimeFormat().resolvedOptions().timeZone), false);
   if (S.feeds.balloons) S.air = await import('./balloon-view.js').catch(() => { S.feeds.balloons = false; });   // a page without that view never downloads it
   if (!S.feeds.balloons) for (const k of ['balloons heard', 'balloons wait']) store.set(k, null);   // what balloons.js saved before it was switched off

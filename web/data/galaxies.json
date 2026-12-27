@@ -37,13 +37,13 @@
   "color": "#e6eeff",
   "eyes": true,
   "see": "With bare eyes, somewhere dark",
-  "text": "The nearest big galaxy, and among the farthest things you can see without help. Look for a faint smudge, best in November. It is coming toward us. For years that meant a sure collision. A study in 2025 made it about even odds over the next 10 billion years.",
+  "text": "The nearest big galaxy, and among the farthest things you can see without help. Look for a faint smudge, best in November. It is coming toward us. For years a collision looked almost certain. A study in 2025 made it about even odds over the next 10 billion years.",
   "source": [
    "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-31/",
    "https://en.wikipedia.org/wiki/Andromeda_Galaxy",
    "https://en.wikipedia.org/wiki/Andromeda%E2%80%93Milky_Way_collision"
   ],
-  "checked": "2026-12-26"
+  "checked": "2026-12-27"
  },
  "Triangulum": {
   "ra": 23.458,
@@ -91,7 +91,7 @@
   "shape": "smudge",
   "width": 10000,
   "color": "#ffc58f",
-  "see": "With a telescope",
+  "see": "Only the star cluster in its middle, M54, with a telescope",
   "text": "The Milky Way is pulling this one apart. It has already gone through our disk several times, and left ripples in it.",
   "source": "https://en.wikipedia.org/wiki/Sagittarius_Dwarf_Spheroidal_Galaxy"
  },
@@ -100,10 +100,10 @@
   "dec": -34.449,
   "ly": 466000,
   "shape": "smudge",
-  "width": 8000,
+  "width": 9000,
   "color": "#ffe9b0",
   "see": "With a telescope",
-  "text": "A small, faint ball of old stars that keeps the Milky Way company.",
+  "text": "A small, faint ball of mostly old stars that keeps the Milky Way company.",
   "source": "https://en.wikipedia.org/wiki/Fornax_Dwarf"
  },
  "Leo I": {
@@ -111,7 +111,7 @@
   "dec": 12.306,
   "ly": 820000,
   "shape": "smudge",
-  "width": 6000,
+  "width": 2000,
   "color": "#ffe9b0",
   "see": "With a telescope",
   "text": "One of the farthest small galaxies that belong to the Milky Way. In our sky it sits right beside the bright star Regulus, which makes it hard to see.",
@@ -125,7 +125,7 @@
   "width": 9000,
   "color": "#a9c8ff",
   "see": "With a telescope",
-  "text": "A small, shapeless galaxy. E. E. Barnard found it in 1884 with a telescope six inches wide.",
+  "text": "A small, shapeless galaxy. E. E. Barnard spotted it in 1884, and his telescope was only six inches wide.",
   "source": "https://en.wikipedia.org/wiki/Barnard%27s_Galaxy"
  },
  "IC 10": {
@@ -133,7 +133,7 @@
   "dec": 59.304,
   "ly": 2500000,
   "shape": "cloud",
-  "width": 8000,
+  "width": 5000,
   "color": "#ffb9d2",
   "see": "With a telescope",
   "text": "A small galaxy making new stars in a rush. It is the only one like that in our group.",

@@ -29,11 +29,11 @@ The field is crowded, and other trackers show more. Asteria wins by being calm, 
 | Balloons (switched off) | A regional map with a stem showing each balloon's height | Follow one live, see where it may land, go and find it |
 | Globe | About 10 named satellites with short trails, and about 130 small dots colored by kind | Tap one for its story, or choose a kind and narrow it down |
 | Solar system | The Sun, planets, 21 moons, 8 dwarf planets, asteroids, belts and 11 spacecraft | Turn and tilt it, go close to a planet and watch its moons go round, see how long a hello takes to arrive |
-| Stars | The Sun as one dot among 38 named stars, clusters and clouds, with quiet dots for more stars that have planets | Turn it, see how far each one is and how old its light is, and find it in their own sky |
-| Galaxies | The Milky Way from outside, with a ring that says "You are here", then ten neighbors farther out | Turn it, zoom out to Andromeda, and find that with their own eyes |
+| Stars | The Sun as one dot among 38 named stars, clusters and clouds, with quiet dots for more stars that have planets | Turn it, see how far each one is and how old its light is, and be shown when and where to look for it |
+| Galaxies | The Milky Way from outside, with the black hole in its middle and a ring that says "You are here", then nine neighbors farther out | Turn it, zoom out to Andromeda, and find that with their own eyes |
 | Ride | The view from a satellite: Earth going by below, and the 40 nearest others with their distances | Look around, choose a neighbor, or ride that one instead |
 
-**One long zoom.** Sky, Balloons, Globe, Solar system, Stars and Galaxies are the same place seen from farther and farther away, so the header shows them in that order on one line, with a dot that grows. Zooming past the end of one opens the next: in far enough and you reach your own sky, out far enough and you reach the planets, then the stars, then the galaxies next door. It takes a firm push, so nobody changes view by accident, and the zoom buttons say where they lead. A whole run of zooming is one step for the browser's Back button. Ride stands apart, because it is not a distance. The page opens on Globe, in the middle.
+**One long zoom.** Sky, Balloons, Globe, Solar system, Stars and Galaxies are the same place seen from farther and farther away, so the header shows them in that order on one line, with a dot that grows. Zooming past the end of one opens the next: in far enough and you reach your own sky, out far enough and you reach the planets, then the stars, then the galaxies next door. It takes a firm push, so nobody changes view by accident, and the zoom buttons say where they lead. A whole run of zooming is one step for the browser's Back button. Ride stands apart, because it is not a distance. The page opens on Globe.
 
 The panel beside the picture shows one thing at a time: a list, a topic or a card. A Back button always leads to the list.
 
@@ -45,7 +45,7 @@ Each satellite's card has a small live window showing the view from it, and a sm
 
 **Riding along** happens in real time, because satellites pass each other fast enough to see. Pause holds it still and Play carries on, live. The list of neighbors keeps its order while someone is using it. The page says that positions can be ten miles off or more, so two dots that meet are not a near miss. Only satellites can be ridden **(default)**.
 
-**Motion.** The globe, the solar system, the stars and the galaxies move slowly until touched, and the globe follows a chosen satellite. The pause button stops that, and is remembered. People who ask their device for less motion never get it. Play moves time forward, except in Stars and Galaxies. Nothing there moves in a lifetime, so the time slider is gone and the button only turns the picture. Once someone turns a view, a button beside the zoom sets it straight again.
+**Motion.** The globe, the solar system, the stars and the galaxies move slowly until touched, and the globe follows a chosen satellite. The pause button stops that, and is remembered. People who ask their device for less motion never get it. Play moves time forward, except in Stars and Galaxies. Nothing there moves enough to see in a lifetime, so the time slider is gone and the button only turns the picture. Once someone turns a view, a button beside the zoom sets it straight again.
 
 The page opens with the next thing they can see with their own eyes, such as "Look up today at 6:53 AM."
 
@@ -90,11 +90,12 @@ Weather services launch together twice a day. Each balloon climbs for about two 
 
 Robert asked on December 26, 2026 whether the zoom could go all the way out.
 
-- Only what has a good story or something to do is named: the brightest stars, the nearest, some with planets, and a few worth pointing binoculars at. One list shows at a time, and the first 11 of it carry names.
+- Only what has a good story or something to do is named: the brightest stars, the nearest, some with planets, and a few worth pointing binoculars at. One list shows at a time, and the first 11 of it are bright and carry names. The rest are quiet dots until someone zooms in.
 - Directions are true. Distances are squeezed, and the page says so. Faint rings mark 10, 100 and 1,000 light-years. A chosen star gets a line from the Sun, and a thin one down to the plane of the rings.
 - A bigger dot gives off more light, which is why the nearest stars are small and Deneb is large.
 - Every star's card says how long Voyager 1 would take to get there at its speed.
-- In Sky, stars come out as it gets dark. The four brightest that are up have names. A chosen star shows by day as well, so that people know where it will be.
+- In Sky, each star comes out when it is dark enough for it, and faint or hazy things need real darkness. The four brightest that are up have names. By day the panel lists the brightest ones of the night to come. "Show me where to look" on a card moves the sky to that moment. Satellites there are small diamonds, so that none passes for a star.
+- A star that never rises over a place says so, and one that is only out of season says that.
 - Nobody has seen the Milky Way from outside, and its card says so. The arms follow measured distances where there are any, and the same curves carried on where there are none.
 - Every star in Stars fits in the small gold ring around "You are here".
 - It stops at the Local Group, the galaxies next door. Farther out there is little a person can do or see.
@@ -137,12 +138,12 @@ Satellites that are about to fall drift faster, so their positions are good for 
 ## 9. Done means
 
 - The first screen draws 12 things or fewer large and named, at phone width. Robert asked for more to see on December 26, 2026, so the rest are small dots without names.
-- It loads under 300 KB before "Everything at once", not counting fonts. That is the size sent, which is compressed: 127 KB on December 26, 2026.
+- It loads under 300 KB before "Everything at once", not counting fonts. That is the size sent, which is compressed: 166 KB on December 27, 2026.
 - Everything on the picture can be reached from the panel by keyboard.
 - With every source switched off, it still opens, shows its last data and says how old that is.
 - `npm run release` passes.
 
-## 9. Risks
+## 10. Risks
 
 | Risk | What to do |
 | --- | --- |
@@ -151,7 +152,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 | A highlighted satellite dies or falls | The script warns when one is missing, and says so if it has come down. Check statuses monthly |
 | Someone gets hurt chasing a balloon | Keep the safety note on the balloon view, not behind a link |
 
-## 10. Open questions for Robert
+## 11. Open questions for Robert
 
 1. Is the list of 10 highlights right? They are the Space Station, Tiangong, Hubble, BlueBird 6, GOES-19, Sentinel-2C, Landsat 9, NOAA-21, AO-7 and Vanguard 1.
 2. Should Starlink get its own topic?

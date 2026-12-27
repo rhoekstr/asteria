@@ -11,15 +11,18 @@ export const galactic = p => DISK.map(r => r[0] * p[0] + r[1] * p[1] + r[2] * p[
 export const MIDDLE = 27000;
 
 /** One object for each. `dir` points to it from here, and `v` is its place in light-years: stars from the Sun, galaxies from the middle of the Milky Way. */
-export const stars = info => Object.entries(info).map(([name, s]) => { const dir = unit(s.dec, s.ra); return { ...s, name, dir, v: level(dir).map(x => x * s.ly), el: -90, az: 0 }; });
-export const galaxies = info => Object.entries(info).map(([name, s]) => { const dir = unit(s.dec, s.ra), inside = s.shape === 'home' || s.shape === 'hole', p = galactic(dir).map(x => x * s.ly); return { ...s, name, galaxy: true, dir, v: inside ? [0, 0, 0] : [p[0] - MIDDLE, p[1], p[2]], el: -90, az: 0 }; });
+export const stars = info => Object.entries(info || {}).map(([name, s]) => { const dir = unit(s.dec, s.ra); return { ...s, name, dir, v: level(dir).map(x => x * s.ly), el: -90, az: 0 }; });
+export const galaxies = info => Object.entries(info || {}).map(([name, s]) => { const dir = unit(s.dec, s.ra), inside = s.shape === 'home' || s.shape === 'hole', p = galactic(dir).map(x => x * s.ly); return { ...s, name, galaxy: true, inside, dir, v: inside ? [0, 0, 0] : [p[0] - MIDDLE, p[1], p[2]], el: -90, az: 0 }; });
 /** The stars that only show as dots. Bright ones are for the sky, and ones with planets are for the view of the stars. */
-export const dots = file => ({ bright: file.bright.map(([ra, dec, mag]) => ({ dir: unit(dec, ra), mag })), planets: file.planets.map(([ra, dec, ly, color]) => ({ v: level(unit(dec, ra)).map(x => x * ly), color })) });
+export const dots = file => ({ bright: (file?.bright || []).map(([ra, dec, mag]) => ({ dir: unit(dec, ra), mag })), planets: (file?.planets || []).map(([ra, dec, ly, color]) => ({ v: level(unit(dec, ra)).map(x => x * ly), color })) });
 
 /** Where one is in the sky over a place. */
 export const over = (place, dir, d) => look(place, toGround(dir.map(x => x * SKY), turn(d)));
 /** Move them all across the sky. */
 export function rise(S, d) { for (const x of S.far) Object.assign(x, over(S.place, x.dir, d)); }
+
+/** How much light a star really gives off, from how bright it looks and how far it is. A bigger number is more light. */
+export const light = s => 6 - (s.mag - 5 * Math.log10(s.ly / 32.6)) * .34;
 
 /** The lists of stars. One star can be in several. */
 export const LISTS = {
@@ -32,7 +35,9 @@ const ORDER = { b: (a, b) => a.mag - b.mag };
 export const listed = (S, k = S.group) => S.stars.filter(s => s.in.includes(k)).sort(ORDER[k] || ((a, b) => a.ly - b.ly));
 /** Can bare eyes find it? Then it can be shown in the sky. */
 export const eyes = x => x.galaxy ? !!x.eyes : x.mag <= 6;
+/** How far below the horizon the Sun must be before an eye can find it, in degrees. Faint and hazy things need real darkness. */
+export const night = x => x.galaxy || x.cloud || x.mag > 3 ? -15 : x.mag < 1 ? -6 : -8;
 /** What it takes to see it. */
 export const help = x => x.see || (x.mag <= 3.5 ? 'With bare eyes' : x.mag <= 6 ? 'With bare eyes, somewhere dark' : x.varies ? 'Sometimes with bare eyes' : x.mag <= 8.5 ? 'With binoculars' : x.mag < 15 ? 'With a telescope' : 'Only with a very big telescope');
-/** The three nearest to it, with how far they are from it, in light-years. */
-export const around = (S, x) => S.far.filter(o => o !== x && !!o.galaxy === !!x.galaxy).map(o => ({ o, ly: Math.hypot(...o.v.map((q, i) => q - x.v[i])) })).sort((a, b) => a.ly - b.ly).slice(0, 3);
+/** The three nearest to it, with how far they are from it, in light-years. In the sky, only ones that are up and that an eye can find. */
+export const around = (S, x) => (x.galaxy ? S.galaxies : S.stars).filter(o => o !== x && (S.view !== 'sky' || eyes(o) && o.el > 0)).map(o => ({ o, ly: Math.hypot(...o.v.map((q, i) => q - x.v[i])) })).sort((a, b) => a.ly - b.ly).slice(0, 3);

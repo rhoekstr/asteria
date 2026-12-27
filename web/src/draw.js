@@ -2,7 +2,7 @@
 import { RAD, TAU, RE, unit, dot, look, position, toGround, turn, sun } from './orbit.js';
 import { colorOf } from './browse.js';
 import { nameOf, inSky } from './things.js';
-import { eyes } from './far.js';
+import { eyes, night, over } from './far.js';
 import { craftOf, sketch } from './craft.js';
 export const INK = '#f6f2ff', SOFT = '#c3bae3', GOLD = '#ffd36b', DUSK = '#1b1636', LINE = '#6a61a3';
 const SEA = '#241e4a', LAND = '#463e7a';
@@ -11,29 +11,38 @@ const FACE = '"Alegreya Sans", system-ui, sans-serif';
 export function begin(v) { v.marks = []; v.labels = []; v.taken = []; v.g.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); v.g.fillStyle = DUSK; v.g.fillRect(0, 0, v.W, v.H); }
 export const disc = (g, x, y, r, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
 export const say = (v, text, x, y, r, color = SOFT, rank = 1) => v.labels.push({ text, x, y, r, color, rank });
-/** Everything that can be tapped goes through here, in every view, except the thousands of plain dots in `crowd`. It leaves a mark to tap, a gold ring if it is the chosen one, and a name if there is one to show. */
+/** Everything that can be tapped goes through here, in every view, except the thousands of plain dots in `crowd`, and stars that are only there to fill the sky. It leaves a mark to tap, a gold ring if it is the chosen one, and a name if there is one to show. */
 export function put(v, item, x, y, r, { on = false, name = '', color = SOFT, rank = 2, halo = Math.max(r + 6, 10), ...more } = {}) {
-  v.marks.push({ x, y, r, item, ...more }); if (on) ring(v.g, x, y, halo); if (name) say(v, name, x, y, on ? halo : r, on ? GOLD : color, on ? 0 : rank);
+  v.marks.push({ x, y, r, item, ...more }); if (on) ring(v.g, x, y, halo); if (name) say(v, name, x, y, on ? halo : r, on ? GOLD : color, on ? -.8 : rank);
 }
 /** The chosen satellite, drawn as itself if we know its looks, or else as a gold dot. Gives back how wide its ring should be. */
 export function chosenOne(g, s, x, y, size = 20) { const shapes = craftOf(s); if (!shapes) { disc(g, x, y, 6, DUSK); disc(g, x, y, 5, GOLD); return 11; } disc(g, x, y, size + 5, 'rgba(27,22,54,.8)'); sketch(g, shapes, x, y, size); return size + 6; }
-/** Put labels where they fit, most important first. A label with no room is left out, except the chosen one's, which may cover small dots. Whatever the pointer is over always says its name. */
+/** Put labels where they fit, most important first. Names never cover each other. The most important may cover small dots, and the rest are left out if there is no room. Whatever the pointer is over always says its name. */
 export function finish(v) {
   const { g, W, H } = v, over = v.over && v.marks.find(m => m.item === v.over);
   if (over) { const r = Math.max(over.r + 4, 7); g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.arc(over.x, over.y, r, 0, TAU); g.stroke(); const known = v.labels.find(l => l.x === over.x && l.y === over.y); if (known) known.rank = -1; else say(v, nameOf(v.over), over.x, over.y, r, INK, -1); }
   const used = v.marks.filter(m => m.r > 2 && !m.quiet).map(m => [m.x - m.r, m.y - m.r, m.r * 2, m.r * 2, m]).concat(v.taken);
-  v.labels.sort((a, b) => a.rank - b.rank);
+  v.labels.sort((a, b) => a.rank - b.rank); const names = [...v.taken];
   for (const l of v.labels) {
     g.font = `500 16px ${FACE}`; const w = g.measureText(l.text).width, d = l.r + 6;
-    const spots = [[l.x + d, l.y - 9], [l.x - d - w, l.y - 9], [l.x - w / 2, l.y - d - 18], [l.x - w / 2, l.y + d - 2]].map(q => [...q, used]); if (l.rank < 1) spots.push(...spots.map(([x, y]) => [x, y, v.taken]));
+    const spots = [[l.x + d, l.y - 9], [l.x - d - w, l.y - 9], [l.x - w / 2, l.y - d - 18], [l.x - w / 2, l.y + d - 2]].map(q => [...q, used]); if (l.rank < 1) spots.push(...spots.map(([x, y]) => [x, y, names]));
     for (const [x, y, full] of spots) {
       if (x < 6 || y < 4 || x + w > W - 6 || y + 18 > H - (v.foot || 0)) continue;
       if (full.some(u => x < u[0] + u[2] + 3 && x + w > u[0] - 3 && y < u[1] + u[3] && y + 18 > u[1] && !(u[4] && Math.hypot(u[4].x - l.x, u[4].y - l.y) < 1))) continue;
-      used.push([x, y, w, 18]); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = DUSK; g.strokeText(l.text, x, y + 14); g.fillStyle = l.color; g.fillText(l.text, x, y + 14); break;
+      used.push([x, y, w, 18]); names.push([x, y, w, 18]); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = DUSK; g.strokeText(l.text, x, y + 14); g.fillStyle = l.color; g.fillText(l.text, x, y + 14); break;
     }
   }
 }
-export const ring = (g, x, y, r) => { g.strokeStyle = GOLD; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
+export const ring = (g, x, y, r, color = GOLD, wide = 2) => { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
+/** A soft light that fades to nothing, from `near` to `far`. `alpha` is how strong it starts, as two hex digits. */
+export function glow(g, x, y, near, far, color, alpha = '88') { const q = g.createRadialGradient(x, y, near, x, y, far); q.addColorStop(0, color + alpha); q.addColorStop(1, color + '00'); disc(g, x, y, far, q); }
+/** A small ring to tap, for something too big to have one place of its own. */
+export const marker = (g, x, y, color) => { disc(g, x, y, 4, DUSK); ring(g, x, y, 3.5, color, 1.5); };
+/** A straight line from one point to another, in dashes if there are any. */
+export function link(g, a, b, color, wide = 1, dash = []) { g.strokeStyle = color; g.lineWidth = wide; g.setLineDash(dash); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); }
+
+/** A small diamond. Satellites in the sky are diamonds, so that none passes for a star. */
+const gem = (g, x, y, r, fill) => { g.fillStyle = fill; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill(); };
 
 /** The part of the canvas between the place button and the time slider. */
 export const room = v => { const top = v.head || 0, H = v.H - (v.foot || 0) - top; return { H, Y: top + H / 2 }; };
@@ -111,12 +120,12 @@ function moonlight(moon, sun, at) {
   const m = unit(moon.el, moon.az), s = unit(sun.el, sun.az), c = dot(m, s), q = m.map((x, i) => x + (s[i] - x) * .02), n = Math.hypot(...q), here = at(moon.az, moon.el);
   const there = at(Math.atan2(q[1], q[0]) / RAD, Math.asin(q[2] / n) / RAD), a = Math.atan2(there[1] - here[1], there[0] - here[0]), w = Math.sqrt(Math.max(0, 1 - c * c)); return [Math.cos(a) * w, Math.sin(a) * w, -c];
 }
-/** The stars of the night, brighter as it gets dark. The brightest few have names. A chosen one shows by day as well, so that people know where it is. */
-function starlight(v, { at, small, place, stars, galaxies, dots, sel, dark, turned }) {
-  const { g } = v, up = q => { const l = look(place, toGround(q.dir.map(x => x * 1e13), turned)); return l.el > 0 && at(l.az, l.el); }, size = mag => Math.max(.9, 3.1 - mag * .62) * small;
-  if (dark) { g.globalAlpha = dark * .8; for (const q of dots) { const p = up(q); if (p) disc(g, ...p, size(q.mag), '#e6e6ff'); } }
-  const show = b => { const on = b === sel; if (b.el < 0 || !on && !dark || !eyes(b)) return; const p = at(b.az, b.el), r = b.galaxy ? 7 * small : Math.max(1.6, size(b.mag)); g.globalAlpha = on ? 1 : dark;
-    if (b.galaxy || b.cloud) { const q = g.createRadialGradient(...p, 0, ...p, r * 1.6); q.addColorStop(0, 'rgba(230,236,255,.75)'); q.addColorStop(1, 'rgba(230,236,255,0)'); disc(g, ...p, r * 1.6, q); } else { disc(g, ...p, r * 2.1, b.color + '33'); disc(g, ...p, r, b.color); }
+/** The stars of the night. Each comes out when it is dark enough for it, as in the list beside the picture. The brightest few have names. A chosen one shows by day as well, so that people know where it is. */
+function starlight(v, { at, small, place, stars, galaxies, dots, sel, sunEl, d }) {
+  const { g } = v, up = q => { const l = over(place, q.dir, d); return l.el > 0 && at(l.az, l.el); }, size = mag => Math.max(.9, 3.1 - mag * .62) * small, strength = b => sunEl < night(b) ? Math.min(1, .35 + (night(b) - sunEl) / 6) : 0;
+  for (const q of dots) { const a = strength(q); if (!a || small < .6 && q.mag > 3) continue; const p = up(q); g.globalAlpha = a * .8; if (p) disc(g, ...p, size(q.mag), '#e6e6ff'); }
+  const show = b => { const on = b === sel, a = on ? 1 : strength(b); if (b.el < 0 || !a || !eyes(b)) return; const p = at(b.az, b.el), r = b.galaxy ? 4.5 * small : Math.max(1.6, size(b.mag)); g.globalAlpha = a;
+    if (b.galaxy || b.cloud) glow(g, ...p, 0, r * 1.6, '#e6ecff', '80'); else { disc(g, ...p, r * 2.1, b.color + '33'); disc(g, ...p, r, b.color); }
     g.globalAlpha = 1; put(v, b, ...p, r, { on, name: on || few.has(b) ? b.name : '', color: SOFT, rank: 1, el: b.el, az: b.az, small: !few.has(b) }); };
   const few = new Set([...stars].filter(s => s.el > 8).sort((a, b) => a.mag - b.mag).slice(0, 4)); [...stars, ...galaxies].forEach(show); g.globalAlpha = 1;
 }
@@ -124,13 +133,13 @@ export function skyDome(v, { d, face, place, sats, bodies, stars, galaxies, dots
   const { g } = v, { H, Y } = room(v), R = Math.min(v.W / 2 - 36, H / 2 - 30), X = v.W / 2, mix = (a, b, t) => a.map((q, i) => Math.round(q + (b[i] - q) * t));
   const t = Math.max(0, Math.min(1, (sunEl + 14) / 18)), top = mix([30, 24, 62], [72, 112, 184], t), edge = t < .55 ? mix([54, 45, 104], [236, 146, 120], t / .55) : mix([236, 146, 120], [156, 190, 230], (t - .55) / .45);
   const sh = g.createRadialGradient(X, Y, 0, X, Y, R); sh.addColorStop(0, `rgb(${top})`); sh.addColorStop(.6, `rgb(${mix(top, edge, .25)})`); sh.addColorStop(1, `rgb(${edge})`); disc(g, X, Y, R, sh);
-  const small = Math.max(.6, Math.min(1, R / 300));                            // on a phone, or the Moon would cover its neighbors
+  const small = Math.max(.5, Math.min(1, R / 300));                            // on a phone, or the Moon would cover its neighbors
   const at = (az, el) => { const a = (az - face) * RAD, r = R * (90 - el) / 90; return [X + r * Math.sin(a), Y + r * Math.cos(a)]; };       // you are looking up, so east is left of north
   g.textAlign = 'center'; g.font = '21px Marcellus, Georgia, serif';
   ['North', 'East', 'South', 'West'].forEach((n, i) => { const a = (i * 90 - face) * RAD, x = X + (R + 17) * Math.sin(a), y = Y + (R + 17) * Math.cos(a); g.fillStyle = INK; g.save(); g.translate(x, y); let q = -a; if (Math.cos(a) < -.01) q += Math.PI; g.rotate(q); g.fillText(n, 0, 7); g.restore(); v.taken.push([x - 13, y - 26, 26, 52]); }); g.textAlign = 'left';
   if (sel?.mm) { g.strokeStyle = GOLD; g.lineWidth = 1.5; g.setLineDash([5, 5]); g.beginPath(); let pen = false; const span = Math.min(.06, .3 / sel.mm); for (let k = -30; k <= 60; k++) { const q = d + span * k / 60, l = look(place, toGround(position(sel, q), turn(q))); if (l.el < 0) { pen = false; continue; } const p = at(l.az, l.el); pen ? g.lineTo(...p) : g.moveTo(...p); pen = true; } g.stroke(); g.setLineDash([]); }
-  starlight(v, { at, small, place, stars, galaxies, dots, sel, dark: Math.max(0, Math.min(1, (-4 - sunEl) / 8)), turned: turn(d) });
+  starlight(v, { at, small, place, stars, galaxies, dots, sel, sunEl, d });
   for (const b of bodies) { if (!inSky(b) || b.name === 'Neptune' && b !== sel || b.el < 0) continue; const p = at(b.az, b.el), r = small * (b.name === 'Sun' ? 15 : b.name === 'Moon' ? 11 : 6); disc(g, ...p, r + 2, DUSK); disc(g, ...p, r, b.color); if (b.name === 'Moon') shade(g, ...p, r, moonlight(b, bodies.find(x => x.name === 'Sun'), at), 1, .78); put(v, b, ...p, r, { on: b === sel, name: b.name, color: INK, rank: b.name === 'Moon' ? -.5 : 0, el: b.el, az: b.az }); }
-  const G = turn(d); for (const s of sats) { const l = look(place, toGround(position(s, d), G)); if (l.el < 0) continue; const p = at(l.az, l.el), on = s === sel, big = on || !!s.topics?.includes('l'), r = big ? 4 : sats.length > 60 ? 1.5 : 2.5; let halo; if (on) halo = chosenOne(g, s, ...p, 17); else { disc(g, ...p, r + 1.5, DUSK); disc(g, ...p, r, colorOf(s)); } put(v, s, ...p, r, { on, halo, name: big || sats.length < 16 ? s.title : '', color: big ? INK : SOFT, rank: big ? 2 : 3, el: l.el, az: l.az, small: !big }); }
+  const G = turn(d); for (const s of sats) { const l = look(place, toGround(position(s, d), G)); if (l.el < 0) continue; const p = at(l.az, l.el), on = s === sel, big = on || !!s.topics?.includes('l'), r = big ? 4 : sats.length > 60 ? 1.5 : 2.5; let halo; if (on) halo = chosenOne(g, s, ...p, 17); else { gem(g, ...p, r + 2.2, DUSK); gem(g, ...p, r + 1, colorOf(s)); } put(v, s, ...p, r, { on, halo, name: big || sats.length < 16 ? s.title : '', color: big ? INK : SOFT, rank: big ? 2 : 3, el: l.el, az: l.az, small: !big }); }
   if (aim?.el > 0) { const [x, y] = at(aim.az, aim.el); g.strokeStyle = GOLD; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 26, 0, TAU); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + i * 26, y + j * 26); g.lineTo(x + i * 34, y + j * 34); } g.stroke(); }   // where the phone points
 }

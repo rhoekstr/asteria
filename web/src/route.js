@@ -1,9 +1,10 @@
 /* The page's address says what is open, so the browser's own Back button works and a link opens the same thing.
    It never says where the person is. A balloon's name would give their region away, so that stays out of the address. */
 import { keyOf } from './things.js';
+import { LISTS } from './far.js';
 const VIEWS = ['globe', 'sky', 'ride', 'balloons', 'solar', 'stars', 'galaxies'];
 /** The lists in a view that has several. The first one is what it opens with. */
-export const GROUPS = { solar: ['planet', 'moon', 'dwarf', 'small', 'probe'], stars: ['b', 'n', 'p', 'l'] };
+export const GROUPS = { solar: ['planet', 'moon', 'dwarf', 'small', 'probe'], stars: Object.keys(LISTS) };
 export const groupIn = (view, k) => { const all = GROUPS[view] || GROUPS.solar; return all.includes(k) ? k : all[0]; };
 export function write(S) {
   const parts = [S.view, S.view === 'ride' ? S.ride?.id : GROUPS[S.view] ? S.group === GROUPS[S.view][0] ? '' : S.group : S.view !== 'balloons' && S.topic || '', !S.sel ? '' : S.view === 'balloons' ? 'balloon' : keyOf(S.sel).replace(' ', ':')].map(x => encodeURIComponent(x ?? '').replace('%3A', ':'));

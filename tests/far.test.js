@@ -1,6 +1,6 @@
 /* Stars and galaxies: where they are, what is said about them, and how the zoom reaches them. */
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { json } from './helpers.js'; import * as far from '../web/src/far.js'; import { makePlace, toDays } from '../web/src/orbit.js'; import { squeezer } from '../web/src/camera.js'; import { big, lightYears } from '../web/src/words.js'; import { fits, keyOf, typeOf } from '../web/src/things.js';
+import { json } from './helpers.js'; import * as far from '../web/src/far.js'; import { makePlace, toDays } from '../web/src/orbit.js'; import { squeezer } from '../web/src/camera.js'; import { big, lightYears } from '../web/src/words.js'; import { fits, keyOf, search, typeOf } from '../web/src/things.js'; import { evening } from '../web/src/panel.js'; import { fuller } from '../web/src/draw-galaxies.js';
 const file = json('web/data/stars.json'), stars = far.stars(file.stars), galaxies = far.galaxies(json('web/data/galaxies.json')), named = n => [...stars, ...galaxies].find(x => x.name === n), dots = far.dots(file);
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} is not within ${by} of ${b}`), apart = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
 
@@ -29,5 +29,26 @@ test('the sky offers only what eyes can find', () => { for (const [n, yes] of [[
 test('the quiet dots are real places, and none hides a named star', () => {
   assert.ok(dots.bright.length > 120 && dots.bright.every(q => q.mag <= 3.5 && Math.abs(Math.hypot(...q.dir) - 1) < 1e-9)); assert.ok(dots.planets.length > 250 && dots.planets.every(q => Math.hypot(...q.v) < 100 && Math.hypot(...q.v) > 8));
   for (const q of dots.bright) for (const s of stars) assert.ok(q.dir.reduce((t, x, i) => t + x * s.dir[i], 0) < Math.cos(.1 * Math.PI / 180), s.name);
+});
+test('where to look for a star is worked out for the hour, not for now', () => {
+  const at = (n, lat, lon, t) => { const b = named(n), S = { place: makePlace(lat, lon, 'x'), far: [b] }; return { S, b, ...evening(S, b, toDays(Date.parse(t))) }; };
+  const s = at('Sirius', 40.71, -74.01, '2026-12-26T17:00:00Z'); near(s.found.el, 10, 1, 'Sirius just well up'); assert.ok(s.found.az > 105 && s.found.az < 125, `rises southeast, not ${s.found.az}`);
+  far.rise(s.S, s.found.t); near(s.b.el, s.found.el, .01, 'the picture and the card agree'); far.rise(s.S, s.found.t + .25); assert.ok(s.b.el > 25);
+  assert.equal(at('Canopus', 40.71, -74.01, '2026-12-26T17:00:00Z').found, null); assert.equal(at('Vega', 59.33, 18.07, '2026-06-21T12:00:00Z').dark, true); assert.equal(at('Andromeda', 59.33, 18.07, '2026-06-21T12:00:00Z').dark, false);
+});
+test('the stars share the planets’ frame, with Regulus and Spica close to the plane and Vega high above it', () => {
+  const up = n => Math.asin(named(n).v[2] / Math.hypot(...named(n).v)) * 180 / Math.PI; near(up('Regulus'), .47, .1, 'Regulus'); near(up('Spica'), -2.05, .1, 'Spica'); near(up('Vega'), 61.7, .2, 'Vega'); near(up('Sirius'), -39.6, .2, 'Sirius');
+});
+test('a file that came back empty or strange leaves empty lists', () => { for (const x of [undefined, null, {}]) { assert.deepEqual(far.stars(x), []); assert.deepEqual(far.galaxies(x), []); assert.deepEqual(far.dots(x), { bright: [], planets: [] }); } });
+test('a galaxy seen from the side never shrinks to a line', () => {
+  const thin = (u, w) => { const [a, b] = fuller(u, w), s = a[0] ** 2 + a[1] ** 2 + b[0] ** 2 + b[1] ** 2, d = Math.abs(a[0] * b[1] - a[1] * b[0]); const r = Math.sqrt(Math.max(0, s * s / 4 - d * d)); return Math.sqrt((s / 2 - r) / (s / 2 + r)); };
+  for (let i = 0; i < 36; i++) for (let j = 0; j <= 18; j++) for (const spin of [0, .7, 1.5, 2.4]) {
+    const a = i * Math.PI / 18, t = j * Math.PI / 18, x = [Math.cos(a), Math.sin(a), 0], y = [-Math.sin(a) * Math.cos(t), Math.cos(a) * Math.cos(t), Math.sin(t)], u = x.map((q, k) => q * Math.cos(spin) + y[k] * Math.sin(spin)), w = x.map((q, k) => y[k] * Math.cos(spin) - q * Math.sin(spin));
+    assert.ok(thin(u, w) > .15, `${i} ${j} ${spin}: ${thin(u, w)}`);
+  }
+});
+test('people find things by the names they use', () => {
+  const S = { bodies: [{ name: 'Miranda' }], far: [...stars, ...galaxies], sats: [] }, top = q => search(S, q)[0]?.name;
+  for (const [q, n] of [['north star', 'Polaris'], ['seven sisters', 'Pleiades'], ['m31', 'Andromeda'], ['big dipper', 'Mizar and Alcor'], ['barnard’s star', "Barnard's Star"], ['mira', 'Mira']]) assert.equal(top(q), n, q);
 });
 test('distances in plain words', () => { assert.equal(lightYears(4.25), '4.3 light-years'); assert.equal(lightYears(860), '860 light-years'); assert.equal(lightYears(2500000), '2.5 million light-years'); assert.equal(big(76789), '77,000'); });

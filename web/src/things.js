@@ -4,6 +4,7 @@ import { onward } from './onward.js';
 import { nearest } from './place.js';
 import { milesBetween } from './orbit.js';
 import { lightYears, num } from './words.js';
+import { timeless } from './motion.js';
 import { groupOf } from './system.js';
 import { around, eyes } from './far.js';
 
@@ -16,24 +17,28 @@ export const keyOf = x => !x ? '' : `${typeOf(x)} ${x.name && !x.mm ? x.name : x
 /** The Sun, our Moon and every planet but Earth. Neptune takes a telescope, so the lists of things to look for leave it out. */
 export const inSky = b => b.group === 'star' || b.group === 'planet' && b.name !== 'Earth' || b.name === 'Moon';
 /** Can this view show it? If not, choosing it leads to the first view that can. */
-export const fits = (view, x) => HOMES[typeOf(x)].includes(view) || (view === 'sky' ? x.ly ? eyes(x) : typeOf(x) === 'body' && inSky(x) : x.name === 'Sun' && ['stars', 'galaxies'].includes(view));
+export const fits = (view, x) => HOMES[typeOf(x)].includes(view) || (view === 'sky' ? x.ly ? eyes(x) : typeOf(x) === 'body' && inSky(x) : x.name === 'Sun' && timeless(view));
 export const homeOf = x => HOMES[typeOf(x)][0];
 
 export function find(S, key) {
   const [type, ...rest] = key.split(' '), id = rest.join(' ');
   if (type === 'sat') return S.sats.find(s => s.id === +id) || S.crowd?.find(s => s.id === +id);
-  if (type === 'star' || type === 'galaxy') return S.far.find(x => x.name === id && typeOf(x) === type);
-  return type === 'body' ? S.bodies.find(b => b.name === id) : S.balloons?.balloons.find(b => b.id === id);
+  const named = { body: S.bodies, star: S.stars, galaxy: S.galaxies }[type]; return named ? named.find(b => b.name === id) : S.balloons?.balloons.find(b => b.id === id);
 }
 /** The mark under a finger or a pointer: the one whose edge is nearest, within reach. Where two overlap, the smaller one, so a moon in front of its planet can be tapped. */
 export function pick(marks, x, y, reach = 22) {
   let best = null, near = reach; for (const { x: a, y: b, r = 0, item } of marks) { if (Math.abs(a - x) > r + reach || Math.abs(b - y) > r + reach) continue; const q = Math.max(0, Math.hypot(a - x, b - y) - r) + r / 1000; if (q < near) { near = q; best = item; } } return best;
 }
 /** What people call them, where the name here is shorter. */
-const ALSO = { 25544: 'international space station iss', 48274: 'chinese space station css', 20580: 'hst space telescope' };
-/** Anything whose name has these letters in it, ones that start with them first. Balloons only have serial numbers. */
-export function search(S, q) {
-  const has = x => nameOf(x).toLowerCase().includes(q) || x.mm && (x.name.toLowerCase().includes(q) || ALSO[x.id]?.includes(q)), first = x => nameOf(x).toLowerCase().startsWith(q) || ALSO[x.id]?.startsWith(q) ? 0 : 1;
+const ALSO = {
+  25544: 'international space station iss', 48274: 'chinese space station css', 20580: 'hst space telescope',
+  Polaris: 'north star, pole star', Sirius: 'dog star', Pleiades: 'seven sisters, the pleiades, m45', 'Orion Nebula': 'm42', Betelgeuse: 'orion', Rigel: 'orion', 'Mizar and Alcor': 'big dipper, plough', 'Alpha Centauri': 'rigil kentaurus',
+  'Milky Way': 'the milky way', Andromeda: 'andromeda galaxy, m31', Triangulum: 'triangulum galaxy, m33', 'Large Magellanic Cloud': 'lmc', 'Small Magellanic Cloud': 'smc',
+};
+/** Anything whose name has these letters in it, an exact match first, then ones that start with them. Balloons only have serial numbers. */
+export function search(S, typed) {
+  const bare = t => t.toLowerCase().replace(/['’]/g, ''), q = bare(typed), also = x => ALSO[x.mm ? x.id : x.name];       // a phone types a curly apostrophe
+  const has = x => bare(nameOf(x)).includes(q) || x.mm && bare(x.name).includes(q) || also(x)?.includes(q), first = x => bare(nameOf(x)) === q ? -1 : bare(nameOf(x)).startsWith(q) || also(x)?.startsWith(q) ? 0 : 1;
   return [...S.bodies, ...S.far, ...S.crowd || S.sats].filter(has).sort((a, b) => first(a) - first(b));
 }
 /** Where to go from here: a few others, each with the reason. `why` takes the time, because distances change. */
@@ -52,6 +57,6 @@ export function next(S, x, d, mine) {
 }
 /** One with a story, for people who want to be led. From the solar system outward it is something in that view. */
 export function surprise(S, random = Math.random) {
-  const all = S.view === 'stars' || S.view === 'galaxies' ? S[S.view].filter(b => b !== S.sel) : S.view === 'solar' ? S.bodies.filter(b => b.text && b !== S.sel) : S.sats.filter(s => s.text), fresh = all.filter(x => !S.seen.has(x.id ?? x.name)), from = fresh.length ? fresh : all;
+  const all = timeless(S.view) ? S[S.view].filter(b => b !== S.sel) : S.view === 'solar' ? S.bodies.filter(b => b.text && b !== S.sel) : S.sats.filter(s => s.text), fresh = all.filter(x => !S.seen.has(x.id ?? x.name)), from = fresh.length ? fresh : all;
   return from[Math.floor(random() * from.length)];
 }

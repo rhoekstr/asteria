@@ -12,8 +12,8 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 | Planets, Moon, Jupiter's moons on its card | Worked out in `web/src/deep.js` | None needed | Never | Published formulas from JPL and Meeus |
 | Magnetic north | [IGRF-14](https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf14coeffs.txt), first six degrees | Written into `web/src/north.js` | Good until 2030, then replace the numbers | Published by the IAGA working group and hosted by NOAA |
 | Weather balloons | [SondeHub](https://sondehub.org/) | `web/src/balloons.js`, from the visitor's browser | Never, while Balloons is switched off. Otherwise when it opens, at most once per place per 10 minutes | CC BY-SA 2.0. Credit is on the page |
-| Stars that are named, and bright ones in Sky | [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing), checked against each star's own page | `web/data/stars.json`, once | Never | CC0, free for any use |
-| Stars with planets | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html) | The same file, once | When a planet count on a card changes | Free. Asks to be named |
+| Stars that are named, and bright ones in Sky | [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing), checked against each star's own page | `web/data/stars.json`, once | Never | CC0 for the data, free for any use |
+| Stars with planets | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html) | The same file, once | When a planet count on a card changes | Free. Asks for its own sentence of credit, which is in the README, and to have Christiansen and others, 2025, cited |
 | Galaxies | The pages each card links to | `web/data/galaxies.json`, by hand | Never | Facts only |
 | The arms of the Milky Way | [Reid and others, 2019](https://arxiv.org/abs/1910.03357), table 2 | Written into `web/src/draw-galaxies.js` | Never | Published measurements |
 | Coastlines, borders, lakes | [Natural Earth](https://www.naturalearthdata.com/) | `web/data/map.json` | Never | Public domain |
@@ -40,12 +40,12 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - To refresh the moons and small worlds: `python3 scripts/update_solar.py`. It takes about a minute, asks Horizons one question at a time, and is not on a schedule.
 
 ## Stars and galaxies
-- **Not used, because of their terms:** ESA's Gaia and Hipparcos data are for non-commercial use. The page that offers the Yale Bright Star Catalogue limits it to scientific research. The HYG list is under a share-alike license.
-- Wikidata mixes kinds of brightness, so some faint red stars look bright because they were measured in infrared. The list of 163 quiet stars in Sky was cleaned by hand. It goes down to magnitude 3, plus two fainter ones that finish the Big Dipper and the W of Cassiopeia.
+- **Not used, because of their terms:** ESA's Gaia and Hipparcos catalogs are CC BY-NC 3.0 IGO, which is for non-commercial use. NASA's HEASARC page for the Yale Bright Star Catalogue limits it to scientific research. The HYG list is CC BY-SA 4.0. We copied none of these. Some single figures in Wikidata and the planet archive began there.
+- Wikidata mixes kinds of brightness, so some faint red stars look bright because they were measured in infrared. The list of 164 quiet stars in Sky was cleaned by hand, and Adhara was missing from it. It goes down to magnitude 3, plus two fainter ones that finish the Big Dipper and the W of Cassiopeia.
 - The planet archive places the 311 quiet dots in Stars. Its distance was wrong for a few of the nearest, by up to twice as far, so a measured parallax from Wikidata replaces it where there is one.
 - Planets around Tau Ceti and Pollux are in the archive, but astronomers doubt them, and their cards say so.
 - Star places are for the year 2000. The sky's slow wobble has moved them about a third of a degree since, too little to matter for finding one by eye.
-- The bar in the middle of the Milky Way is drawn 5 kiloparsecs long each way, at 30 degrees, after Wegg, Gerhard and Portail, 2015. The arms on the far side are the same curves carried on, not measurements.
+- The bar in the middle of the Milky Way is drawn 5 kiloparsecs long each way, at 30 degrees, after [Wegg, Gerhard and Portail, 2015](https://arxiv.org/abs/1504.01401). The arms on the far side are the same curves carried on, not measurements.
 - Andromeda and Triangulum lean the way they really do. If one is close to edge-on, it is drawn a little fuller, or it would shrink to a line. The smallest galaxies are drawn larger than they are.
 
 ## SondeHub

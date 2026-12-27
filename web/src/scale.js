@@ -1,6 +1,6 @@
 /* All but one of the views are one long zoom: your own sky, the balloons around you, the globe, the solar system, the stars and the galaxies.
    Zoom past the end of one and the next one opens where this one left off. Balloons may be switched off, and then the zoom skips it. Riding along stands apart. */
-import { deep } from './motion.js';
+import { faraway } from './motion.js';
 import { CLOSE } from './draw-solar.js';
 import { INNER } from './draw-stars.js';
 import { INSIDE } from './draw-galaxies.js';
@@ -17,8 +17,8 @@ const HOME = { solar: ['Earth', 'Moon'], galaxies: ['Sun', 'Milky Way'] };
 const away = S => !!S.sel && !!HOME[S.view] && !HOME[S.view].includes(S.sel.name);
 const beyond = (S, closer) => S.view === 'ride' || closer && away(S) ? null : along(S)[along(S).indexOf(S.view) + (closer ? -1 : 1)] || null;
 const range = S => away(S) && S.view === 'solar' ? [1, CLOSE * 2.5] : RANGE[S.view];
-const level = S => deep(S.view) ? S.sun.to : S.view === 'ride' ? S.eye.zoom : S.view === 'sky' ? 1 : S.zoomTo;
-function set(S, x) { if (deep(S.view)) S.sun.to = x; else if (S.view === 'ride') S.eye.zoom = x; else S.zoomTo = x; }
+const level = S => faraway(S.view) ? S.sun.to : S.view === 'ride' ? S.eye.zoom : S.view === 'sky' ? 1 : S.zoomTo;
+function set(S, x) { if (faraway(S.view)) S.sun.to = x; else if (S.view === 'ride') S.eye.zoom = x; else S.zoomTo = x; }
 
 /** Zoom by a factor. Gives back the name of the next view once someone has pushed past the end of this one. A press of a button counts as a firm push, and a key held down never goes past the end. */
 export function push(S, k, now, firm = false) {
@@ -32,7 +32,7 @@ export function push(S, k, now, firm = false) {
 /** Where the zoom starts in the view just opened, so that it carries on from the one before, and where it goes from there. `rest` is where that view likes to be. */
 export function arrive(S, from, rest, zoomed) {
   const to = S.view, how = way(from, to), c = S.cam;
-  if (deep(to)) { const [lo, hi] = RANGE[to]; S.sun.snap = true; S.sun.zoom = how < 0 ? hi : how > 0 ? lo : S.sun.zoom; S.sun.to = !zoomed ? rest : how < 0 ? hi * .8 : lo * 1.25; }
+  if (faraway(to)) { const [lo, hi] = RANGE[to]; S.sun.snap = true; S.sun.zoom = how < 0 ? hi : how > 0 ? lo : S.sun.zoom; S.sun.to = !zoomed ? rest : how < 0 ? hi * .8 : lo * 1.25; }
   else if (to === 'globe') { c.zoom = how > 0 ? RANGE.globe[0] : how < 0 ? from === 'sky' ? 8 : c.zoom : c.zoom > 3 ? WIDE : c.zoom; S.zoomTo = !zoomed ? rest : how > 0 ? .14 : 2.4; }
   else if (to === 'balloons') { c.zoom = from === 'globe' ? c.zoom : how > 0 ? WIDE : how < 0 ? 14 : 5; S.zoomTo = !zoomed ? 5 : how > 0 ? 3.4 : 11; }
 }

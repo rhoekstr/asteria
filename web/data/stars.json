@@ -48,7 +48,8 @@
    "mag": 0.08,
    "color": "#ffe9b0",
    "in": "b",
-   "pair": 1,
+   "pair": 2,
+   "mate": "#ffe9b0",
    "text": "It looks like one star. It is two yellow giants that circle each other every 104 days, with two red dwarfs far outside them.",
    "source": "https://en.wikipedia.org/wiki/Capella"
   },
@@ -94,9 +95,9 @@
    "mag": 0.42,
    "color": "#ff9d80",
    "in": "bl",
-   "text": "A red supergiant, and Orion’s shoulder. Late in 2019 it began to fade, and by February it was a third as bright. A cloud of dust had got in the way. How far off it is, nobody knows well: from 400 to 600 light-years.",
+   "text": "A red supergiant, and Orion’s shoulder. Late in 2019 it began to fade, and by February it was a third as bright. A cloud of dust it had thrown off probably got in the way. How far off it is, nobody knows well: from 400 to 600 light-years.",
    "source": "https://en.wikipedia.org/wiki/Betelgeuse",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "Altair": {
    "ra": 297.696,
@@ -147,9 +148,9 @@
    "mag": 1.14,
    "color": "#ffc58f",
    "in": "b",
-   "text": "One of the twins in Gemini. A planet bigger than Jupiter was reported around it in 2006, but some now doubt that it is there.",
+   "text": "One of the twins in Gemini. A planet heavier than Jupiter was reported around it in 2006, but some now doubt that it is there.",
    "source": "https://en.wikipedia.org/wiki/Pollux_(star)",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "Fomalhaut": {
    "ra": 344.413,
@@ -169,9 +170,9 @@
    "mag": 1.25,
    "color": "#e6eeff",
    "in": "bl",
-   "text": "It looks fainter than Vega nearby, but it is about 80 times as far away and gives off as much light as 100,000 Suns or so. The best guesses of its distance run from 1,400 to 2,600 light-years.",
+   "text": "It looks fainter than Vega nearby, but it is about 80 times as far away and gives off as much light as 120,000 Suns or so. Older guesses of its distance ran from 1,400 to 2,600 light-years. A 2026 study says about 2,000.",
    "source": "https://en.wikipedia.org/wiki/Deneb",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "Regulus": {
    "ra": 152.094,
@@ -208,7 +209,7 @@
     "https://en.wikipedia.org/wiki/List_of_nearest_stars",
     "https://exoplanetarchive.ipac.caltech.edu/"
    ],
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "Alpha Centauri": {
    "ra": 219.874,
@@ -217,8 +218,9 @@
    "mag": -0.27,
    "color": "#ffe9b0",
    "in": "bn",
-   "pair": 1,
-   "text": "Two stars a lot like the Sun, so close together that the eye sees one. Proxima Centauri belongs to them too. You have to be fairly far south to see it.",
+   "pair": 2,
+   "mate": "#ffc58f",
+   "text": "Two stars a lot like the Sun, so close together that the eye sees one. Proxima Centauri belongs to them too. You can see it only from about Florida southward.",
    "source": [
     "https://en.wikipedia.org/wiki/Alpha_Centauri",
     "https://en.wikipedia.org/wiki/List_of_nearest_stars"
@@ -237,7 +239,7 @@
     "https://en.wikipedia.org/wiki/Barnard%27s_Star",
     "https://exoplanetarchive.ipac.caltech.edu/"
    ],
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "Wolf 359": {
    "ra": 164.12,
@@ -246,7 +248,7 @@
    "mag": 13.5,
    "color": "#ff9d80",
    "in": "n",
-   "text": "So dim that in place of the Sun it would look only about ten times as bright as a full Moon.",
+   "text": "Put it where the Sun is, and noon would be lit by about ten full Moons.",
    "source": "https://en.wikipedia.org/wiki/Wolf_359"
   },
   "Lalande 21185": {
@@ -257,12 +259,12 @@
    "color": "#ff9d80",
    "in": "np",
    "planets": 2,
-   "text": "The brightest red dwarf in the northern sky, and you still need binoculars.",
+   "text": "No red dwarf in the northern sky looks brighter, and you still need binoculars.",
    "source": [
     "https://en.wikipedia.org/wiki/Lalande_21185",
     "https://exoplanetarchive.ipac.caltech.edu/"
    ],
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "Epsilon Eridani": {
    "ra": 53.233,
@@ -279,7 +281,7 @@
     "https://en.wikipedia.org/wiki/List_of_nearest_stars",
     "https://exoplanetarchive.ipac.caltech.edu/"
    ],
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "Ross 248": {
    "ra": 355.479,
@@ -288,7 +290,7 @@
    "mag": 12.3,
    "color": "#ff9d80",
    "in": "n",
-   "text": "Voyager 2 will pass about 1.7 light-years from it in 40,000 years or so.",
+   "text": "Voyager 2 is heading roughly its way. In some 40,000 years they will be 1.7 light-years apart.",
    "source": [
     "https://science.nasa.gov/mission/voyager/frequently-asked-questions/",
     "https://en.wikipedia.org/wiki/List_of_nearest_stars"
@@ -301,7 +303,8 @@
    "mag": 5.2,
    "color": "#ffc58f",
    "in": "n",
-   "pair": 1,
+   "pair": 2,
+   "mate": "#ffb27a",
    "text": "The first star whose distance anyone measured well. Friedrich Bessel did it in 1838, by watching it shift as Earth went round the Sun.",
    "source": [
     "https://en.wikipedia.org/wiki/61_Cygni",
@@ -318,7 +321,7 @@
    "ring": 1,
    "text": "The nearest star with no companion that is much like the Sun. Planets have been reported around it, and doubted again.",
    "source": "https://en.wikipedia.org/wiki/Tau_Ceti",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "TRAPPIST-1": {
    "ra": 346.626,
@@ -328,12 +331,12 @@
    "color": "#ff9d80",
    "in": "p",
    "planets": 7,
-   "text": "Seven rocky planets, packed in close to a tiny red star. Several could have liquid water.",
+   "text": "Seven rocky planets, packed in close to a tiny red star. Up to four are at a distance where water could be liquid, if they have air. None has been found yet.",
    "source": [
     "https://en.wikipedia.org/wiki/TRAPPIST-1",
     "https://exoplanetarchive.ipac.caltech.edu/"
    ],
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "55 Cancri": {
    "ra": 133.147,
@@ -348,7 +351,7 @@
     "https://en.wikipedia.org/wiki/55_Cancri",
     "https://exoplanetarchive.ipac.caltech.edu/"
    ],
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "51 Pegasi": {
    "ra": 344.368,
@@ -363,7 +366,7 @@
     "https://en.wikipedia.org/wiki/51_Pegasi",
     "https://exoplanetarchive.ipac.caltech.edu/"
    ],
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "HR 8799": {
    "ra": 346.87,
@@ -378,7 +381,7 @@
     "https://en.wikipedia.org/wiki/HR_8799",
     "https://exoplanetarchive.ipac.caltech.edu/"
    ],
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "Kepler-90": {
    "ra": 284.434,
@@ -388,12 +391,12 @@
    "color": "#fff3d6",
    "in": "p",
    "planets": 8,
-   "text": "Eight known planets, as many as the Sun has. A computer trained by Google spotted the eighth, in 2017.",
+   "text": "Eight known planets, as many as the Sun has. A computer program from Google helped spot the eighth, in 2017.",
    "source": [
     "https://en.wikipedia.org/wiki/Kepler-90",
     "https://exoplanetarchive.ipac.caltech.edu/"
    ],
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   "Pleiades": {
    "ra": 56.6,
@@ -414,7 +417,7 @@
    "color": "#ffb9d2",
    "in": "l",
    "cloud": 1,
-   "text": "A cloud of gas where new stars are being born. Look for the fuzzy spot below the three stars of Orion’s belt. January is best.",
+   "text": "A cloud of gas where new stars are being born. Look for the fuzzy spot in the sword that hangs from Orion’s belt. South of the equator, it stands above the belt. January is best.",
    "source": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-42/"
   },
   "Mizar and Alcor": {
@@ -448,7 +451,7 @@
    "color": "#a9c8ff",
    "in": "l",
    "pair": 1,
-   "text": "It dims to a third of its light every 2 days and 21 hours, when a fainter star passes in front. You can watch it happen in one evening.",
+   "text": "It dims to a third of its light every 2 days and 21 hours, when a fainter star passes in front. On a long evening you can watch it fade, or come back.",
    "source": "https://en.wikipedia.org/wiki/Algol"
   },
   "Mira": {
@@ -477,7 +480,7 @@
   [58.53,31.88,2.9],[238.79,-63.43,2.9],[261.32,-55.53,2.9],[95.74,22.51,2.9],[296.24,45.13,2.9],[194.01,38.32,2.9],[287.44,-21.02,2.9],[59.46,40.01,2.9],[109.29,-37.1,2.9],[111.79,8.29,2.9],[229.73,-68.68,2.9],[245.28,-25.59,2.9],
   [322.89,-5.57,2.9],[239.71,-26.11,2.9],[46.2,53.51,2.9],[102.48,-50.61,2.9],[59.51,-13.51,2.9],[187.47,-16.52,2.9],[331.45,-0.32,2.9],[262.96,-49.88,3.0],[340.75,30.22,3.0],[100.98,25.13,3.0],[146.46,23.77,3.0],[182.53,-22.62,3.0],
   [252.97,-38.05,3.0],[75.49,43.82,3.0],[95.08,-30.06,3.0],[271.45,-30.42,3.0],[286.35,13.86,3.0],[266.9,-40.13,3.0],[199.73,-23.17,3.0],[230.18,71.83,3.0],[55.73,47.79,3.0],[167.42,44.5,3.0],[328.48,-37.36,3.0],[105.76,-23.83,3.0],
-  [218.02,38.31,3.0],[84.41,21.14,3.0],[230.84,-59.32,3.0],[183.86,57.03,3.3],[28.6,63.67,3.4],[191.57,-68.11,3.0],[44.57,-40.3,2.9]
+  [218.02,38.31,3.0],[84.41,21.14,3.0],[230.84,-59.32,3.0],[104.66,-28.97,1.5],[183.86,57.03,3.3],[28.6,63.67,3.4],[191.57,-68.11,3.0],[44.57,-40.3,2.9]
  ],
  "planets": [
   [133.8,1.5,66.9,"r"],[291.3,-66.5,87.7,"o"],[84.9,74.8,69.1,"r"],[10.9,-41.3,33.4,"r"],[317.3,-82.0,79.3,"w"],[285.8,-11.0,90.6,"o"],[99.2,-19.3,64.6,"o"],[194.0,-13.0,41.4,"r"],[335.8,-17.6,23.6,"r"],[306.9,-56.5,66.4,"r"],[102.5,60.3,55.1,"o"],[157.2,0.8,23.0,"r"],

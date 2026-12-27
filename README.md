@@ -77,4 +77,5 @@ The code is under the [MIT License](LICENSE). These parts keep their own terms:
 
 - Balloon data, including `web/data/balloons-sample.json`: SondeHub, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
 - Fonts in `web/fonts/`: Marcellus and Alegreya Sans, SIL Open Font License, with a copy beside each
-- Orbits from CelesTrak, probe and moon positions from NASA/JPL Horizons, dwarf planets and asteroids from JPL's Small-Body Database, the map from Natural Earth, and stars from Wikidata (CC0) and the NASA Exoplanet Archive
+- Orbits from CelesTrak, probe and moon positions from NASA/JPL Horizons, dwarf planets and asteroids from JPL's Small-Body Database, the map from Natural Earth, and stars from Wikidata (CC0)
+- Stars with planets: this research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program

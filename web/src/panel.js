@@ -4,7 +4,7 @@ import * as deep from './deep.js';
 import { craftOf, picture } from './craft.js';
 import { portrait } from './portrait.js'; import { phaseOf } from './phase.js';
 import { journey, launched, stops } from './journey.js';
-import { over } from './far.js';
+import { eyes, night, over } from './far.js'; import { timeless } from './motion.js';
 import { esc, num, dir, clock, when, cap, day, lightTime, miles, ago, plain, whereabouts } from './words.js';
 import { nearest, search } from './place.js';
 import { owner } from './onward.js';
@@ -22,7 +22,7 @@ const ARROW = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/>
 /** The top of a card: the way back to the list, and the ones before and after it in that list. A card from outside the list keeps the arrows, which lead back into it. */
 const bar = (S, to) => { const n = S.row.length, i = S.row.indexOf(keyOf(S.sel)), out = i < 0 && S.at >= 0; return `<div class="bar"><button class="back" data-go="back" aria-label="Back to ${to}">${to}</button>${n > 1 && (i >= 0 || out) ? `<span>${out ? 'Your list' : `${num(i + 1)} of ${num(n)}`}</span><button data-go="step -1" aria-label="Previous">${ARROW('m14.500 6-6 6 6 6')}</button><button data-go="step 1" aria-label="Next">${ARROW('m9.500 6 6 6-6 6')}</button>` : ''}</div>`; };
 /** The list a card goes back to, in words. */
-const listOf = S => ({ sky: 'Your sky', balloons: 'All balloons', solar: 'The solar system', stars: 'The stars', galaxies: 'Galaxies', ride: 'Around you', globe: S.topic ? TOPICS[S.topic].short : narrowed(S.filter) ? 'Your list' : 'The globe' })[S.view];
+const listOf = S => ({ sky: 'Your sky', balloons: 'All balloons', solar: 'The solar system', stars: 'The stars', galaxies: 'The galaxies', ride: 'Around you', globe: S.topic ? TOPICS[S.topic].short : narrowed(S.filter) ? 'Your list' : 'The globe' })[S.view];
 /** Every card, whatever it is about: its name, a few words, a picture if there is one, the facts, something to do, where to go next, and the source. */
 export function card(S, d, { title, text, badge = '', picture = '', rows, act = '', also = [], after = '' }) {
   const on = [...(S.from ? [[keyOf(S.from), nameOf(S.from), 'where you just were']] : []), ...S.next.filter(o => o.item !== S.from).map(o => [keyOf(o.item), nameOf(o.item), o.why(d)]), ...also];
@@ -32,7 +32,7 @@ export const SURPRISE = '<button class="link" data-go="surprise">Surprise me</bu
 const where = (S, s, d) => look(S.place, toGround(position(s, d), turn(d)));
 /** A long list shows its first few, with a button for the rest, so that everything in the picture can be reached from here. */
 const MOST = 100;
-export const some = (S, items, few) => list(S.all ? items : items.slice(0, few)) + (items.length > few && !S.all ? `<p class="more"><button class="link" data-go="all">Show all ${items.length}</button></p>` : '');
+export const some = (S, items, few, which = 'all') => list(S[which] ? items : items.slice(0, few)) + (items.length > few && !S[which] ? `<p class="more"><button class="link" data-go="all ${which}">Show all ${items.length}</button></p>` : '');
 /** Remember the order of a list, so that a card can step through it. Give back the list. */
 export const keep = (S, items) => { S.row = S.row.concat(items.map(x => x[0])); return items; };
 /** The same for satellites, which can run to thousands. Only the ones on show are worked out. */
@@ -71,8 +71,17 @@ const GROUPS = {
   small: { short: 'Asteroids', text: 'Asteroids, a comet, and the belts they come from.' },
   probe: { short: 'Probes', text: 'Things we sent, farthest first.' },
 };
-/** The few brightest stars that are well up, and Andromeda when it is high. */
-const shining = S => [...S.stars.filter(s => s.mag < 1.5 && s.el > 12).sort((a, b) => a.mag - b.mag).slice(0, 5), ...S.galaxies.filter(b => b.eyes && b.el > 35).slice(0, 1)];
+const FEW = 4, bright = S => S.stars.filter(s => s.mag < 1.5).sort((a, b) => a.mag - b.mag);
+/** Every star and galaxy the picture shows now. The brightest that are well up come first, with a place among them for a galaxy that is high. */
+function shining(S, sun) {
+  const up = S.far.filter(b => b.el > 0 && eyes(b) && sun < night(b)), good = bright(S).filter(b => b.el > 12 && up.includes(b)), high = up.filter(b => b.galaxy && b.el > 35).slice(0, 1), first = [...good.slice(0, FEW - high.length), ...high];
+  return [...first, ...up.filter(b => !first.includes(b))].map(b => [keyOf(b), b.name, whereabouts(b)]);
+}
+/** By day: the brightest ones of the night to come, and when to look. */
+function later(S, d) {
+  const all = bright(S).map(b => ({ b, e: evening(S, b, d).found })).filter(x => x.e), dusk = Math.min(...all.map(x => x.e.t));
+  return all.filter(x => x.e.t < dusk + 1 / 8).slice(0, FEW).map(({ b, e }) => [keyOf(b), b.name, `${when(e.t)}, ${dir(e.az)}`]);      // not ones that only come up in the small hours
+}
 const views = {
   globe(S, d) {
     const T = TOPICS[S.topic], many = S.crowd?.length, note = S.topic === 'h' ? s => s.year : S.topic === 'f' ? s => `${num(s.low * .621371)} miles` : s => whereabouts(where(S, s, d));
@@ -93,11 +102,11 @@ const views = {
       + `<small>Positions here can be ten miles off or more. Two dots that meet are not a near miss.</small>`;
   },
   sky(S, d) {
-    const sun = sunHeight(S.place, d), dark = sun < -6, sights = nextSights(S, d), see = easy(S, d, dark), named = see.map(x => x[0]), far = sun < -8 ? shining(S) : [];
+    const sun = sunHeight(S.place, d), dark = sun < -6, sights = nextSights(S, d), see = easy(S, d, dark), named = see.map(x => x[0]), far = dark ? shining(S, sun) : later(S, d);
     const also = S.bodies.filter(b => inSky(b) && b.name !== 'Neptune' && b.el > 0 && !named.includes(keyOf(b))).map(b => [keyOf(b), b.name, whereabouts(b)]);
-    return head(sun > 0 ? 'The Sun is up' : sun > -14 ? 'Good light for spotting' : 'Your sky in the dark') + `<p>${sun > 0 ? 'The picture shows what is above you now, but the sky is too bright to see most of it.' : sun > -14 ? 'It is dim down here while satellites still catch the sun.' : `Low satellites are mostly in Earth’s shadow.${see.length ? ' The planets are easier.' : ''}`} ${S.canPoint ? 'Tap Point my phone and it turns as you do, or drag it' : 'Drag the sky, or use the arrow keys,'} until it matches the way you are facing.</p>` + GUESSED(S)
+    return head(sun > 0 ? 'The Sun is up' : sun > -14 ? 'Good light for spotting' : 'Your sky in the dark') + `<p>${sun > 0 ? 'The picture shows what is above you now, but the sky is too bright to see most of it.' : sun > -14 ? 'It is dim down here while satellites still catch the sun.' : `Low satellites are mostly in Earth’s shadow.${see.length ? ' The planets and bright stars are easier.' : ''}`} ${S.canPoint ? 'Tap Point my phone and it turns as you do, or drag it' : 'Drag the sky, or use the arrow keys,'} until it matches the way you are facing.</p>` + GUESSED(S)
       + (see.length ? `<h3>${dark ? 'Easy to see' : 'Easy to see after dark'}</h3>` + list(keep(S, see)) : '')
-      + (far.length ? `<h3>Bright stars up now</h3>` + list(keep(S, far.map(b => [keyOf(b), b.name, whereabouts(b)]))) : '')
+      + (far.length ? `<h3>${!dark ? 'Bright stars after dark' : far.some(x => x[0].startsWith('galaxy')) ? 'Stars and galaxies up now' : 'Bright stars up now'}</h3>` + some(S, keep(S, far), FEW, 'allStars') : '')
       + (sights.length ? `<h3>Coming up</h3>` + list(keep(S, sights.map(x => ['sat ' + x.s.id, x.s.title, when(x.e.see)]))) : '')
       + (also.length ? `<h3>${see.length || sights.length ? 'Also up' : 'Up'} there now</h3>` + list(keep(S, also)) : '')
       + `<h3>Satellites up there now</h3>` + kinds(S) + (S.topic ? about(S, d, TOPICS[S.topic]) : '') + (S.topic === 'a' && !S.crowd ? '' : sift(S, d) + satList(S, chosen(S, d), 8, s => whereabouts(where(S, s, d))) + FIND) + SOURCE(TOPICS[S.topic]);
@@ -161,14 +170,19 @@ function satCard(S, d, s) {
 }
 const planetAt = (S, name, t) => { const E = deep.planet('Earth', t), v = name === 'Moon' ? deep.moon(t) : deep.planet(name, t).map((x, i) => x - E[i]); return look(S.place, toGround(deep.sky(v), turn(t))); };
 /** The first dark moment in the next day when a planet, the Moon or a star is well up. `dark` says whether it gets dark enough at all. */
-export function evening(S, { name, dir }, d) {
-  const limit = { Moon: -1, Venus: -4, Jupiter: -4 }[name] ?? -8; let dark = false;
+export function evening(S, b, d) {
+  const { name, dir } = b, limit = dir ? night(b) : { Moon: -1, Venus: -4, Jupiter: -4 }[name] ?? -8; let dark = false;
   for (let t = d; t < d + 1; t += 1 / 144) {
     if (sunHeight(S.place, t) > limit) continue; dark = true;
     const l = dir ? over(S.place, dir, t) : planetAt(S, name, t);
     if (l.el > 10) return { dark, found: { t, ...l } };
   }
   return { dark, found: null };
+}
+/** The way from a card to the sky: to where it is now, or to the moment when it can be seen, if the time slider reaches that far. */
+export function toSky(S, d, b, ev) {
+  if (!ev || S.view === 'solar' && S.offset) return ''; const now = ev.t - d < .01; if (now ? S.view === 'sky' : S.offset + (ev.t - d) * 1440 > 715) return '';
+  return `<button class="act" data-go="${now ? 'face' : 'later'} ${esc(keyOf(b))}">${now ? 'Show it in my sky' : 'Show me where to look'}</button>`;
 }
 /** Where the words came from: one address or a list, and the day they were checked if they can go out of date. */
 export const SOURCE = x => x?.source ? `<small>${x.checked ? `Checked ${new Date(x.checked + 'T12:00').toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}. ` : ''}Source: ${[x.source].flat().map(a => `<a href="${esc(a)}">${esc(new URL(a).host.replace(/^(www|en)\./, ''))}</a>`).join(', ')}</small>` : '';
@@ -185,7 +199,7 @@ function bodyCard(S, d, b) {
     (eye || b.name === 'Sun' || b.group === 'probe') && [S.offset ? 'At this time' : 'Right now', cap(whereabouts(b, true))], eye && ['Look for it', ev ? (ev.t - d < .01 ? 'Now' : cap(when(ev.t)) + `, ${dir(ev.az)}`) : dark ? 'Too near the Sun or the horizon today' : 'The sky does not get dark enough today'],
     b.width && ['Width', wide(b.width)], b.day && ['A day there', span(b.day / 24)],
     (b.group === 'planet' || world) && ['A year there', span(world ? 365.25 * world[0] ** 1.5 : 365.25 * deep.path(b.name, d)[0] ** 1.5)], b.moons && ['Known moons', num(b.moons)],
-  ], act: (S.view === 'solar' && eye && !S.offset && b.el > 0 ? `<button class="act" data-go="face ${esc(keyOf(b))}">Show it in my sky</button>` : '') + (S.view === 'solar' && moons?.length && b.name !== 'Earth' && !S.playing ? '<p class="soft">Press Play to watch its moons go round.</p>' : '') + (b.name === 'Earth' && S.view === 'solar' ? '<button class="act" data-go="view globe">Zoom in to the globe</button>' : '') + (b.name === 'Sun' && ['stars', 'galaxies'].includes(S.view) ? '<button class="act" data-go="view solar">Zoom in to the solar system</button>' : '') + (way ? story(b, way, S.info) : ''),
+  ], act: toSky(S, d, b, ev) + (S.view === 'solar' && moons?.length && b.name !== 'Earth' && !S.playing ? '<p class="soft">Press Play to watch its moons go round.</p>' : '') + (b.name === 'Earth' && S.view === 'solar' ? '<button class="act" data-go="view globe">Zoom in to the globe</button>' : '') + (b.name === 'Sun' && timeless(S.view) ? '<button class="act" data-go="view solar">Zoom in to the solar system</button>' : '') + (way ? story(b, way, S.info) : ''),
   after: `<p class="more">${SURPRISE}</p>` + SOURCE(b) });
 }
 /** How a probe got where it is. */

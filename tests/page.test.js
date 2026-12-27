@@ -99,13 +99,16 @@ test('every planet, moon, dwarf planet, asteroid, belt and probe opens from the 
 });
 test('every star and galaxy opens from the panel, and its picture and card are whole', async () => {
   const seen = new Set(); for (const [view, kind, lists] of [['stars', 'star', ['b', 'n', 'p', 'l']], ['galaxies', 'galaxy', [null]]]) { await b.view(view); for (const g of lists) {
-    if (g) await b.press(`group ${g}`); for (const go of new Set(b.buttons(kind))) { await b.press(go); seen.add(go); b.frames(5); assert.equal(b.title().replace('&#39;', "'"), go.slice(kind.length + 1).replace('&#39;', "'")); assert.ok(!/undefined|NaN|Infinity|: 0 light/.test(b.html()), go); await b.press('back'); }
+    if (g) await b.press(`group ${g}`); for (const go of new Set(b.buttons(kind))) { await b.press(go); seen.add(go); b.frames(5); assert.equal(b.title(), go.slice(kind.length + 1)); assert.ok(!/undefined|NaN|Infinity|: 0 light/.test(b.html()), go); await b.press('back'); }
   } } assert.equal(seen.size, 49); assert.deepEqual(b.bad.slice(0, 3), []);
 });
 test('a star leads to the sky and Back leads to its card, and the Sun leads home', async () => {
   await b.view('stars'); const up = ['Polaris', 'Capella', 'Vega', 'Sirius', 'Canopus', 'Arcturus', 'Achernar']; let went = false;
   for (const n of up) { if (!b.has(`star ${n}`)) continue; await b.press(`star ${n}`); if (b.has(`face star ${n}`)) { await b.press(`face star ${n}`); assert.match(location.hash, /^#sky\/\/star:/); assert.equal(b.title(), n); b.frames(2); await b.browser(-1); assert.match(location.hash, /^#stars/); assert.equal(b.title(), n); went = true; } await b.press('back'); }
-  assert.ok(went); b.fire('c', 'keydown', { key: 'ArrowUp' }); b.frames(30); b.tap(400, 300 - 12); if (b.title() !== 'Sun') return; assert.match(location.hash, /^#stars\/.*\/body:Sun$/); await b.press('view solar'); assert.equal(location.hash, '#solar');
+  assert.ok(went); b.fire('c', 'keydown', { key: 'ArrowUp' }); b.frames(30); b.tap(400, 300 - 12); assert.equal(b.title(), 'Sun'); assert.match(location.hash, /^#stars\/.*\/body:Sun$/); await b.press('view solar'); assert.equal(location.hash, '#solar');
+});
+test('Play while choosing a place among the stars never breaks the clock', async () => {
+  for (const view of ['stars', 'galaxies']) { await b.view(view); b.fire('place', 'click'); b.fire('play', 'click'); b.frames(20); await b.press('back'); b.frames(5); assert.ok(Number.isFinite(+document.getElementById('slide').value)); assert.match(b.words('play'), /picture turn/); await b.view('solar'); assert.ok(!/NaN|Invalid/.test(b.html())); } assert.deepEqual(b.bad.slice(0, 3), []);
 });
 test('nothing plays or slides where nothing moves in a lifetime, but the turning can be stopped', async () => {
   await b.view('stars'); b.frames(2); assert.ok(document.getElementById('slide').hidden); const was = b.words('play'); assert.match(was, /picture turn/); b.fire('play', 'click'); assert.notEqual(b.words('play'), was); assert.match(b.words('play'), /picture turn/); b.fire('play', 'click'); assert.equal(b.words('play'), was); await b.view('globe'); assert.ok(!document.getElementById('slide').hidden);

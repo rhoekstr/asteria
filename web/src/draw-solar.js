@@ -8,15 +8,15 @@ import { camera, face, squeezer, travel } from './camera.js';
 import { bubble } from './bubble.js';
 import { craftOf, sketch } from './craft.js';
 import { frame, globe, painted, spun } from './surface.js';
-import { INK, SOFT, GOLD, DUSK, LINE, disc, say, put, shade } from './draw.js';
+import { INK, SOFT, GOLD, DUSK, LINE, disc, glow, link, marker, say, put, shade } from './draw.js';
 
-const SHOW = 40, FULL = .3, DAYLIGHT = 173.145, NEAR = .3;
+const SHOW = 40, FULL = .3, DAYLIGHT = 173.145;
 /* Saturn's moons start farther out (`lead`), to clear its rings.
    FULL: how wide a planet is in its close-up, unless a moon or the rings need the room.
    SHOW: once the farthest moon would be this many pixels from its planet, moons are drawn. Until then a chosen moon is marked at its planet. */
 /** How far in the closest look at Earth is. One step farther and it is the globe. */
 export const CLOSE = 16;
-const near = squeezer(NEAR, 190), squeeze = near.at;                        // where 1 is the edge of the picture
+const near = squeezer(.3, 190), squeeze = near.at;                        // where 1 is the edge of the picture
 
 /** How far to zoom in for this thing: right up to a planet or its moons, part way for the inner solar system, and all the way out for the rest. */
 export function closeness(S, b) {
@@ -29,7 +29,7 @@ function seat(b) { const rings = b.name === 'Saturn', a = Math.atan2(-b.v[1], -b
 /** Bring the middle of the picture to the chosen thing as it gets closer, or to Earth when nothing is chosen. Zoomed all the way out, the Sun is in the middle. */
 export function aim(S, k) {
   const c = S.sun, b = S.sel || S.bodies.find(b => b.name === 'Earth'), home = b?.of ? S.bodies.find(x => x.name === b.of) : b;
-  if (!S.turned) { const near = c.to > 8 && home && home.group !== 'star'; face(c, near ? seat(home) : { tilt: SOLAR.tilt }, k); }
+  face(S, k, c.to > 8 && home && home.group !== 'star' ? seat(home) : undefined);
   travel(c, home && !home.at ? squeeze(home.v) : [0, 0, 0], k);
 }
 const sent = (g, x, y, q, fill) => { g.fillStyle = fill; g.beginPath(); g.moveTo(x, y - q); g.lineTo(x + q, y); g.lineTo(x, y + q); g.lineTo(x - q, y); g.fill(); };
@@ -57,9 +57,9 @@ const CROSSED = { 'Voyager 1': -5236, 'Voyager 2': -2973 }; let crossings = null
 function edge(v, S, C, sun) {
   const b = S.bodies.find(b => b.group === 'edge'), alpha = Math.min(1, (3.4 - S.sun.zoom) / 1.6); if (!b || alpha <= 0) return; const { g } = v, on = b === S.sel, scale = r => near.scale(r) * C.P;
   const line = bubble(g, sun[0], sun[1], C.turn, scale, on ? { alpha, line: GOLD, wide: 1.6 } : { alpha }), p = line[Math.round(line.length * .34)], x = sun[0] + p[0], y = sun[1] + p[1];
-  disc(g, x, y, 4, DUSK); g.strokeStyle = on ? GOLD : b.color; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.stroke();
+  marker(g, x, y, on ? GOLD : b.color);
   if (alpha > .5) put(v, b, x, y, 4, { on, name: on || S.group === 'planet' ? b.name : '', rank: 2 });
-  if (on) { crossings ||= Object.entries(CROSSED).map(([name, day]) => { const p = S.bodies.find(b => b.name === name); return { name, at: squeeze(deep.drift(S.probes[name], day - S.probeDay[name]).slice(0, 3)), year: day < -4e3 ? 2012 : 2018, p }; }); for (const c of crossings) { const q = C.at(c.at), to = C.at(squeeze(c.p.v)); g.setLineDash([2, 4]); g.strokeStyle = SOFT; g.lineWidth = 1; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(to[0], to[1]); g.stroke(); g.setLineDash([]); disc(g, q[0], q[1], 3, INK); say(v, `Crossed in ${c.year}`, q[0], q[1], 4, SOFT, 1); } }
+  if (on) { crossings ||= Object.entries(CROSSED).map(([name, day]) => { const p = S.bodies.find(b => b.name === name); return { name, at: squeeze(deep.drift(S.probes[name], day - S.probeDay[name]).slice(0, 3)), year: day < -4e3 ? 2012 : 2018, p }; }); for (const c of crossings) { const q = C.at(c.at), to = C.at(squeeze(c.p.v)); link(g, q, to, SOFT, 1, [2, 4]); disc(g, q[0], q[1], 3, INK); say(v, `Crossed in ${c.year}`, q[0], q[1], 4, SOFT, 1); } }
 }
 /** A comet: a bright head, a wide pale tail and a thin blue one, both pointing away from the Sun. */
 function comet(g, x, y, sun, r, on) {
@@ -114,14 +114,14 @@ export function solar(v, S, d) {
     if (b !== sel && b.group !== 'planet' && close.some(c => c.b !== b && Math.hypot(c.p[0] - p[0], c.p[1] - p[1]) < C.reach * 1.06)) continue;   // moons are drawn on a wider scale, so anything else in there would look like one of them
     const lost = sel?.of === b.name && C.reach <= SHOW, on = b === sel || lost, small = Math.max(.6, Math.min(1, C.R / 290)), grow = Math.min(2.2, S.sun.zoom ** .4) * small, moons = moonsOf(S, b.name); let r = b.group === 'star' ? 9 * grow : b.group === 'probe' ? 5 * small : b.group === 'planet' ? 6 * grow : 3.5 * Math.min(1.6, grow), quiet = !on && S.sun.zoom < 3 && b.group !== 'planet' && b.group !== 'star' && b.group !== S.group && b.name !== 'Voyager 1'; if (!moons.length && (b.group === 'planet' || b.group === 'star')) r = Math.max(r, C.reach * FULL);
     if (quiet) g.globalAlpha = .55;                                           // the ones that are not in the list stand back, and give way to names
-    if (b.far) { g.strokeStyle = on ? GOLD : 'rgba(246,242,255,.2)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sun[0], sun[1]); g.lineTo(p[0], p[1]); g.stroke(); }
-    if (moons.length) r = family(v, S, C, d, b, p, moons, r); else if (b.group === 'probe') { if (on || S.sun.zoom > 3.2) sketch(g, craftOf(b), p[0], p[1], r = on ? 30 : 14, DUSK); else sent(g, p[0], p[1], (b.far ? 6 : 4) * small, INK); } else if (b.comet) comet(g, p[0], p[1], sun, r = on ? 6 : r, on); else { if (b.group === 'star') { const glow = g.createRadialGradient(p[0], p[1], r * .8, p[0], p[1], r * 2.6); glow.addColorStop(0, 'rgba(255,240,200,.5)'); glow.addColorStop(1, 'rgba(255,240,200,0)'); disc(g, p[0], p[1], r * 2.6, glow); } else disc(g, p[0], p[1], r + 1, DUSK); ball(v, S, C, b, p, r, d); }
+    if (b.far) link(g, sun, p, on ? GOLD : 'rgba(246,242,255,.2)');
+    if (moons.length) r = family(v, S, C, d, b, p, moons, r); else if (b.group === 'probe') { if (on || S.sun.zoom > 3.2) sketch(g, craftOf(b), p[0], p[1], r = on ? 30 : 14, DUSK); else sent(g, p[0], p[1], (b.far ? 6 : 4) * small, INK); } else if (b.comet) comet(g, p[0], p[1], sun, r = on ? 6 : r, on); else { if (b.group === 'star') glow(g, p[0], p[1], r * .8, r * 2.6, '#fff0c8', '80'); else disc(g, p[0], p[1], r + 1, DUSK); ball(v, S, C, b, p, r, d); }
     g.globalAlpha = 1; put(v, b, p[0], p[1], r, { on, quiet, name: lost ? sel.name : on || named(S, b) ? b.name : '', color: b.group === 'probe' || b.group === S.group ? INK : SOFT, rank: b.group === 'star' || b.group === S.group ? 1 : b.far || b.group === 'planet' ? 2 : 3 });
   }
   if (S.belt && S.sun.zoom < 4) for (const b of S.bodies) if (b.belt) {        // each belt has one place to tap, a small ring: at the front of it, or in the nearer swarm for the Trojans
     const front = -S.sun.yaw - Math.PI / 2, J = S.bodies.find(x => x.name === 'Jupiter')?.v, swarms = J && [1, -1].map(s => Math.atan2(J[1], J[0]) + s * 60 * RAD).sort((a, b) => Math.cos(a - front) - Math.cos(b - front));
     const a = b.belt === 't' ? swarms?.[1] ?? front : front + (b.belt === 'b' ? .5 : -.45), q = C.at(squeeze([b.at * Math.cos(a), b.at * Math.sin(a), 0])), on = b === sel;
-    disc(g, q[0], q[1], 4, DUSK); g.strokeStyle = on ? GOLD : b.color; g.lineWidth = 1.5; g.beginPath(); g.arc(q[0], q[1], 3.5, 0, TAU); g.stroke();
+    marker(g, q[0], q[1], on ? GOLD : b.color);
     put(v, b, q[0], q[1], 4, { on, name: on || S.group === 'small' || S.group === 'planet' && b.belt !== 't' ? b.name : '', rank: 3 });
   }
 }

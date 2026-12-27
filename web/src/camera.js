@@ -16,8 +16,8 @@ export function camera(v, c) {
   const turn = p => { const x = p[0] * cy - p[1] * sy, y = p[0] * sy + p[1] * cy; return [x, y * st + p[2] * ct, p[2] * st - y * ct]; };
   return { R, P, X, Y, turn, at: q => { const p = turn([q[0] - c.mid[0], q[1] - c.mid[1], q[2] - c.mid[2]]); return [X + p[0] * P, Y - p[1] * P, p[2] * P]; } };
 }
-/** Turn part of the way to a side to look from. */
-export function face(c, to, k) { c.tilt += (to.tilt - c.tilt) * k; if (to.yaw !== undefined) c.yaw += Math.atan2(Math.sin(to.yaw - c.yaw), Math.cos(to.yaw - c.yaw)) * k; }
+/** Turn part of the way to a side to look from, unless someone has turned the picture. Usually only the tilt matters, and the picture may go on drifting round. */
+export function face(S, k, to = { tilt: SOLAR.tilt }) { if (S.turned) return; const c = S.sun; c.tilt += (to.tilt - c.tilt) * k; if (to.yaw !== undefined) c.yaw += Math.atan2(Math.sin(to.yaw - c.yaw), Math.cos(to.yaw - c.yaw)) * k; }
 /** Zoom part of the way, and bring the middle of the picture to a squeezed place as it gets closer: not at all at `from`, and fully at `full`. */
 export function travel(c, place, k, from = 1, full = 4) {
   c.zoom *= (c.to / c.zoom) ** k; const t = Math.max(0, Math.min(1, Math.log(c.zoom / from) / Math.log(full / from))), w = t * t * (3 - 2 * t), by = c.snap ? 1 : 1 - (1 - k) * w;   // from far away the aim moves at once, unseen, so the chosen thing never slides out of the picture on the way in
