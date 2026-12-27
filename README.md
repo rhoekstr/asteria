@@ -1,6 +1,6 @@
 # Asteria
 
-What is above you right now, and what you can do with it. It is one long zoom: your own sky, the satellites around Earth, then the planets, moons, dwarf planets and probes beyond. Point your phone at the sky to see what is there, or ride along on a satellite and watch the others go by. Free, with no account and no tracking.
+What is above you right now, and what you can do with it. It is one long zoom: your own sky, the satellites around Earth, then the planets, moons and probes, the nearest and brightest stars, and our own galaxy among its neighbors. Point your phone at the sky to see what is there, or ride along on a satellite and watch the others go by. Free, with no account and no tracking.
 
 **Open it: https://asteria.awrylabs.com**
 
@@ -20,6 +20,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 **What you are looking at**, in `web/src/`
 - `main.js`: starts the page, listens for taps and keys, and draws each frame
 - `panel.js`: writes the lists and cards beside the picture
+- `far-panel.js`: the lists and cards for stars and galaxies
 - `things.js`: anything that can be tapped, in any view, and search
 - `browse.js`: sorts and narrows the satellites
 - `onward.js`: picks where to go next at the end of a card
@@ -32,8 +33,12 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `draw.js`: Globe and Sky, and the labels everywhere
 - `draw-ride.js`: the view from a satellite
 - `draw-solar.js`: the solar system
+- `draw-stars.js`: the Sun among the stars
+- `draw-galaxies.js`: the Milky Way and its neighbors
+- `camera.js`: the camera those three share
 - `surface.js`: the faces of planets close up
 - `portrait.js`: small portraits of moons and dwarf planets
+- `far-portrait.js`: small pictures of stars and galaxies
 - `craft.js`, `craft-near.js`, `parts.js`: drawings of probes, drawings of satellites, and the shapes they share
 - `journey.js`: the small map of the way a probe came
 - `bubble.js`: the heliosphere
@@ -42,6 +47,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `data.js`: loads the data files
 - `orbit.js`: where satellites are and when they pass over
 - `deep.js`: where planets, moons and probes are
+- `far.js`: where stars and galaxies are, and which can be seen without help
 - `phase.js`: how much of a moon is lit, seen from its planet
 - `system.js`: which things belong to the solar system, and how they are related
 - `ride.js`: what is near a satellite
@@ -71,4 +77,4 @@ The code is under the [MIT License](LICENSE). These parts keep their own terms:
 
 - Balloon data, including `web/data/balloons-sample.json`: SondeHub, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
 - Fonts in `web/fonts/`: Marcellus and Alegreya Sans, SIL Open Font License, with a copy beside each
-- Orbits from CelesTrak, probe and moon positions from NASA/JPL Horizons, dwarf planets and asteroids from JPL's Small-Body Database, and the map from Natural Earth
+- Orbits from CelesTrak, probe and moon positions from NASA/JPL Horizons, dwarf planets and asteroids from JPL's Small-Body Database, the map from Natural Earth, and stars from Wikidata (CC0) and the NASA Exoplanet Archive

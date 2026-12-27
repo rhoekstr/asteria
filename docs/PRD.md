@@ -21,17 +21,19 @@ The field is crowded, and other trackers show more. Asteria wins by being calm, 
 
 **Not included:** flights, accounts, alerts, ads, an iPhone app, collision or reentry predictions.
 
-## 2. The five views
+## 2. The views
 
 | View | What people see | What they can do |
 | --- | --- | --- |
-| Sky | The dome over them, with the Moon, the planets and the chosen satellites that are up | Turn it to match the way they face, or point a phone and be told what is there |
+| Sky | The dome over them, with the Moon, the planets, the chosen satellites that are up, and the bright stars once it is dark | Turn it to match the way they face, or point a phone and be told what is there |
 | Balloons (switched off) | A regional map with a stem showing each balloon's height | Follow one live, see where it may land, go and find it |
 | Globe | About 10 named satellites with short trails, and about 130 small dots colored by kind | Tap one for its story, or choose a kind and narrow it down |
 | Solar system | The Sun, planets, 21 moons, 8 dwarf planets, asteroids, belts and 11 spacecraft | Turn and tilt it, go close to a planet and watch its moons go round, see how long a hello takes to arrive |
+| Stars | The Sun as one dot among 38 named stars, clusters and clouds, with quiet dots for more stars that have planets | Turn it, see how far each one is and how old its light is, and find it in their own sky |
+| Galaxies | The Milky Way from outside, with a ring that says "You are here", then ten neighbors farther out | Turn it, zoom out to Andromeda, and find that with their own eyes |
 | Ride | The view from a satellite: Earth going by below, and the 40 nearest others with their distances | Look around, choose a neighbor, or ride that one instead |
 
-**One long zoom.** Sky, Balloons, Globe and Solar system are the same place seen from farther and farther away, so the header shows them in that order on one line, with a dot that grows. Zooming past the end of one opens the next: in far enough and you reach your own sky, out far enough and you reach the planets and probes. It takes a firm push, so nobody changes view by accident, and the zoom buttons say where they lead. A whole run of zooming is one step for the browser's Back button. Ride stands apart, because it is not a distance. The page opens on Globe, in the middle.
+**One long zoom.** Sky, Balloons, Globe, Solar system, Stars and Galaxies are the same place seen from farther and farther away, so the header shows them in that order on one line, with a dot that grows. Zooming past the end of one opens the next: in far enough and you reach your own sky, out far enough and you reach the planets, then the stars, then the galaxies next door. It takes a firm push, so nobody changes view by accident, and the zoom buttons say where they lead. A whole run of zooming is one step for the browser's Back button. Ride stands apart, because it is not a distance. The page opens on Globe, in the middle.
 
 The panel beside the picture shows one thing at a time: a list, a topic or a card. A Back button always leads to the list.
 
@@ -43,7 +45,7 @@ Each satellite's card has a small live window showing the view from it, and a sm
 
 **Riding along** happens in real time, because satellites pass each other fast enough to see. Pause holds it still and Play carries on, live. The list of neighbors keeps its order while someone is using it. The page says that positions can be ten miles off or more, so two dots that meet are not a near miss. Only satellites can be ridden **(default)**.
 
-**Motion.** The globe and the solar system move slowly until touched, and the globe follows a chosen satellite. The pause button stops that, and is remembered. People who ask their device for less motion never get it. Play moves time forward. Once someone turns a view, a button beside the zoom sets it straight again.
+**Motion.** The globe, the solar system, the stars and the galaxies move slowly until touched, and the globe follows a chosen satellite. The pause button stops that, and is remembered. People who ask their device for less motion never get it. Play moves time forward, except in Stars and Galaxies. Nothing there moves in a lifetime, so the time slider is gone and the button only turns the picture. Once someone turns a view, a button beside the zoom sets it straight again.
 
 The page opens with the next thing they can see with their own eyes, such as "Look up today at 6:53 AM."
 
@@ -84,9 +86,22 @@ Weather services launch together twice a day. Each balloon climbs for about two 
 - The belts are real asteroids, the brightest of each, but each belt is one thing to tap. Naming 1,260 rocks helps nobody.
 - Statuses change. Voyager 1 stopped returning data on November 14, 2026, and its science came back on December 19, so check its card every month.
 
-## 6. What already works
+## 6. Stars and galaxies
 
-Sky, Globe, Solar system and Ride, on desktop and phone, by touch, mouse and keyboard. Pass times, planet positions, search, saved place and the refresh scripts. Balloons worked too, before it was switched off.
+Robert asked on December 26, 2026 whether the zoom could go all the way out.
+
+- Only what has a good story or something to do is named: the brightest stars, the nearest, some with planets, and a few worth pointing binoculars at. One list shows at a time, and the first 11 of it carry names.
+- Directions are true. Distances are squeezed, and the page says so. Faint rings mark 10, 100 and 1,000 light-years. A chosen star gets a line from the Sun, and a thin one down to the plane of the rings.
+- A bigger dot gives off more light, which is why the nearest stars are small and Deneb is large.
+- Every star's card says how long Voyager 1 would take to get there at its speed.
+- In Sky, stars come out as it gets dark. The four brightest that are up have names. A chosen star shows by day as well, so that people know where it will be.
+- Nobody has seen the Milky Way from outside, and its card says so. The arms follow measured distances where there are any, and the same curves carried on where there are none.
+- Every star in Stars fits in the small gold ring around "You are here".
+- It stops at the Local Group, the galaxies next door. Farther out there is little a person can do or see.
+
+## 7. What already works
+
+Sky, Globe, Solar system, Stars, Galaxies and Ride, on desktop and phone, by touch, mouse and keyboard. Pass times, planet positions, search, saved place and the refresh scripts. Balloons worked too, before it was switched off.
 
 | Checked against | Result |
 | --- | --- |
@@ -97,12 +112,13 @@ Sky, Globe, Solar system and Ride, on desktop and phone, by touch, mouse and key
 | NASA Horizons, 20 moons up to five years on | Within 5°, seen from their planet |
 | NASA Horizons, four dwarf planets and Halley's Comet 500 days on | Within 1% |
 | Lunar eclipses of March 2026, December 2028 and June 2029 | The Moon is in Earth's shadow at the right time |
+| The North Star, and Sirius crossing the south | At the right height and time |
 | Magnetic north | Within 2.5° of NOAA's published test values |
 | Live balloon feed | Works against SondeHub itself, December 26, 2026: 12 balloons, live readings and a landing estimate |
 
 Satellites that are about to fall drift faster, so their positions are good for about half a day after the latest refresh.
 
-## 7. Order of work
+## 8. Order of work
 
 **Step 0. Prove the live sources.** Done December 26, 2026. CelesTrak and Horizons answer GitHub's machines, and SondeHub answered the page before Balloons was switched off. If CelesTrak ever refuses GitHub, run the scripts on the Mac mini and push the files. Robert decided not to email SondeHub's volunteers. The page credits them wherever their readings appear, and so does the README.
 
@@ -118,7 +134,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 
 **Step 4. Launch.** Point asteria.awrylabs.com at GitHub Pages, add a page to awrylabs.com, and check it on an iPhone, an Android phone and with VoiceOver.
 
-## 8. Done means
+## 9. Done means
 
 - The first screen draws 12 things or fewer large and named, at phone width. Robert asked for more to see on December 26, 2026, so the rest are small dots without names.
 - It loads under 300 KB before "Everything at once", not counting fonts. That is the size sent, which is compressed: 127 KB on December 26, 2026.

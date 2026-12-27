@@ -15,6 +15,9 @@ export function day(d) { const n = Math.round((midnight(toDate(d)) - midnight(ne
 export const when = d => `${day(d)} at ${clock(d)}`;
 export function lightTime(au) { const m = au * 8.3167464; return m < 1 ? `${(m * 60).toFixed(1)} seconds` : m < 1.5 ? '1 minute' : m < 90 ? `${Math.round(m)} minutes` : `${(m / 60).toFixed(1)} hours`; }
 export function miles(au) { const m = au * 92.955807; return m < 1 ? `${num(m * 1000)},000 miles` : m < 1000 ? `${Math.round(m)} million miles` : `${(m / 1000).toFixed(1)} billion miles`; }
+/** Two figures are as many as most distances to stars and galaxies deserve. */
+export const big = n => { const k = 10 ** (Math.floor(Math.log10(n)) - 1), x = Math.round(n / k) * k; return x >= 1e6 ? `${+(x / 1e6).toFixed(1)} million` : num(x); };
+export const lightYears = ly => `${ly < 100 ? +ly.toFixed(ly < 20 ? 1 : 0) : ly >= 1e4 ? big(ly) : num(ly)} light-years`;
 export const ago = ms => { const m = Math.round(ms / 6e4); return m < 2 ? 'just now' : m < 90 ? `${m} minutes ago` : m < 2880 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
 /** Where to look, in words. `exact` adds the angle. */
 export function whereabouts(l, exact = false) {

@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { json, text } from './helpers.js'; import { rows } from '../web/src/data.js'; import { toDays, makePlace, look, position, toGround, turn } from '../web/src/orbit.js';
 import { chosen, kind, sift, noFilter, TOPICS } from '../web/src/browse.js'; import { keyOf, search } from '../web/src/things.js'; import * as route from '../web/src/route.js';
 const stories = json('web/data/stories.json'), sats = rows(text('web/data/core.csv')), crowd = rows(text('web/data/crowd.csv')); for (const s of sats) { s.text = stories.satellites[s.id]?.story; s.year = stories.satellites[s.id]?.year; }
-const d = toDays(Date.parse('2026-12-26T06:00:00Z')), page = (extra = {}, filter = {}) => ({ view: 'globe', topic: null, sats, crowd: null, place: makePlace(38.25, -85.76, 'Louisville'), filter: { ...noFilter(), ...filter }, ...extra });
+const d = toDays(Date.parse('2026-12-26T06:00:00Z')), page = (extra = {}, filter = {}) => ({ view: 'globe', topic: null, sats, far: [], crowd: null, place: makePlace(38.25, -85.76, 'Louisville'), filter: { ...noFilter(), ...filter }, ...extra });
 
 test('the first screen has plenty to see, but only a dozen at most are drawn large and named', () => {
   const list = chosen(page(), d); assert.ok(list.length > 60 && list.length < 250, `${list.length} dots`);
@@ -25,6 +25,6 @@ test('an address opens what it was made from, and never says where the person is
   for (const bad of ['#nowhere/z/sat', '#%E0%A4%A', '#globe/__proto__/x:1']) assert.deepEqual(route.read(bad), { view: 'globe', group: 'planet', topic: null, ride: null, kind: undefined, id: undefined });
 });
 test('people find the Space Station by the names they use', () => {
-  const S = { bodies: [], sats: [{ id: 5, mm: 15, name: 'STATIONARY THING', title: 'Stationary thing' }, { id: 25544, mm: 15, name: 'ISS (ZARYA)', title: 'Space Station' }] };
+  const S = { bodies: [], far: [], sats: [{ id: 5, mm: 15, name: 'STATIONARY THING', title: 'Stationary thing' }, { id: 25544, mm: 15, name: 'ISS (ZARYA)', title: 'Space Station' }] };
   for (const q of ['international space station', 'iss', 'space st']) assert.equal(search(S, q)[0]?.id, 25544, q);
 });

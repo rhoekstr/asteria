@@ -2,6 +2,7 @@
 import { RAD, TAU, RE, unit, dot, look, position, toGround, turn, sun } from './orbit.js';
 import { colorOf } from './browse.js';
 import { nameOf, inSky } from './things.js';
+import { eyes } from './far.js';
 import { craftOf, sketch } from './craft.js';
 export const INK = '#f6f2ff', SOFT = '#c3bae3', GOLD = '#ffd36b', DUSK = '#1b1636', LINE = '#6a61a3';
 const SEA = '#241e4a', LAND = '#463e7a';
@@ -110,7 +111,16 @@ function moonlight(moon, sun, at) {
   const m = unit(moon.el, moon.az), s = unit(sun.el, sun.az), c = dot(m, s), q = m.map((x, i) => x + (s[i] - x) * .02), n = Math.hypot(...q), here = at(moon.az, moon.el);
   const there = at(Math.atan2(q[1], q[0]) / RAD, Math.asin(q[2] / n) / RAD), a = Math.atan2(there[1] - here[1], there[0] - here[0]), w = Math.sqrt(Math.max(0, 1 - c * c)); return [Math.cos(a) * w, Math.sin(a) * w, -c];
 }
-export function skyDome(v, { d, face, place, sats, bodies, sel, sunEl, aim }) {
+/** The stars of the night, brighter as it gets dark. The brightest few have names. A chosen one shows by day as well, so that people know where it is. */
+function starlight(v, { at, small, place, stars, galaxies, dots, sel, dark, turned }) {
+  const { g } = v, up = q => { const l = look(place, toGround(q.dir.map(x => x * 1e13), turned)); return l.el > 0 && at(l.az, l.el); }, size = mag => Math.max(.9, 3.1 - mag * .62) * small;
+  if (dark) { g.globalAlpha = dark * .8; for (const q of dots) { const p = up(q); if (p) disc(g, ...p, size(q.mag), '#e6e6ff'); } }
+  const show = b => { const on = b === sel; if (b.el < 0 || !on && !dark || !eyes(b)) return; const p = at(b.az, b.el), r = b.galaxy ? 7 * small : Math.max(1.6, size(b.mag)); g.globalAlpha = on ? 1 : dark;
+    if (b.galaxy || b.cloud) { const q = g.createRadialGradient(...p, 0, ...p, r * 1.6); q.addColorStop(0, 'rgba(230,236,255,.75)'); q.addColorStop(1, 'rgba(230,236,255,0)'); disc(g, ...p, r * 1.6, q); } else { disc(g, ...p, r * 2.1, b.color + '33'); disc(g, ...p, r, b.color); }
+    g.globalAlpha = 1; put(v, b, ...p, r, { on, name: on || few.has(b) ? b.name : '', color: SOFT, rank: 1, el: b.el, az: b.az, small: !few.has(b) }); };
+  const few = new Set([...stars].filter(s => s.el > 8).sort((a, b) => a.mag - b.mag).slice(0, 4)); [...stars, ...galaxies].forEach(show); g.globalAlpha = 1;
+}
+export function skyDome(v, { d, face, place, sats, bodies, stars, galaxies, dots, sel, sunEl, aim }) {
   const { g } = v, { H, Y } = room(v), R = Math.min(v.W / 2 - 36, H / 2 - 30), X = v.W / 2, mix = (a, b, t) => a.map((q, i) => Math.round(q + (b[i] - q) * t));
   const t = Math.max(0, Math.min(1, (sunEl + 14) / 18)), top = mix([30, 24, 62], [72, 112, 184], t), edge = t < .55 ? mix([54, 45, 104], [236, 146, 120], t / .55) : mix([236, 146, 120], [156, 190, 230], (t - .55) / .45);
   const sh = g.createRadialGradient(X, Y, 0, X, Y, R); sh.addColorStop(0, `rgb(${top})`); sh.addColorStop(.6, `rgb(${mix(top, edge, .25)})`); sh.addColorStop(1, `rgb(${edge})`); disc(g, X, Y, R, sh);
@@ -119,6 +129,7 @@ export function skyDome(v, { d, face, place, sats, bodies, sel, sunEl, aim }) {
   g.textAlign = 'center'; g.font = '21px Marcellus, Georgia, serif';
   ['North', 'East', 'South', 'West'].forEach((n, i) => { const a = (i * 90 - face) * RAD, x = X + (R + 17) * Math.sin(a), y = Y + (R + 17) * Math.cos(a); g.fillStyle = INK; g.save(); g.translate(x, y); let q = -a; if (Math.cos(a) < -.01) q += Math.PI; g.rotate(q); g.fillText(n, 0, 7); g.restore(); v.taken.push([x - 13, y - 26, 26, 52]); }); g.textAlign = 'left';
   if (sel?.mm) { g.strokeStyle = GOLD; g.lineWidth = 1.5; g.setLineDash([5, 5]); g.beginPath(); let pen = false; const span = Math.min(.06, .3 / sel.mm); for (let k = -30; k <= 60; k++) { const q = d + span * k / 60, l = look(place, toGround(position(sel, q), turn(q))); if (l.el < 0) { pen = false; continue; } const p = at(l.az, l.el); pen ? g.lineTo(...p) : g.moveTo(...p); pen = true; } g.stroke(); g.setLineDash([]); }
+  starlight(v, { at, small, place, stars, galaxies, dots, sel, dark: Math.max(0, Math.min(1, (-4 - sunEl) / 8)), turned: turn(d) });
   for (const b of bodies) { if (!inSky(b) || b.name === 'Neptune' && b !== sel || b.el < 0) continue; const p = at(b.az, b.el), r = small * (b.name === 'Sun' ? 15 : b.name === 'Moon' ? 11 : 6); disc(g, ...p, r + 2, DUSK); disc(g, ...p, r, b.color); if (b.name === 'Moon') shade(g, ...p, r, moonlight(b, bodies.find(x => x.name === 'Sun'), at), 1, .78); put(v, b, ...p, r, { on: b === sel, name: b.name, color: INK, rank: b.name === 'Moon' ? -.5 : 0, el: b.el, az: b.az }); }
   const G = turn(d); for (const s of sats) { const l = look(place, toGround(position(s, d), G)); if (l.el < 0) continue; const p = at(l.az, l.el), on = s === sel, big = on || !!s.topics?.includes('l'), r = big ? 4 : sats.length > 60 ? 1.5 : 2.5; let halo; if (on) halo = chosenOne(g, s, ...p, 17); else { disc(g, ...p, r + 1.5, DUSK); disc(g, ...p, r, colorOf(s)); } put(v, s, ...p, r, { on, halo, name: big || sats.length < 16 ? s.title : '', color: big ? INK : SOFT, rank: big ? 2 : 3, el: l.el, az: l.az, small: !big }); }
   if (aim?.el > 0) { const [x, y] = at(aim.az, aim.el); g.strokeStyle = GOLD; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 26, 0, TAU); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + i * 26, y + j * 26); g.lineTo(x + i * 34, y + j * 34); } g.stroke(); }   // where the phone points

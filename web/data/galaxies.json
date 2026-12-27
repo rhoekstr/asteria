@@ -1,0 +1,142 @@
+{
+ "Milky Way": {
+  "ra": 266.417,
+  "dec": -29.008,
+  "ly": 27000,
+  "shape": "home",
+  "width": 100000,
+  "stars": "100 billion or more",
+  "color": "#fff3d6",
+  "text": "Our own galaxy, and you are inside it. Every star you can see at night is in here with you. Nobody has a picture of it from outside, so this one is a drawing, based on measured distances to young stars in its arms. Parts of the far side are guesswork.",
+  "source": [
+   "https://imagine.gsfc.nasa.gov/science/objects/milkyway1.html",
+   "https://arxiv.org/abs/1910.03357",
+   "https://en.wikipedia.org/wiki/Milky_Way"
+  ]
+ },
+ "Sagittarius A*": {
+  "ra": 266.417,
+  "dec": -29.008,
+  "ly": 27000,
+  "shape": "hole",
+  "color": "#ffc58f",
+  "text": "The black hole in the middle of the Milky Way, as heavy as about four million Suns. Radio telescopes around the world joined up to make a picture of the glow around it, shown in 2022.",
+  "source": "https://en.wikipedia.org/wiki/Sagittarius_A*"
+ },
+ "Andromeda": {
+  "ra": 10.685,
+  "dec": 41.269,
+  "ly": 2500000,
+  "shape": "spiral",
+  "lean": [
+   77,
+   35
+  ],
+  "width": 152000,
+  "stars": "about a trillion",
+  "color": "#e6eeff",
+  "eyes": true,
+  "see": "With bare eyes, somewhere dark",
+  "text": "The nearest big galaxy, and among the farthest things you can see without help. Look for a faint smudge, best in November. It is coming toward us. For years that meant a sure collision. A study in 2025 made it about even odds over the next 10 billion years.",
+  "source": [
+   "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-31/",
+   "https://en.wikipedia.org/wiki/Andromeda_Galaxy",
+   "https://en.wikipedia.org/wiki/Andromeda%E2%80%93Milky_Way_collision"
+  ],
+  "checked": "2026-12-26"
+ },
+ "Triangulum": {
+  "ra": 23.458,
+  "dec": 30.66,
+  "ly": 2880000,
+  "shape": "spiral",
+  "lean": [
+   54,
+   23
+  ],
+  "width": 61000,
+  "color": "#a9c8ff",
+  "see": "With binoculars, somewhere dark",
+  "text": "The third big spiral in our group, after Andromeda and the Milky Way. A few people with sharp eyes and very dark skies can see it without help.",
+  "source": "https://en.wikipedia.org/wiki/Triangulum_Galaxy"
+ },
+ "Large Magellanic Cloud": {
+  "ra": 80.892,
+  "dec": -69.756,
+  "ly": 163000,
+  "shape": "cloud",
+  "width": 32000,
+  "color": "#e6eeff",
+  "eyes": true,
+  "see": "With bare eyes, somewhere dark, if you are far enough south",
+  "text": "A small galaxy next door, and easy to see from the southern half of the world. It looks like a torn-off piece of the Milky Way. Inside it is the Tarantula Nebula, where stars are being born faster than anywhere else in our group.",
+  "source": "https://en.wikipedia.org/wiki/Large_Magellanic_Cloud"
+ },
+ "Small Magellanic Cloud": {
+  "ra": 13.187,
+  "dec": -72.829,
+  "ly": 204000,
+  "shape": "cloud",
+  "width": 19000,
+  "color": "#e6eeff",
+  "eyes": true,
+  "see": "With bare eyes, somewhere dark, if you are far enough south",
+  "text": "The smaller of the two clouds. It keeps close company with the Milky Way, and with its big neighbor.",
+  "source": "https://en.wikipedia.org/wiki/Small_Magellanic_Cloud"
+ },
+ "Sagittarius Dwarf": {
+  "ra": 283.831,
+  "dec": -30.545,
+  "ly": 80000,
+  "shape": "smudge",
+  "width": 10000,
+  "color": "#ffc58f",
+  "see": "With a telescope",
+  "text": "The Milky Way is pulling this one apart. It has already gone through our disk several times, and left ripples in it.",
+  "source": "https://en.wikipedia.org/wiki/Sagittarius_Dwarf_Spheroidal_Galaxy"
+ },
+ "Fornax Dwarf": {
+  "ra": 39.997,
+  "dec": -34.449,
+  "ly": 466000,
+  "shape": "smudge",
+  "width": 8000,
+  "color": "#ffe9b0",
+  "see": "With a telescope",
+  "text": "A small, faint ball of old stars that keeps the Milky Way company.",
+  "source": "https://en.wikipedia.org/wiki/Fornax_Dwarf"
+ },
+ "Leo I": {
+  "ra": 152.117,
+  "dec": 12.306,
+  "ly": 820000,
+  "shape": "smudge",
+  "width": 6000,
+  "color": "#ffe9b0",
+  "see": "With a telescope",
+  "text": "One of the farthest small galaxies that belong to the Milky Way. In our sky it sits right beside the bright star Regulus, which makes it hard to see.",
+  "source": "https://en.wikipedia.org/wiki/Leo_I_(dwarf_galaxy)"
+ },
+ "Barnard's Galaxy": {
+  "ra": 296.24,
+  "dec": -14.803,
+  "ly": 1630000,
+  "shape": "cloud",
+  "width": 9000,
+  "color": "#a9c8ff",
+  "see": "With a telescope",
+  "text": "A small, shapeless galaxy. E. E. Barnard found it in 1884 with a telescope six inches wide.",
+  "source": "https://en.wikipedia.org/wiki/Barnard%27s_Galaxy"
+ },
+ "IC 10": {
+  "ra": 5.072,
+  "dec": 59.304,
+  "ly": 2500000,
+  "shape": "cloud",
+  "width": 8000,
+  "color": "#ffb9d2",
+  "see": "With a telescope",
+  "text": "A small galaxy making new stars in a rush. It is the only one like that in our group.",
+  "source": "https://en.wikipedia.org/wiki/IC_10"
+ }
+}

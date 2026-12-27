@@ -4,6 +4,7 @@ import * as deep from './deep.js';
 import { craftOf, picture } from './craft.js';
 import { portrait } from './portrait.js'; import { phaseOf } from './phase.js';
 import { journey, launched, stops } from './journey.js';
+import { over } from './far.js';
 import { esc, num, dir, clock, when, cap, day, lightTime, miles, ago, plain, whereabouts } from './words.js';
 import { nearest, search } from './place.js';
 import { owner } from './onward.js';
@@ -11,8 +12,9 @@ import { TOPICS, chosen, kinds, narrowed, sift } from './browse.js';
 import { inSky, keyOf, nameOf, typeOf } from './things.js';
 import { far as apart, groupOf, moonsOf, round } from './system.js';
 import * as ride from './ride.js';
+import { farCard, galaxyList, starList } from './far-panel.js';
 
-const list = items => `<ul>${items.map(([key, name, note]) => `<li><button data-go="${esc(key)}">${esc(name)}<span>${esc(note ?? '')}</span></button></li>`).join('')}</ul>`;
+export const list = items => `<ul>${items.map(([key, name, note]) => `<li><button data-go="${esc(key)}">${esc(name)}<span>${esc(note ?? '')}</span></button></li>`).join('')}</ul>`;
 const facts = f => { const on = f.filter(Boolean); return on.length ? `<dl>${on.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : ''; };
 export const head = t => `<h2 tabindex="-1">${esc(t)}</h2>`;
 const back = t => `<div class="bar"><button class="back" data-go="back">${t}</button></div>`;      // t is ready for the page
@@ -20,13 +22,13 @@ const ARROW = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/>
 /** The top of a card: the way back to the list, and the ones before and after it in that list. A card from outside the list keeps the arrows, which lead back into it. */
 const bar = (S, to) => { const n = S.row.length, i = S.row.indexOf(keyOf(S.sel)), out = i < 0 && S.at >= 0; return `<div class="bar"><button class="back" data-go="back" aria-label="Back to ${to}">${to}</button>${n > 1 && (i >= 0 || out) ? `<span>${out ? 'Your list' : `${num(i + 1)} of ${num(n)}`}</span><button data-go="step -1" aria-label="Previous">${ARROW('m14.500 6-6 6 6 6')}</button><button data-go="step 1" aria-label="Next">${ARROW('m9.500 6 6 6-6 6')}</button>` : ''}</div>`; };
 /** The list a card goes back to, in words. */
-const listOf = S => ({ sky: 'Your sky', balloons: 'All balloons', solar: 'The solar system', ride: 'Around you', globe: S.topic ? TOPICS[S.topic].short : narrowed(S.filter) ? 'Your list' : 'The globe' })[S.view];
+const listOf = S => ({ sky: 'Your sky', balloons: 'All balloons', solar: 'The solar system', stars: 'The stars', galaxies: 'Galaxies', ride: 'Around you', globe: S.topic ? TOPICS[S.topic].short : narrowed(S.filter) ? 'Your list' : 'The globe' })[S.view];
 /** Every card, whatever it is about: its name, a few words, a picture if there is one, the facts, something to do, where to go next, and the source. */
 export function card(S, d, { title, text, badge = '', picture = '', rows, act = '', also = [], after = '' }) {
   const on = [...(S.from ? [[keyOf(S.from), nameOf(S.from), 'where you just were']] : []), ...S.next.filter(o => o.item !== S.from).map(o => [keyOf(o.item), nameOf(o.item), o.why(d)]), ...also];
   return bar(S, listOf(S)) + head(title) + badge + (text ? `<p>${esc(text)}</p>` : '') + picture + facts(rows) + act + (on.length ? `<h3>Where next</h3>` + list(on) : '') + after;
 }
-const SURPRISE = '<button class="link" data-go="surprise">Surprise me</button>';
+export const SURPRISE = '<button class="link" data-go="surprise">Surprise me</button>';
 const where = (S, s, d) => look(S.place, toGround(position(s, d), turn(d)));
 /** A long list shows its first few, with a button for the rest, so that everything in the picture can be reached from here. */
 const MOST = 100;
@@ -39,7 +41,7 @@ function satList(S, sats, few, note, more = '') {
   return list(show.map(s => [keyOf(s), s.title, note(s)])) + (left && S.all ? `<p class="soft">These are the first ${MOST}. Narrow it down, or search by name, to reach the others.</p>` : '')
     + (left && !S.all || more ? `<p class="more">${left && !S.all ? `<button class="link" data-go="all">${left + few > MOST ? `Show ${MOST}` : `Show all ${sats.length}`}</button>` : ''}${more}</p>` : '');
 }
-const FIND = `<input type="search" id="find" aria-label="Find anything by name" placeholder="Find anything by name"><div id="found"></div>`;
+export const FIND = `<input type="search" id="find" aria-label="Find anything by name" placeholder="Find anything by name"><div id="found"></div>`;
 const EYES = [25544, 48274, 67232, 20580], FAINT = [67232, 20580], STARLINK = { source: 'https://www.space.com/spacex-starlink-satellites.html' };
 
 /** The next things a person could see without a telescope. Worked out again when one has passed, when time moves back, or after an hour. */
@@ -58,7 +60,7 @@ function firstSight(S, d) {
 function easy(S, d, dark) {
   const could = S.bodies.filter(b => inSky(b) && !['Sun', 'Neptune', 'Uranus'].includes(b.name));
   if (dark) return could.filter(b => b.el > 3).sort((a, b) => b.el - a.el).map(b => ['body ' + b.name, b.name, whereabouts(b)]);
-  return could.map(b => ({ b, e: evening(S, b.name, d).found })).filter(x => x.e).sort((a, b) => a.e.t - b.e.t).map(({ b, e }) => ['body ' + b.name, b.name, `${when(e.t)}, ${dir(e.az)}`]);
+  return could.map(b => ({ b, e: evening(S, b, d).found })).filter(x => x.e).sort((a, b) => a.e.t - b.e.t).map(({ b, e }) => ['body ' + b.name, b.name, `${when(e.t)}, ${dir(e.az)}`]);
 }
 
 /** The lists in the solar system. The one chosen also gets its names on the picture. */
@@ -69,6 +71,8 @@ const GROUPS = {
   small: { short: 'Asteroids', text: 'Asteroids, a comet, and the belts they come from.' },
   probe: { short: 'Probes', text: 'Things we sent, farthest first.' },
 };
+/** The few brightest stars that are well up, and Andromeda when it is high. */
+const shining = S => [...S.stars.filter(s => s.mag < 1.5 && s.el > 12).sort((a, b) => a.mag - b.mag).slice(0, 5), ...S.galaxies.filter(b => b.eyes && b.el > 35).slice(0, 1)];
 const views = {
   globe(S, d) {
     const T = TOPICS[S.topic], many = S.crowd?.length, note = S.topic === 'h' ? s => s.year : S.topic === 'f' ? s => `${num(s.low * .621371)} miles` : s => whereabouts(where(S, s, d));
@@ -89,15 +93,16 @@ const views = {
       + `<small>Positions here can be ten miles off or more. Two dots that meet are not a near miss.</small>`;
   },
   sky(S, d) {
-    const sun = sunHeight(S.place, d), dark = sun < -6, sights = nextSights(S, d), see = easy(S, d, dark), named = see.map(x => x[0]);
+    const sun = sunHeight(S.place, d), dark = sun < -6, sights = nextSights(S, d), see = easy(S, d, dark), named = see.map(x => x[0]), far = sun < -8 ? shining(S) : [];
     const also = S.bodies.filter(b => inSky(b) && b.name !== 'Neptune' && b.el > 0 && !named.includes(keyOf(b))).map(b => [keyOf(b), b.name, whereabouts(b)]);
     return head(sun > 0 ? 'The Sun is up' : sun > -14 ? 'Good light for spotting' : 'Your sky in the dark') + `<p>${sun > 0 ? 'The picture shows what is above you now, but the sky is too bright to see most of it.' : sun > -14 ? 'It is dim down here while satellites still catch the sun.' : `Low satellites are mostly in Earth’s shadow.${see.length ? ' The planets are easier.' : ''}`} ${S.canPoint ? 'Tap Point my phone and it turns as you do, or drag it' : 'Drag the sky, or use the arrow keys,'} until it matches the way you are facing.</p>` + GUESSED(S)
       + (see.length ? `<h3>${dark ? 'Easy to see' : 'Easy to see after dark'}</h3>` + list(keep(S, see)) : '')
+      + (far.length ? `<h3>Bright stars up now</h3>` + list(keep(S, far.map(b => [keyOf(b), b.name, whereabouts(b)]))) : '')
       + (sights.length ? `<h3>Coming up</h3>` + list(keep(S, sights.map(x => ['sat ' + x.s.id, x.s.title, when(x.e.see)]))) : '')
       + (also.length ? `<h3>${see.length || sights.length ? 'Also up' : 'Up'} there now</h3>` + list(keep(S, also)) : '')
       + `<h3>Satellites up there now</h3>` + kinds(S) + (S.topic ? about(S, d, TOPICS[S.topic]) : '') + (S.topic === 'a' && !S.crowd ? '' : sift(S, d) + satList(S, chosen(S, d), 8, s => whereabouts(where(S, s, d))) + FIND) + SOURCE(TOPICS[S.topic]);
   },
-  balloons: S => S.air.page(S),
+  balloons: S => S.air.page(S), stars: starList, galaxies: galaxyList,
   solar(S) {
     const v = S.bodies.find(b => b.name === 'Voyager 1'), from = b => b.name === 'Earth' ? 'you are here' : lightTime(b.au), notes = { moon: b => b.of, belt: () => '', edge: () => 'the edge of its wind' };
     const inGroup = S.bodies.filter(b => groupOf(b) === S.group), sun = b => Math.hypot(...b.v), order = { moon: () => 0, probe: (a, b) => b.au - a.au }[S.group] || ((a, b) => !!a.at - !!b.at || sun(a) - sun(b));
@@ -154,23 +159,24 @@ function satCard(S, d, s) {
   also: home && S.view === 'globe' ? [['topic ' + home, TOPICS[home].title, 'the whole group']] : [],
   after: (riding ? '' : `<p class="more">${SURPRISE}</p>`) + SOURCE(s.text ? s : topics.includes('f') ? null : s.kind === 's' ? STARLINK : TOPICS[[...topics].find(k => TOPICS[k]?.source)]) });
 }
-/** The first dark moment in the next day when a planet or the Moon is well up. `dark` says whether it gets dark enough at all. */
-function evening(S, name, d) {
+const planetAt = (S, name, t) => { const E = deep.planet('Earth', t), v = name === 'Moon' ? deep.moon(t) : deep.planet(name, t).map((x, i) => x - E[i]); return look(S.place, toGround(deep.sky(v), turn(t))); };
+/** The first dark moment in the next day when a planet, the Moon or a star is well up. `dark` says whether it gets dark enough at all. */
+export function evening(S, { name, dir }, d) {
   const limit = { Moon: -1, Venus: -4, Jupiter: -4 }[name] ?? -8; let dark = false;
   for (let t = d; t < d + 1; t += 1 / 144) {
     if (sunHeight(S.place, t) > limit) continue; dark = true;
-    const E = deep.planet('Earth', t), v = name === 'Moon' ? deep.moon(t) : deep.planet(name, t).map((x, i) => x - E[i]), l = look(S.place, toGround(deep.sky(v), turn(t)));
+    const l = dir ? over(S.place, dir, t) : planetAt(S, name, t);
     if (l.el > 10) return { dark, found: { t, ...l } };
   }
   return { dark, found: null };
 }
 /** Where the words came from: one address or a list, and the day they were checked if they can go out of date. */
-const SOURCE = x => x?.source ? `<small>${x.checked ? `Checked ${new Date(x.checked + 'T12:00').toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}. ` : ''}Source: ${[x.source].flat().map(a => `<a href="${esc(a)}">${esc(new URL(a).host.replace(/^(www|en)\./, ''))}</a>`).join(', ')}</small>` : '';
+export const SOURCE = x => x?.source ? `<small>${x.checked ? `Checked ${new Date(x.checked + 'T12:00').toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}. ` : ''}Source: ${[x.source].flat().map(a => `<a href="${esc(a)}">${esc(new URL(a).host.replace(/^(www|en)\./, ''))}</a>`).join(', ')}</small>` : '';
 function bodyCard(S, d, b) {
   let text = b.text, extra = '';
   const phase = b.of ? phaseOf(S, b, d) : null, shown = phase && (phase.dark ? `In ${b.of}’s shadow` : `${Math.round(phase.lit * 100)}% lit and ${phase.growing ? 'growing' : 'shrinking'}`); if (b.name === 'Moon') text = phase.dark ? 'In Earth’s shadow: this is a lunar eclipse.' : `${shown} toward ${phase.growing ? 'full' : 'new'}.`;
   if (b.name === 'Jupiter') { const X = v => (150 + v * 4.9).toFixed(1); extra = `<svg viewBox="0 0 300 66" role="img" aria-label="Jupiter and its four big moons as binoculars show them"><circle cx="150" cy="22" r="6" fill="${b.color}"/>${deep.jup(d).map((q, i) => `<circle cx="${X(q[1])}" cy="22" r="2.4" fill="#fff"/><text x="${X(q[1])}" y="${i % 2 ? 58 : 43}" fill="#f6f2ff" font-size="15" text-anchor="middle">${q[0]}</text>`).join('')}</svg><p class="soft">Its moons as binoculars show them from north of the equator.</p>`; }
-  const eye = inSky(b) && !['Sun', 'Neptune'].includes(b.name), { found: ev, dark } = eye ? evening(S, b.name, d) : {}, hello = d + b.au * 8.3167464 / 1440, world = S.solar.worlds[b.name], way = S.journeys?.[b.name], craft = craftOf(b), moons = b.group === 'planet' && moonsOf(S, b.name);
+  const eye = inSky(b) && !['Sun', 'Neptune'].includes(b.name), { found: ev, dark } = eye ? evening(S, b, d) : {}, hello = d + b.au * 8.3167464 / 1440, world = S.solar.worlds[b.name], way = S.journeys?.[b.name], craft = craftOf(b), moons = b.group === 'planet' && moonsOf(S, b.name);
   if (craft) extra = picture(craft); const face = portrait(b.name, phase);
   return card(S, d, { title: b.name, text, badge: face ? picture(face, true) : '', picture: extra, rows: [
     b.group === 'edge' && ['Its edge', `about ${miles(b.at)} from the Sun`], way && ['Launched', launched(way)],
@@ -179,7 +185,7 @@ function bodyCard(S, d, b) {
     (eye || b.name === 'Sun' || b.group === 'probe') && [S.offset ? 'At this time' : 'Right now', cap(whereabouts(b, true))], eye && ['Look for it', ev ? (ev.t - d < .01 ? 'Now' : cap(when(ev.t)) + `, ${dir(ev.az)}`) : dark ? 'Too near the Sun or the horizon today' : 'The sky does not get dark enough today'],
     b.width && ['Width', wide(b.width)], b.day && ['A day there', span(b.day / 24)],
     (b.group === 'planet' || world) && ['A year there', span(world ? 365.25 * world[0] ** 1.5 : 365.25 * deep.path(b.name, d)[0] ** 1.5)], b.moons && ['Known moons', num(b.moons)],
-  ], act: (S.view === 'solar' && eye && !S.offset && b.el > 0 ? `<button class="act" data-go="face ${esc(b.name)}">Show it in my sky</button>` : '') + (S.view === 'solar' && moons?.length && b.name !== 'Earth' && !S.playing ? '<p class="soft">Press Play to watch its moons go round.</p>' : '') + (b.name === 'Earth' && S.view === 'solar' ? '<button class="act" data-go="home">Zoom in to the globe</button>' : '') + (way ? story(b, way, S.info) : ''),
+  ], act: (S.view === 'solar' && eye && !S.offset && b.el > 0 ? `<button class="act" data-go="face ${esc(keyOf(b))}">Show it in my sky</button>` : '') + (S.view === 'solar' && moons?.length && b.name !== 'Earth' && !S.playing ? '<p class="soft">Press Play to watch its moons go round.</p>' : '') + (b.name === 'Earth' && S.view === 'solar' ? '<button class="act" data-go="view globe">Zoom in to the globe</button>' : '') + (b.name === 'Sun' && ['stars', 'galaxies'].includes(S.view) ? '<button class="act" data-go="view solar">Zoom in to the solar system</button>' : '') + (way ? story(b, way, S.info) : ''),
   after: `<p class="more">${SURPRISE}</p>` + SOURCE(b) });
 }
 /** How a probe got where it is. */
@@ -187,5 +193,5 @@ const story = (b, way, info) => `<h3>The way it came</h3>${journey(way, b, info)
 const wide = km => { const mi = km * .621371; return mi < 1 ? `${num(Math.round(mi * 528) * 10)} feet` : `${num(mi < 100 ? mi : mi < 1000 ? Math.round(mi / 10) * 10 : Math.round(mi / 100) * 100)} miles${km > 25512 ? `, ${num(km / 12756)} Earths\u00a0across` : ''}`; };
 /** A length of time in days, in words. */
 const span = days => days < 2 ? `${(days * 24).toFixed(days * 24 < 10 ? 1 : 0)} hours` : days < 700 ? `${days < 10 ? days.toFixed(1) : num(days)} days` : days < 3650 ? `${(days / 365.25).toFixed(1)} years` : `${num(days / 365.25)} years`;
-const CARDS = { sat: satCard, body: bodyCard, balloon: (S, d, b) => S.air.card(S, d, b) };
+const CARDS = { sat: satCard, body: bodyCard, star: farCard, galaxy: farCard, balloon: (S, d, b) => S.air.card(S, d, b) };
 export function render(S, d) { const x = S.sel; if (S.view === 'balloons') S.air.name(S); if (!x && !S.choosing) S.row = []; return S.choosing ? choosePlace(S) : x ? CARDS[typeOf(x)](S, d, x) : views[S.view](S, d); }

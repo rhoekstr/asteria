@@ -12,6 +12,10 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 | Planets, Moon, Jupiter's moons on its card | Worked out in `web/src/deep.js` | None needed | Never | Published formulas from JPL and Meeus |
 | Magnetic north | [IGRF-14](https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf14coeffs.txt), first six degrees | Written into `web/src/north.js` | Good until 2030, then replace the numbers | Published by the IAGA working group and hosted by NOAA |
 | Weather balloons | [SondeHub](https://sondehub.org/) | `web/src/balloons.js`, from the visitor's browser | Never, while Balloons is switched off. Otherwise when it opens, at most once per place per 10 minutes | CC BY-SA 2.0. Credit is on the page |
+| Stars that are named, and bright ones in Sky | [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing), checked against each star's own page | `web/data/stars.json`, once | Never | CC0, free for any use |
+| Stars with planets | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html) | The same file, once | When a planet count on a card changes | Free. Asks to be named |
+| Galaxies | The pages each card links to | `web/data/galaxies.json`, by hand | Never | Facts only |
+| The arms of the Milky Way | [Reid and others, 2019](https://arxiv.org/abs/1910.03357), table 2 | Written into `web/src/draw-galaxies.js` | Never | Published measurements |
 | Coastlines, borders, lakes | [Natural Earth](https://www.naturalearthdata.com/) | `web/data/map.json` | Never | Public domain |
 
 ## CelesTrak
@@ -21,7 +25,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - A push never asks CelesTrak for anything. It uses the newest data already collected, or the files in the repository if those are newer.
 
 ## Claims
-- Every claim in `stories.json` and `bodies.json` has a `source`, which the cards link to. If it can go out of date, it also has a `checked` date. Read the source again before you change that date.
+- Every claim in `stories.json`, `bodies.json`, `stars.json` and `galaxies.json` has a `source`, which the cards link to. If it can go out of date, it also has a `checked` date. Read the source again before you change that date.
 - Drawings of satellites, probes and moons are cartoons after published pictures. Satellites of one kind share a drawing. A moon or dwarf planet gets a portrait only if a spacecraft has seen it close up. Haumea is the exception: its long shape and ring were measured as it passed in front of a star.
 
 ## Horizons
@@ -34,6 +38,15 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - `web/data/belt.csv` holds 1,260 of the largest and brightest, by brightness at a standard distance: 900 in the main belt, 140 Jupiter Trojans and 220 beyond Neptune. The page loads it only when someone opens the solar system.
 - `web/data/journeys.json` holds the way each probe came since launch and the days it passed something, all from Horizons. The far part is thinned to a few points, good for a small map. Refresh it with `python3 scripts/update_journeys.py` after a flyby, or when a probe is added. It takes about a minute, one question at a time.
 - To refresh the moons and small worlds: `python3 scripts/update_solar.py`. It takes about a minute, asks Horizons one question at a time, and is not on a schedule.
+
+## Stars and galaxies
+- **Not used, because of their terms:** ESA's Gaia and Hipparcos data are for non-commercial use. The page that offers the Yale Bright Star Catalogue limits it to scientific research. The HYG list is under a share-alike license.
+- Wikidata mixes kinds of brightness, so some faint red stars look bright because they were measured in infrared. The list of 163 quiet stars in Sky was cleaned by hand. It goes down to magnitude 3, plus two fainter ones that finish the Big Dipper and the W of Cassiopeia.
+- The planet archive places the 311 quiet dots in Stars. Its distance was wrong for a few of the nearest, by up to twice as far, so a measured parallax from Wikidata replaces it where there is one.
+- Planets around Tau Ceti and Pollux are in the archive, but astronomers doubt them, and their cards say so.
+- Star places are for the year 2000. The sky's slow wobble has moved them about a third of a degree since, too little to matter for finding one by eye.
+- The bar in the middle of the Milky Way is drawn 5 kiloparsecs long each way, at 30 degrees, after Wegg, Gerhard and Portail, 2015. The arms on the far side are the same curves carried on, not measurements.
+- Andromeda and Triangulum lean the way they really do. If one is close to edge-on, it is drawn a little fuller, or it would shrink to a line. The smallest galaxies are drawn larger than they are.
 
 ## SondeHub
 **Balloons is switched off, so nothing contacts SondeHub.** The rules below apply if it comes back.
@@ -64,6 +77,7 @@ Run `npm test` after any of these.
 - **A satellite's story:** add it to `satellites` in `web/data/stories.json` with a name, year, story, source and, if it can go out of date, `checked`. Add its catalog number to `STORIES` in `scripts/groups.py`. To make it one of the named ones, add it to `highlights` and `useful` in the same file and to `HIGHLIGHTS` in `groups.py`, and take another out, because 12 is the limit. It needs a drawing in `web/src/craft-near.js` too.
 - **A probe:** add it to `web/data/bodies.json`, to `scripts/update_probes.py` and to `scripts/update_journeys.py`, run both scripts, and give it a drawing in `web/src/craft.js`.
 - **A moon, dwarf planet or asteroid:** add it to `web/data/bodies.json` and to `scripts/update_solar.py`, and run that script. If a spacecraft has seen it close up, draw it in `web/src/portrait.js`.
+- **A star or galaxy:** add it to `web/data/stars.json` or `web/data/galaxies.json`, with its place in degrees, its distance in light-years, some words and a source. A star needs `in`, the letters of the lists it belongs to, which are in `web/src/far.js`. If it is also one of the quiet dots, take that dot out.
 - **Balloons:** ask Robert first. Set `balloons` to `true` in `web/data/feeds.json`, let the page reach SondeHub by adding two addresses to `connect-src` in `web/index.html` (`https://api.v2.sondehub.org`, and the `wss://` one it hands out at `/sondes/websocket`), and update `tests/off.test.js`.
 - **Anything loaded from elsewhere:** the browser refuses it until `web/index.html` allows it. That is on purpose.
 

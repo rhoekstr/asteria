@@ -4,20 +4,19 @@ import * as deep from './deep.js';
 import { RAD, TAU } from './orbit.js';
 import { pathOf, aside, far, moonsOf, probeAt, round } from './system.js';
 import { SOLAR } from './motion.js';
+import { camera, face, squeezer, travel } from './camera.js';
 import { bubble } from './bubble.js';
 import { craftOf, sketch } from './craft.js';
 import { frame, globe, painted, spun } from './surface.js';
-import { INK, SOFT, GOLD, DUSK, LINE, disc, say, room, put, shade } from './draw.js';
+import { INK, SOFT, GOLD, DUSK, LINE, disc, say, put, shade } from './draw.js';
 
-const SHOW = 40, FULL = .3, DAYLIGHT = 173.145, NEAR = .3, TOP = Math.log(1 + 190 / NEAR);
+const SHOW = 40, FULL = .3, DAYLIGHT = 173.145, NEAR = .3;
 /* Saturn's moons start farther out (`lead`), to clear its rings.
    FULL: how wide a planet is in its close-up, unless a moon or the rings need the room.
    SHOW: once the farthest moon would be this many pixels from its planet, moons are drawn. Until then a chosen moon is marked at its planet. */
 /** How far in the closest look at Earth is. One step farther and it is the globe. */
 export const CLOSE = 16;
-export const start = () => ({ zoom: 1, to: 1, yaw: SOLAR.yaw, tilt: SOLAR.tilt, on: [0, 0, 0], mid: [0, 0, 0] });
-/** A true place, in AU, to a squeezed one, where 1 is the edge of the picture. */
-function squeeze(p) { const r = Math.hypot(...p); if (r < 1e-9) return [0, 0, 0]; const k = Math.log(1 + r / NEAR) / TOP / r; return p.map(x => x * k); }
+const near = squeezer(NEAR, 190), squeeze = near.at;                        // where 1 is the edge of the picture
 
 /** How far to zoom in for this thing: right up to a planet or its moons, part way for the inner solar system, and all the way out for the rest. */
 export function closeness(S, b) {
@@ -30,16 +29,8 @@ function seat(b) { const rings = b.name === 'Saturn', a = Math.atan2(-b.v[1], -b
 /** Bring the middle of the picture to the chosen thing as it gets closer, or to Earth when nothing is chosen. Zoomed all the way out, the Sun is in the middle. */
 export function aim(S, k) {
   const c = S.sun, b = S.sel || S.bodies.find(b => b.name === 'Earth'), home = b?.of ? S.bodies.find(x => x.name === b.of) : b;
-  if (!S.turned) { const to = c.to > 8 && home && home.group !== 'star' ? seat(home) : SOLAR; c.tilt += (to.tilt - c.tilt) * k; if (to.a) c.yaw += Math.atan2(Math.sin(to.yaw - c.yaw), Math.cos(to.yaw - c.yaw)) * k; }
-  c.zoom *= (c.to / c.zoom) ** k; const t = Math.min(1, Math.log(c.zoom) / Math.log(4)), w = t * t * (3 - 2 * t);
-  const to = home && !home.at ? squeeze(home.v) : [0, 0, 0], by = c.snap ? 1 : 1 - (1 - k) * w;   // from far away the aim moves at once, unseen, so the chosen thing never slides out of the picture on the way in
-  c.on = c.on.map((x, i) => x + (to[i] - x) * by); c.mid = c.on.map(x => x * w); c.snap = false;
-}
-/** Turns a squeezed place into a point on the canvas. The third number is how near it is to the viewer. */
-function camera(v, c) {
-  const { H, Y } = room(v), R = Math.min(v.W / 2 - 18, H / 2 - 14), P = R * c.zoom ** 1.4, X = v.W / 2, cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), ct = Math.cos(c.tilt * RAD), st = Math.sin(c.tilt * RAD);
-  const turn = p => { const x = p[0] * cy - p[1] * sy, y = p[0] * sy + p[1] * cy; return [x, y * st + p[2] * ct, p[2] * st - y * ct]; };
-  return { R, P, X, Y, turn, reach: R * .92 * c.zoom / CLOSE, at: q => { const p = turn([q[0] - c.mid[0], q[1] - c.mid[1], q[2] - c.mid[2]]); return [X + p[0] * P, Y - p[1] * P, p[2] * P]; } };
+  if (!S.turned) { const near = c.to > 8 && home && home.group !== 'star'; face(c, near ? seat(home) : { tilt: SOLAR.tilt }, k); }
+  travel(c, home && !home.at ? squeeze(home.v) : [0, 0, 0], k);
 }
 const sent = (g, x, y, q, fill) => { g.fillStyle = fill; g.beginPath(); g.moveTo(x, y - q); g.lineTo(x + q, y); g.lineTo(x, y + q); g.lineTo(x - q, y); g.fill(); };
 /** Paths barely change, so each is worked out once a month of sky time. */
@@ -64,7 +55,7 @@ function belts(v, S, C, d) {
 const CROSSED = { 'Voyager 1': -5236, 'Voyager 2': -2973 }; let crossings = null;
 /** The heliosphere, drawn behind everything. It is too big to be anywhere once the picture is close in. Tap its edge at the top left. */
 function edge(v, S, C, sun) {
-  const b = S.bodies.find(b => b.group === 'edge'), alpha = Math.min(1, (3.4 - S.sun.zoom) / 1.6); if (!b || alpha <= 0) return; const { g } = v, on = b === S.sel, scale = r => Math.log(1 + r / NEAR) / TOP * C.P;
+  const b = S.bodies.find(b => b.group === 'edge'), alpha = Math.min(1, (3.4 - S.sun.zoom) / 1.6); if (!b || alpha <= 0) return; const { g } = v, on = b === S.sel, scale = r => near.scale(r) * C.P;
   const line = bubble(g, sun[0], sun[1], C.turn, scale, on ? { alpha, line: GOLD, wide: 1.6 } : { alpha }), p = line[Math.round(line.length * .34)], x = sun[0] + p[0], y = sun[1] + p[1];
   disc(g, x, y, 4, DUSK); g.strokeStyle = on ? GOLD : b.color; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.stroke();
   if (alpha > .5) put(v, b, x, y, 4, { on, name: on || S.group === 'planet' ? b.name : '', rank: 2 });
@@ -111,11 +102,11 @@ function family(v, S, C, d, b, p, moons, plain) {
 }
 
 export function solar(v, S, d) {
-  const { g } = v, C = camera(v, S.sun), sel = S.sel, shown = S.bodies.filter(b => b.group !== 'moon' && !b.at).map(b => ({ b, p: C.at(squeeze(b.v)) })).sort((a, b) => a.p[2] - b.p[2]);
+  const { g } = v, C = camera(v, S.sun); C.reach = C.R * .92 * S.sun.zoom / CLOSE; const sel = S.sel, shown = S.bodies.filter(b => b.group !== 'moon' && !b.at).map(b => ({ b, p: C.at(squeeze(b.v)) })).sort((a, b) => a.p[2] - b.p[2]);
   const sun = C.at([0, 0, 0]); edge(v, S, C, sun); const dim = Math.max(.25, 1 - (S.sun.zoom - 4) / 12);
   for (const { b } of shown) if (b.group === 'planet' || b.group === 'dwarf' && S.group === 'dwarf' || b.name === 'Pluto' || b === sel || S.over === b) if (pathOf(S, b, d)) { g.globalAlpha = b === sel ? Math.max(.7, dim) : dim; line(g, C, trail(S, b, d), b === sel ? GOLD : b.group === 'planet' ? '#463e78' : b.group === 'dwarf' && S.group !== 'dwarf' ? '#322b5c' : LINE, b === sel ? 1.6 : 1); }
   g.globalAlpha = 1; belts(v, S, C, d);
-  const L = C.P * Math.log(1 + DAYLIGHT / NEAR) / TOP; if (S.sun.zoom < 2 && S.group === 'probe') { g.setLineDash([2, 7]); g.strokeStyle = LINE; g.lineWidth = 1; g.beginPath(); g.arc(sun[0], sun[1], L, 0, TAU); g.stroke(); g.setLineDash([]); say(v, 'One day at the speed of light', sun[0] + L * .5, sun[1] - L * .8, 2, SOFT, 4); }
+  const L = C.P * near.scale(DAYLIGHT); if (S.sun.zoom < 2 && S.group === 'probe') { g.setLineDash([2, 7]); g.strokeStyle = LINE; g.lineWidth = 1; g.beginPath(); g.arc(sun[0], sun[1], L, 0, TAU); g.stroke(); g.setLineDash([]); say(v, 'One day at the speed of light', sun[0] + L * .5, sun[1] - L * .8, 2, SOFT, 4); }
   if (sel?.group === 'probe') { g.setLineDash([4, 5]); line(g, C, [squeeze(sel.v), ...ahead(S, sel, d)], GOLD); g.setLineDash([]); }
   const close = C.reach > SHOW ? shown.filter(({ b }) => moonsOf(S, b.name).length) : [];
   for (const { b, p } of shown) {
