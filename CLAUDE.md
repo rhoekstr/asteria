@@ -5,17 +5,17 @@ A free web page that shows curious people what is above them and what they can d
 Read `docs/PRD.md` and `docs/DATA.md` before changing anything.
 
 ## Order of work
-Follow the steps in the PRD. Step 0 comes first: check the live sources from a real browser and a real GitHub run. Stop at each gate and show Robert the page.
+Follow the steps in the PRD. Step 0, checking the live sources from a real browser and a real GitHub run, was done on December 26, 2026. Stop at each gate and show Robert the page.
 
 ## Rules
 - **Calm first.** No more than 12 large named things on the first screen, plus small quiet dots, and never the full crowd unless someone asks. If a change makes a view busier, take something else out.
 - **One thing at a time in the panel:** a list, a topic or a card.
 - Gold means you, or the thing you chose. Do not use it for anything else on the picture.
-- **No outside packages and no build step.** Plain modules in `web/src`. The fonts are in `web/fonts`, so nothing is loaded from elsewhere except balloon readings.
+- **No outside packages and no build step.** Plain modules in `web/src`. The fonts are in `web/fonts`, so nothing is loaded from elsewhere except balloon readings, and those are switched off for now.
 - **No server.** A scheduled job refreshes files. Everything else runs in the page.
 - **SondeHub is run by volunteers who pay for the traffic, and AI-written apps have been hurting them.** One request when the balloon view opens, kept for 10 minutes. Live feed for one followed balloon only. Never poll. Never call `/predictions`. The tests enforce this, so do not loosen them.
 - Never store or show the names or positions of SondeHub volunteers or chase cars.
-- CelesTrak: no more than three refreshes a day. Horizons: one request at a time, once a week.
+- CelesTrak: no more than three refreshes a day. Horizons: one request at a time, once a week for the probes. Moons and small worlds are refreshed by hand about once a year, and the paths of the probes by hand after a flyby.
 - A person's location stays in the page. Requests carry whole degrees only.
 - **Never predict when something will fall.** Say it is losing height, and link to the official predictions.
 - Every claim about a satellite or probe needs a source in `stories.json` or `bodies.json`. Statuses go stale, so date them.
