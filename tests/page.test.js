@@ -63,7 +63,9 @@ test('tapping the picture opens what is there, in every view, and tapping empty 
   for (const view of ['globe', 'solar', 'sky', 'ride', 'balloons']) {
     await b.view(view); await b.wait(60); b.frames(120); const list = b.title(); let hit = null;
     for (let y = 50; y < 560 && !hit; y += 12) for (let x = 10; x < 730; x += 12) { b.tap(x, y); if (b.title() !== list) { hit = b.title(); break; } }
-    assert.ok(hit, `nothing to tap in ${view}`); b.frames(60); b.tap(2, 2); assert.equal(b.title(), list, `${view}, after ${hit}`);
+    assert.ok(hit, `nothing to tap in ${view}`); b.frames(60);
+    const back = [[2, 2], [727, 2], [2, 480], [400, 2], [2, 250]].some(([x, y]) => { b.tap(x, y); return b.title() === list; });   // a satellite may well be in one corner, but not in all of them
+    assert.ok(back, `${view}, after ${hit}`);
   }
 });
 test('a thing opened from outside its list still has its neighbors, and its list is in the address', async () => {
