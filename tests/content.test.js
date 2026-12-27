@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { json, text } from './helpers.js'; import { rows } from '../web/src/data.js'; import { TOPICS } from '../web/src/browse.js';
 const stories = json('web/data/stories.json'), core = rows(text('web/data/core.csv')), bodies = json('web/data/bodies.json'), { stars } = json('web/data/stars.json'), galaxies = json('web/data/galaxies.json');
 test('every highlight and story has a satellite and some words', () => { const ids = new Set(core.map(s => s.id)); for (const id of stories.highlights) { assert.ok(ids.has(id), `highlight ${id} is missing from the data`); assert.ok(stories.satellites[id]?.story || stories.useful[id]?.text); } for (const id in stories.satellites) assert.ok(ids.has(+id), `story ${id} has no satellite`); });
@@ -9,6 +9,11 @@ test('everything in the solar system has a real position, and nothing has a posi
   const belts = new Set(text('web/data/belt.csv').trim().split('\n').slice(1).map(l => l.split(',').at(-1))); assert.deepEqual(group(['belt']).map(n => bodies[n].belt).sort(), [...belts].sort());
 });
 test('the first screen stays calm and light', () => { assert.ok(stories.highlights.length <= 12, 'no more than 12 highlights'); assert.ok(text('web/data/core.csv').length < 60000); });
+test('what search engines and shared links read matches the real files', () => {
+  const h = text('web/index.html'), size = f => { const b = readFileSync(new URL(`../web/${f}`, import.meta.url)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; }, tag = p => +h.match(new RegExp(`property="og:image:${p}" content="(\\d+)"`))[1];
+  assert.deepEqual([tag('width'), tag('height')], size('share.png')); assert.match(h, /rel="apple-touch-icon" href="apple-touch-icon.png"/); assert.deepEqual(size('apple-touch-icon.png'), [180, 180]);
+  const site = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]); assert.equal(site['@type'], 'WebSite'); assert.equal(site.name, 'Asteria'); assert.equal(site.url, h.match(/rel="canonical" href="([^"]+)"/)[1]);
+});
 test('no outside code', () => { const h = text('web/index.html'); assert.ok(!/<(script|link rel="(stylesheet|preload)")[^>]+="https?:/.test(h)); assert.ok(!/https?:/.test(text('web/style.css'))); const p = json('package.json'); assert.ok(!p.dependencies && !p.devDependencies); });
 /** Everything the page says about a real thing. Everything in the solar system, every named star and every galaxy is included. */
 const claims = [...Object.entries(stories.satellites).map(([id, s]) => [s.name || id, s]), ...Object.entries(stories.useful).filter(([, u]) => u.text).map(([id, u]) => [u.name || id, u]),
