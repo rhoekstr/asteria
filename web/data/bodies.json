@@ -586,6 +586,7 @@
   "group": "probe",
   "far": true,
   "text": "The only spacecraft to visit Uranus and Neptune. Like its twin, it carries a golden record of sounds from Earth.",
+  "checked": "2026-12-26",
   "source": "https://science.nasa.gov/mission/voyager/voyager-2/",
   "see": {
    "Uranus": "it is the only visitor",
@@ -614,6 +615,7 @@
   "group": "probe",
   "far": true,
   "text": "Gave us our first close look at Pluto in 2015, then kept going.",
+  "checked": "2026-12-26",
   "source": "https://science.nasa.gov/mission/new-horizons/",
   "see": {
    "Pluto": "it flew past in 2015"
