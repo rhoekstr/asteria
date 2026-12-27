@@ -4,6 +4,8 @@ What is above you right now, and what you can do with it. It is one long zoom: y
 
 **Open it: https://asteria.awrylabs.com**
 
+By [awryLabs](https://awrylabs.com/). [About Asteria](https://awrylabs.com/asteria.html) · [Where the data comes from](docs/DATA.md) · [What it is meant to be](docs/PRD.md)
+
 ## Run it
 There is nothing to install or build. You need Python 3, and Node 22 or later for the tests.
 
@@ -14,7 +16,7 @@ There is nothing to install or build. You need Python 3, and Node 22 or later fo
 ## Put it online
 Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, which takes about two minutes. If a test fails, the site that is already up stays up. The same job refreshes the satellites. It is scheduled three times a day, but GitHub often starts it hours late, so expect one to three refreshes a day. If the satellites have not been refreshed for two days, the job fails and GitHub sends an email.
 
-`docs/DATA.md` says how to change what the page shows.
+[docs/DATA.md](docs/DATA.md) says how to change what the page shows.
 
 ## Find your way around
 **What you are looking at**, in `web/src/`
@@ -63,8 +65,8 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `scripts/update_satellites.py` and `scripts/update_probes.py` run on the schedule. `scripts/groups.py` says which satellites belong to which kind
 - `scripts/update_solar.py` (moons and small worlds) and `scripts/update_journeys.py` (the paths of the probes) are run by hand
 - `.github/workflows/site.yml`: tests, refreshes and publishes
-- `docs/PRD.md`: what to build and in what order
-- `docs/DATA.md`: every data source, its rules and its quirks
+- [docs/PRD.md](docs/PRD.md): what to build and in what order
+- [docs/DATA.md](docs/DATA.md): every data source, its rules and its quirks
 - `CLAUDE.md`: working rules
 
 ## Thank you, SondeHub
