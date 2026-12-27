@@ -2,7 +2,7 @@
 import { RAD, look, nextPass, position, sunHeight, toGround, turn, milesBetween, heading, RE } from './orbit.js';
 import * as deep from './deep.js';
 import { craftOf, picture } from './craft.js';
-import { portrait } from './portrait.js';
+import { portrait } from './portrait.js'; import { phaseOf } from './phase.js';
 import { journey, launched, stops } from './journey.js';
 import { esc, num, dir, clock, when, cap, day, lightTime, miles, ago, plain, whereabouts } from './words.js';
 import { nearest, search } from './place.js';
@@ -167,14 +167,14 @@ function evening(S, name, d) {
 /** Where the words came from: one address or a list, and the day they were checked if they can go out of date. */
 const SOURCE = x => x?.source ? `<small>${x.checked ? `Checked ${new Date(x.checked + 'T12:00').toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}. ` : ''}Source: ${[x.source].flat().map(a => `<a href="${esc(a)}">${esc(new URL(a).host.replace(/^(www|en)\./, ''))}</a>`).join(', ')}</small>` : '';
 function bodyCard(S, d, b) {
-  let text = b.text, extra = '', moon;
-  if (b.name === 'Moon') { const m = deep.moon(d), E = deep.planet('Earth', d), k = (1 + (m[0] * E[0] + m[1] * E[1] + m[2] * E[2]) / Math.hypot(...m) / Math.hypot(...E)) / 2, wax = E[1] * m[0] - E[0] * m[1] > 0; moon = { lit: k, growing: wax }; text = `${Math.round(k * 100)}% lit and ${wax ? 'growing toward full' : 'shrinking toward new'}.`; }
+  let text = b.text, extra = '';
+  const phase = b.of ? phaseOf(S, b, d) : null, shown = phase && (phase.dark ? `In ${b.of}’s shadow` : `${Math.round(phase.lit * 100)}% lit and ${phase.growing ? 'growing' : 'shrinking'}`); if (b.name === 'Moon') text = phase.dark ? 'In Earth’s shadow: this is a lunar eclipse.' : `${shown} toward ${phase.growing ? 'full' : 'new'}.`;
   if (b.name === 'Jupiter') { const X = v => (150 + v * 4.9).toFixed(1); extra = `<svg viewBox="0 0 300 66" role="img" aria-label="Jupiter and its four big moons as binoculars show them"><circle cx="150" cy="22" r="6" fill="${b.color}"/>${deep.jup(d).map((q, i) => `<circle cx="${X(q[1])}" cy="22" r="2.4" fill="#fff"/><text x="${X(q[1])}" y="${i % 2 ? 58 : 43}" fill="#f6f2ff" font-size="15" text-anchor="middle">${q[0]}</text>`).join('')}</svg><p class="soft">Its moons as binoculars show them from north of the equator.</p>`; }
   const eye = inSky(b) && !['Sun', 'Neptune'].includes(b.name), { found: ev, dark } = eye ? evening(S, b.name, d) : {}, hello = d + b.au * 8.3167464 / 1440, world = S.solar.worlds[b.name], way = S.journeys?.[b.name], craft = craftOf(b), moons = b.group === 'planet' && moonsOf(S, b.name);
-  if (craft) extra = picture(craft); const face = portrait(b.name, moon);
+  if (craft) extra = picture(craft); const face = portrait(b.name, phase);
   return card(S, d, { title: b.name, text, badge: face ? picture(face, true) : '', picture: extra, rows: [
     b.group === 'edge' && ['Its edge', `about ${miles(b.at)} from the Sun`], way && ['Launched', launched(way)],
-    b.of && ['From ' + b.of, `${num(Math.round(apart(S, b) * .621371 / 100) * 100)} miles`], b.of && ['Goes round in', span(round(S, b))],
+    b.of && ['From ' + b.of, `${num(Math.round(apart(S, b) * .621371 / 100) * 100)} miles`], b.of && ['Goes round in', span(round(S, b))], phase && b.name !== 'Moon' && [`Seen from ${b.of}`, shown],
     ...(b.name === 'Earth' || b.at ? [] : [[b.of || eye || b.group === 'probe' ? 'From you' : 'Distance', miles(b.au)], b.group === 'probe' ? ['A hello sent now', `arrives ${when(hello)}`] : ['Its light', `left ${lightTime(b.au)} ago`]]),
     (eye || b.name === 'Sun' || b.group === 'probe') && [S.offset ? 'At this time' : 'Right now', cap(whereabouts(b, true))], eye && ['Look for it', ev ? (ev.t - d < .01 ? 'Now' : cap(when(ev.t)) + `, ${dir(ev.az)}`) : dark ? 'Too near the Sun or the horizon today' : 'The sky does not get dark enough today'],
     b.width && ['Width', wide(b.width)], b.day && ['A day there', span(b.day / 24)],

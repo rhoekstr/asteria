@@ -104,7 +104,8 @@ function family(v, S, C, d, b, p, moons, plain) {
     g.globalAlpha = show * .9; g.strokeStyle = m === S.sel ? GOLD : '#4d447f'; g.lineWidth = 1; g.beginPath(); const el = S.solar.moons[m.name];
     for (let i = 0; i <= 90; i++) { const q = place(el ? deep.moonAt(el, d, i * 4) : deep.moon(d + i / 90 * 27.32)); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke(); g.globalAlpha = 1;
   }
-  const moon = ({ m, at }) => { const q = Math.max(3, Math.min(9, r * Math.sqrt(m.width / b.width))), on = m === S.sel; g.globalAlpha = show; disc(g, at[0], at[1], q + 1, DUSK); disc(g, at[0], at[1], q, m.color); g.globalAlpha = 1; if (show > .4 || on) put(v, m, at[0], at[1], q, { on, name: on || C.reach > 90 ? m.name : '', color: INK, rank: 3 }); };
+  const s = C.turn(b.v.map(x => -x)), n = Math.hypot(...s), sunny = [s[0] / n, -s[1] / n, s[2] / n];   // the way to the Sun, as good as the same for the planet and its moons
+  const moon = ({ m, at }) => { const q = Math.max(3, Math.min(9, r * Math.sqrt(m.width / b.width))), on = m === S.sel; g.globalAlpha = show; disc(g, at[0], at[1], q + 1, DUSK); disc(g, at[0], at[1], q, m.color); if (q >= 4) shade(g, at[0], at[1], q, sunny, 1, .62); g.globalAlpha = 1; if (show > .4 || on) put(v, m, at[0], at[1], q, { on, name: on || C.reach > 90 ? m.name : '', color: INK, rank: 3 }); };
   spots.filter(s => s.at[2] < 0).forEach(moon); if (saturn) rings(v, C, p, false, ringed); ball(v, S, C, b, p, r, d); if (saturn) rings(v, C, p, true, ringed); spots.filter(s => s.at[2] >= 0).forEach(moon);
   return saturn ? ringed(2.27) : r;
 }

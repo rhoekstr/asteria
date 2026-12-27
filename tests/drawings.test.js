@@ -11,8 +11,9 @@ test('a portrait is only for a world in the list, and only for one that has been
   const seen = bodies.filter(b => portrait(b.name)).map(b => b.name); assert.equal(seen.length, 25); seen.forEach(n => sound(portrait(n), n));
   for (const n of ['Eris', 'Makemake', 'Sedna', 'Quaoar', 'Gonggong', 'Pallas']) { assert.ok(bodies.some(b => b.name === n), n); assert.equal(portrait(n), null, n); }
 });
-test('the dark part of the Moon is on the correct side', () => {
-  const dark = (lit, growing) => portrait('Moon', { lit, growing }).at(-1)[0];
-  assert.match(dark(.9, false), /^M0 -36A36 36 0 0 1 0 36A28\.8 36 0 0 0 0 -36Z$/); assert.match(dark(.9, true), /^M0 -36A36 36 0 0 0 0 36A28\.8 36 0 0 1 0 -36Z$/);   // nearly full: a thin dark edge on the right when shrinking, on the left when growing
-  assert.match(dark(.1, false), /36A28\.8 36 0 0 1 0 -36Z$/); assert.match(dark(.1, true), /36A28\.8 36 0 0 0 0 -36Z$/);
+test('the dark part of a moon is on the correct side', () => {
+  const dark = (lit, bright, dark) => portrait('Io', { lit, bright, dark }).at(-1)[0];   // bright 0 is the right-hand edge
+  assert.equal(dark(.9, 0), 'M0 -36A36 36 0 0 0 0 36A28.8 36 0.0 0 1 0 -36Z'); assert.match(dark(.1, 0), /A28\.8 36 \S+ 0 0 0 -36Z$/);   // nearly full: a thin dark edge on the left. Nearly new: all but the right edge
+  assert.match(dark(.9, 180), /^M0 36A36 36 0 0 0 0 -36/); assert.match(dark(.9, 90), /^M-36 0A36 36 0 0 0 36 0/);   // bright on the left, and bright at the top
+  assert.match(dark(1, 0, true), /A36\.0 36 \S+ 0 0 /);                          // in shadow: all dark
 });

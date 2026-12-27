@@ -29,7 +29,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - Between updates the page carries each probe forward using the Sun's gravity alone. That is good for weeks, but not through a planet flyby or an engine burn.
 
 ## Moons and small worlds
-- `web/data/solar.json` holds one steady circle for each moon, fitted to a few years of Horizons positions. The worst is Miranda, up to 5° off. Good for a picture, not for pointing a telescope.
+- `web/data/solar.json` holds one steady circle for each moon, fitted to a few years of Horizons positions. The worst is Miranda, up to 5° off. Good for a picture, not for pointing a telescope. Phases and shadows on the cards come from the same positions, so a small moon may enter its planet's shadow a little before or after the page says.
 - Dwarf planets, asteroids and Halley's Comet follow their published paths around the Sun, with the pull of the planets left out. Refresh the file about once a year. Apophis needs it most, and its path changes for good when it passes Earth on April 13, 2029.
 - `web/data/belt.csv` holds 1,260 of the largest and brightest, by brightness at a standard distance: 900 in the main belt, 140 Jupiter Trojans and 220 beyond Neptune. The page loads it only when someone opens the solar system.
 - `web/data/journeys.json` holds the way each probe came since launch and the days it passed something, all from Horizons. The far part is thinned to a few points, good for a small map. Refresh it with `python3 scripts/update_journeys.py` after a flyby, or when a probe is added. It takes about a minute, one question at a time.

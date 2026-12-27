@@ -80,7 +80,7 @@ Weather services launch together twice a day. Each balloon climbs for about two 
 - One kind at a time is listed: planets, moons, dwarf planets, asteroids or probes. Only that kind and the Sun carry labels until someone taps or zooms, with two belts and Voyager 1 beside the planets. That keeps the crowded middle quiet.
 - Things look like themselves. Planets have faces up close: storms, canyons, craters and polar caps, drawn simply, with the Sun on the right side. A planet close up is seen from its sunny side. Probes are little drawings of the real craft, and Halley's Comet has a tail pointing away from the Sun, though its card says it has none this far out.
 - The heliosphere, the bubble the Sun's wind blows, is a soft glow around everything. Its round front points the way the Sun is moving through the gas between the stars. Its far side fades, because nobody has seen it. Its card shows where the Voyagers crossed.
-- A probe's card has a small map of the way it came and what it passed. Cards of moons and dwarf planets have a small portrait, but only of worlds that have been seen.
+- A probe's card has a small map of the way it came and what it passed. Cards of moons and dwarf planets have a small portrait, but only of worlds that have been seen. A moon's portrait shows its phase as seen from its own planet, because from Earth the moons of the outer planets always look nearly full. The card says when a moon is in its planet's shadow.
 - The belts are real asteroids, the brightest of each, but each belt is one thing to tap. Naming 1,260 rocks helps nobody.
 - Statuses change. Voyager 1 stopped returning data on November 14, 2026, and its science came back on December 19, so check its card every month.
 
@@ -96,6 +96,7 @@ Sky, Globe, Solar system and Ride, on desktop and phone, by touch, mouse and key
 | NASA Horizons, Voyager 1 a month on | Matches |
 | NASA Horizons, 20 moons up to five years on | Within 5°, seen from their planet |
 | NASA Horizons, four dwarf planets and Halley's Comet 500 days on | Within 1% |
+| Lunar eclipses of March 2026, December 2028 and June 2029 | The Moon is in Earth's shadow at the right time |
 | Magnetic north | Within 2.5° of NOAA's published test values |
 | Live balloon feed | Works against SondeHub itself, December 26, 2026: 12 balloons, live readings and a landing estimate |
 

@@ -38,6 +38,9 @@ const FACES = {
   Vesta: [['M-34 -4C-34 -22 -16 -32 4 -31C24 -30 37 -16 36 2C35 16 26 22 14 25C2 30 -12 28 -22 22C-31 17 -34 8 -34 -4Z', '#d8cdbc', EDGE], ['M-33 -3Q0 7 36 -1M-32 3Q0 13 34 6M-29 9Q0 19 30 13', null, '#a89c8b'], ...pits('#a3968a', '#ece4d8', [-15, -15, 4], [-9, -11, 3.4], [-10, -20, 2.6], [15, -14, 5], [24, 3, 2.8])],
 };
 const ROUND = { Phobos: 1, Deimos: 1, Haumea: 1, Vesta: 1 };
-/** The part of the Moon in the dark now, north up. `lit` is how much is lit, from 0 to 1. */
-const phase = (lit, growing) => [`M0 -36A36 36 0 0 ${growing ? 0 : 1} 0 36A${Math.abs(36 - 72 * lit).toFixed(1)} 36 0 0 ${lit > .5 === growing ? 1 : 0} 0 -36Z`, 'rgba(27,22,54,.72)'];
-export const portrait = (name, moon) => FACES[name] ? ROUND[name] ? FACES[name] : [...FACES[name], name === 'Moon' && moon ? phase(moon.lit, moon.growing) : night] : null;
+/** The part of a moon in the dark, as phase.js works it out, turned so that its bright edge faces the Sun. */
+function shadow({ lit, bright, dark }) {
+  const k = dark ? 0 : lit, a = bright * Math.PI / 180, x = +(R * Math.sin(a)).toFixed(1), y = +(R * Math.cos(a)).toFixed(1);
+  return [`M${-x} ${-y}A36 36 0 0 0 ${x} ${y}A${Math.abs(R - 2 * R * k).toFixed(1)} 36 ${(-bright).toFixed(1)} 0 ${k > .5 ? 1 : 0} ${-x} ${-y}Z`, 'rgba(27,22,54,.62)'];
+}
+export const portrait = (name, phase) => FACES[name] ? phase ? [...FACES[name], shadow(phase)] : ROUND[name] ? FACES[name] : [...FACES[name], night] : null;

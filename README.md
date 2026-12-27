@@ -42,6 +42,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `data.js`: loads the data files
 - `orbit.js`: where satellites are and when they pass over
 - `deep.js`: where planets, moons and probes are
+- `phase.js`: how much of a moon is lit, seen from its planet
 - `system.js`: which things belong to the solar system, and how they are related
 - `ride.js`: what is near a satellite
 - `place.js`: where you are
