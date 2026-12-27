@@ -27,9 +27,11 @@ export function find(S, key) {
 export function pick(marks, x, y, reach = 22) {
   let best = null, near = reach; for (const { x: a, y: b, r = 0, item } of marks) { if (Math.abs(a - x) > r + reach || Math.abs(b - y) > r + reach) continue; const q = Math.max(0, Math.hypot(a - x, b - y) - r) + r / 1000; if (q < near) { near = q; best = item; } } return best;
 }
+/** What people call them, where the name here is shorter. */
+const ALSO = { 25544: 'international space station iss', 48274: 'chinese space station css', 20580: 'hst space telescope' };
 /** Anything whose name has these letters in it, ones that start with them first. Balloons only have serial numbers. */
 export function search(S, q) {
-  const has = x => nameOf(x).toLowerCase().includes(q) || x.mm && x.name.toLowerCase().includes(q), first = x => nameOf(x).toLowerCase().startsWith(q) ? 0 : 1;
+  const has = x => nameOf(x).toLowerCase().includes(q) || x.mm && (x.name.toLowerCase().includes(q) || ALSO[x.id]?.includes(q)), first = x => nameOf(x).toLowerCase().startsWith(q) || ALSO[x.id]?.startsWith(q) ? 0 : 1;
   return [...S.bodies, ...S.crowd || S.sats].filter(has).sort((a, b) => first(a) - first(b));
 }
 /** Where to go from here: a few others, each with the reason. `why` takes the time, because distances change. */

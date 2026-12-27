@@ -1,7 +1,7 @@
 # Asteria: product requirements
 
 **The name:** Asteria is the Greek Titaness of the stars. NASA also flew a small satellite called ASTERIA. No trademark search has been done.
-**Status:** working and online, December 26, 2026. Steps 1 to 4 are not finished
+**Status:** online since December 26, 2026. Steps 0 and 3 are done. Step 1 is built and waits for Robert's test outside. Step 2 is not started. Step 4 still needs its page on awrylabs.com and the checks on phones and with VoiceOver
 **Owner:** Robert Hoekstra, Awry Labs
 **Lives at:** asteria.awrylabs.com
 
@@ -39,7 +39,7 @@ The panel beside the picture shows one thing at a time: a list, a topic or a car
 
 **Your place.** Asteria guesses a city from the time zone. The place button opens a search of the cities it knows, and "Use my location" for everyone else.
 
-Each satellite's card has a small live window showing the view from it. Tapping the window rides along.
+Each satellite's card has a small live window showing the view from it, and a small drawing if we know what it looks like. The chosen one is drawn as itself on the picture too. Tapping the window rides along.
 
 **Riding along** happens in real time, because satellites pass each other fast enough to see. Pause holds it still and Play carries on, live. The list of neighbors keeps its order while someone is using it. The page says that positions can be ten miles off or more, so two dots that meet are not a near miss. Only satellites can be ridden **(default)**.
 
@@ -56,7 +56,7 @@ The page opens with the next thing they can see with their own eyes, such as "Lo
 | What watches the weather | GOES, NOAA, Metop and others | Links to live pictures |
 | What is losing height | The lowest satellites still sinking, and what came down lately | Robert's firm ask |
 | What has a story | 21 historic satellites | Robert's ask |
-| Everything at once | All of them, about 1.5 MB. Loaded only for this, for Ride and for search | One moment of awe, then back to calm |
+| Everything at once | All of them, a 549 KB download on December 26, 2026. Loaded only for this, for Ride and for search | One moment of awe, then back to calm |
 
 Starlink has no topic of its own **(default)**. It is the blue in "Everything at once", which says how much of the sky it fills.
 
@@ -80,13 +80,13 @@ Weather services launch together twice a day. Each balloon climbs for about two 
 - One kind at a time is listed: planets, moons, dwarf planets, asteroids or probes. Only that kind and the Sun carry labels until someone taps or zooms, with two belts and Voyager 1 beside the planets. That keeps the crowded middle quiet.
 - Things look like themselves. Planets have faces up close: storms, canyons, craters and polar caps, drawn simply, with the Sun on the right side. A planet close up is seen from its sunny side. Probes are little drawings of the real craft, and Halley's Comet has a tail pointing away from the Sun, though its card says it has none this far out.
 - The heliosphere, the bubble the Sun's wind blows, is a soft glow around everything. Its round front points the way the Sun is moving through the gas between the stars. Its far side fades, because nobody has seen it. Its card shows where the Voyagers crossed.
-- A probe's card has a small map of the way it came and what it passed.
+- A probe's card has a small map of the way it came and what it passed. Cards of moons and dwarf planets have a small portrait, but only of worlds that have been seen.
 - The belts are real asteroids, the brightest of each, but each belt is one thing to tap. Naming 1,260 rocks helps nobody.
-- Statuses change. Voyager 1 stopped returning data on November 14, 2026, and its science came back on December 19, so check its card before launch and every month after.
+- Statuses change. Voyager 1 stopped returning data on November 14, 2026, and its science came back on December 19, so check its card every month.
 
 ## 6. What already works
 
-All five views, on desktop and phone, by touch, mouse and keyboard. Pass times, planet positions, balloon following, search, saved place and the refresh scripts.
+Sky, Globe, Solar system and Ride, on desktop and phone, by touch, mouse and keyboard. Pass times, planet positions, search, saved place and the refresh scripts. Balloons worked too, before it was switched off.
 
 | Checked against | Result |
 | --- | --- |
@@ -99,16 +99,11 @@ All five views, on desktop and phone, by touch, mouse and keyboard. Pass times, 
 | Magnetic north | Within 2.5° of NOAA's published test values |
 | Live balloon feed | Works against SondeHub itself, December 26, 2026: 12 balloons, live readings and a landing estimate |
 
-Satellites that are about to fall drift faster, so their positions are good for about half a day.
+Satellites that are about to fall drift faster, so their positions are good for about half a day after the latest refresh.
 
 ## 7. Order of work
 
-**Step 0. Prove the live sources.** Do this before any polish.
-1. Put the kit in a new repository and run the workflow by hand. Confirm that CelesTrak and Horizons answer GitHub's machines.
-2. Open the page locally during a launch wave, around 7 AM or 7 PM Eastern. Load balloons, follow one, and confirm that readings and a landing spot arrive.
-3. Credit SondeHub's volunteers on the balloon view, in About and in the README, and suggest that people support them. Robert decided on December 26, 2026 not to email them.
-
-**Gate:** all three sources work. If CelesTrak refuses GitHub, run the scripts on the Mac mini and push the files.
+**Step 0. Prove the live sources.** Done December 26, 2026. CelesTrak and Horizons answer GitHub's machines, and SondeHub answered the page before Balloons was switched off. If CelesTrak ever refuses GitHub, run the scripts on the Mac mini and push the files. Robert decided not to email SondeHub's volunteers. The page credits them wherever their readings appear, and so does the README.
 
 **Step 1. The phone in your hand.**
 1. A "Use my location" button beside the city list. It first asks when tapped. Later visits check again if the browser still allows it. The position stays in the browser. Done December 26, 2026.
@@ -125,7 +120,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 ## 8. Done means
 
 - The first screen draws 12 things or fewer large and named, at phone width. Robert asked for more to see on December 26, 2026, so the rest are small dots without names.
-- It loads under 300 KB before "Everything at once", not counting fonts.
+- It loads under 300 KB before "Everything at once", not counting fonts. That is the size sent, which is compressed: 127 KB on December 26, 2026.
 - Everything on the picture can be reached from the panel by keyboard.
 - With every source switched off, it still opens, shows its last data and says how old that is.
 - `npm run release` passes.
@@ -135,8 +130,8 @@ Satellites that are about to fall drift faster, so their positions are good for 
 | Risk | What to do |
 | --- | --- |
 | SondeHub closes its service to outside apps | `web/data/feeds.json` switches the whole view off for everyone, as it is now. Nothing else depends on it |
-| GitHub pauses scheduled jobs after 60 quiet days in a public repository | It emails first. The page also shows the age of its data |
-| A highlighted satellite dies or falls | The script warns when one is missing. Check statuses monthly |
+| GitHub pauses scheduled jobs after 60 quiet days in a public repository | GitHub may email first. The page also shows the age of its data |
+| A highlighted satellite dies or falls | The script warns when one is missing, and says so if it has come down. Check statuses monthly |
 | Someone gets hurt chasing a balloon | Keep the safety note on the balloon view, not behind a link |
 
 ## 10. Open questions for Robert

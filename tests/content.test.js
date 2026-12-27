@@ -4,7 +4,7 @@ const stories = json('web/data/stories.json'), core = rows(text('web/data/core.c
 test('every highlight and story has a satellite and some words', () => { const ids = new Set(core.map(s => s.id)); for (const id of stories.highlights) { assert.ok(ids.has(id), `highlight ${id} is missing from the data`); assert.ok(stories.satellites[id]?.story || stories.useful[id]?.text); } for (const id in stories.satellites) assert.ok(ids.has(+id), `story ${id} has no satellite`); });
 test('everything in the solar system has a real position, and nothing has a position but no card', () => {
   const p = json('web/data/probes.json').probes, { moons, worlds } = json('web/data/solar.json'), group = g => Object.keys(bodies).filter(n => g.includes(bodies[n].group)).sort();
-  for (const n in bodies) { assert.equal(!!bodies[n].probe, bodies[n].group === 'probe', n); if (bodies[n].probe) assert.equal(p[n]?.length, 6, n); if (bodies[n].of) assert.ok(bodies[bodies[n].of], n); for (const to in bodies[n].see || {}) assert.ok(bodies[to], `${n} leads to ${to}`); }
+  for (const n in bodies) { if (bodies[n].group === 'probe') assert.equal(p[n]?.length, 6, n); if (bodies[n].of) assert.ok(bodies[bodies[n].of], n); for (const to in bodies[n].see || {}) assert.ok(bodies[to], `${n} leads to ${to}`); }
   assert.deepEqual(group(['moon']).filter(n => n !== 'Moon'), Object.keys(moons).sort()); assert.deepEqual(group(['dwarf', 'small']), Object.keys(worlds).sort());
   const belts = new Set(text('web/data/belt.csv').trim().split('\n').slice(1).map(l => l.split(',').at(-1))); assert.deepEqual(group(['belt']).map(n => bodies[n].belt).sort(), [...belts].sort());
 });

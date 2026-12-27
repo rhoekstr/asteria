@@ -1,7 +1,7 @@
 /* Weather balloons from SondeHub (data CC BY-SA 2.0), which is run by volunteers who pay for the traffic.
    Their rules, and ours:
    - One request when the balloon view opens. Kept for 10 minutes. Never on a timer. After a failure, a longer wait each time.
-   - "balloons" in data/feeds.json switches the whole view off. Then no visitor's page contacts SondeHub, and `forget` clears what was saved.
+   - "balloons" in data/feeds.json switches the whole view off. Then no visitor's page loads this file or contacts SondeHub, and main.js clears what was saved.
    - Live updates only for the one balloon someone chose to follow, over their live feed, closed when done.
    - Never call /predictions. It is closed to other apps. Landing estimates arrive on the live feed.
    - Drop the volunteers' names and positions the moment data arrives. */
@@ -46,8 +46,6 @@ function rest(store, now, status) {
   const n = { until: now + (no ? 24 * HOUR : status === 429 || times > 1 ? HOUR : KEEP), times, why: no || status === 429 ? 'refused' : 'silent' };
   keep(store, NOTE, n); return n;
 }
-/** Clear everything the balloon view ever saved in this browser. */
-export function forget(store = box()) { for (const key of [ANSWERS, NOTE]) { memory.delete(key); try { store.removeItem(key); } catch { /* nothing was saved */ } } }
 const sorry = (why, until) => Object.assign(new Error('No balloons: ' + why), { why, until });
 const offline = () => globalThis.navigator?.onLine === false;
 async function get(path) {

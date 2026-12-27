@@ -2,8 +2,8 @@
    Typical error against the standard model is about 10 km, which is under two seconds of motion.
    Fine for watching. Never use it for collision warnings or reentry timing.
    Time everywhere is d: days since 2026-12-26 00:00 UTC. */
-export const RAD = Math.PI / 180, TAU = 2 * Math.PI, RE = 6378.137, DAY = 864e5;
-const ZERO = Date.UTC(2026, 11, 26);
+export const RAD = Math.PI / 180, TAU = 2 * Math.PI, RE = 6378.137;
+const ZERO = Date.UTC(2026, 11, 26), DAY = 864e5;
 const MU = 398600.4418, J2 = .00108262998;
 export const toDate = d => new Date(ZERO + d * DAY), toDays = ms => (ms - ZERO) / DAY;
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

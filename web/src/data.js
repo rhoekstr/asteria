@@ -1,9 +1,9 @@
 /* Loads the files beside the page. The big one, crowd.csv, waits until someone asks for it. */
 import { prepare, toDays, unit } from './orbit.js';
 
-/** Pass a spare if the page can live without the file. */
+/** Pass a spare if the page can live without the file. One that hangs counts as missing after a while, so it never holds up the page. */
 async function get(file, kind = 'json', spare) {
-  try { const r = await fetch('data/' + file); if (!r.ok) throw new Error(`${file} answered ${r.status}`); return await r[kind](); }
+  try { const r = await fetch('data/' + file, { signal: AbortSignal.timeout?.(spare === undefined ? 6e4 : 2e4) }); if (!r.ok) throw new Error(`${file} answered ${r.status}`); return await r[kind](); }
   catch (e) { if (spare === undefined) throw e; console.warn('Carrying on without', file, e); return spare; }
 }
 const SPARE = {
@@ -15,9 +15,9 @@ const INITIALS = /^(DMSP|NOAA|GOES|TIROS|INSAT|HST|ISS|SITRO|LES|EWS|MTG|OPS|MIR
 const nice = s => s.replace(/^NAVSTAR (\d+).*$/, 'GPS $1').replace(/\s*\((USA \d+|GPS.*|GOES.*)\)/, '').replace(/\b([A-Z])([A-Z]{3,})\b/g, (m, a, b) => INITIALS.test(m) ? m : a + b.toLowerCase());
 
 export function rows(text) {
-  const [head, ...lines] = text.trim().split(/\r?\n/), keys = head.split(',');
-  return lines.map(l => {
-    const s = {}; l.split(',').forEach((v, i) => { s[keys[i]] = i > 1 && i < 10 ? +v : v; });
+  const [keys, ...lines] = text.trim().split(/\r?\n/).map(l => l.split(','));
+  return lines.filter(l => l.length === keys.length).map(l => {                // a line cut short is no use
+    const s = {}; l.forEach((v, i) => { s[keys[i]] = i > 1 && i < 10 ? +v : v; });
     s.id = +s.id; s.title = nice(s.name); s.kind ||= s.name.startsWith('STARLINK') ? 's' : 'o';
     return prepare(s);
   });
@@ -36,7 +36,7 @@ export async function loadCore() {
   }
   sats.sort((a, b) => stories.highlights.indexOf(a.id) - stories.highlights.indexOf(b.id));
   places.forEach(p => { p.u = unit(p.lat, p.lon); });
-  for (const [n, b] of Object.entries(bodies)) if (b.probe && !probes.probes[n] || b.group === 'moon' && n !== 'Moon' && !solar.moons[n] || (b.group === 'dwarf' || b.group === 'small') && !solar.worlds[n]) delete bodies[n];   // nothing is shown without a real position
+  for (const [n, b] of Object.entries(bodies)) if (b.group === 'probe' && !probes.probes[n] || b.group === 'moon' && n !== 'Moon' && !solar.moons[n] || (b.group === 'dwarf' || b.group === 'small') && !solar.worlds[n]) delete bodies[n];   // nothing is shown without a real position
   return { sats, info: bodies, probes: probes.probes, probeDay: probeDays(probes), probesFrom: probes.epoch, solar, places, updated, fell, map, feeds };
 }
 export const loadCrowd = async () => rows(await get('crowd.csv', 'text'));

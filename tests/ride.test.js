@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { text } from './helpers.js'; import { rows } from '../web/src/data.js'; import { RE, dot, unit } from '../web/src/orbit.js';
+import { text } from './helpers.js'; import { rows } from '../web/src/data.js'; import { RE, dot } from '../web/src/orbit.js';
 import * as ride from '../web/src/ride.js'; import { lens, ride as picture } from '../web/src/draw-ride.js'; import { begin } from '../web/src/draw.js';
 const sats = rows(text('tests/fixtures/core-2026-12-26.csv')), iss = sats.find(s => s.id === 25544), d = .3, at = ride.seat(iss, d);
 

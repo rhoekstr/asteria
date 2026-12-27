@@ -36,7 +36,7 @@ export function aim(S, k) {
   c.on = c.on.map((x, i) => x + (to[i] - x) * by); c.mid = c.on.map(x => x * w); c.snap = false;
 }
 /** Turns a squeezed place into a point on the canvas. The third number is how near it is to the viewer. */
-export function camera(v, c) {
+function camera(v, c) {
   const { H, Y } = room(v), R = Math.min(v.W / 2 - 18, H / 2 - 14), P = R * c.zoom ** 1.4, X = v.W / 2, cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), ct = Math.cos(c.tilt * RAD), st = Math.sin(c.tilt * RAD);
   const turn = p => { const x = p[0] * cy - p[1] * sy, y = p[0] * sy + p[1] * cy; return [x, y * st + p[2] * ct, p[2] * st - y * ct]; };
   return { R, P, X, Y, turn, reach: R * .92 * c.zoom / CLOSE, at: q => { const p = turn([q[0] - c.mid[0], q[1] - c.mid[1], q[2] - c.mid[2]]); return [X + p[0] * P, Y - p[1] * P, p[2] * P]; } };
@@ -104,7 +104,7 @@ function family(v, S, C, d, b, p, moons, plain) {
     g.globalAlpha = show * .9; g.strokeStyle = m === S.sel ? GOLD : '#4d447f'; g.lineWidth = 1; g.beginPath(); const el = S.solar.moons[m.name];
     for (let i = 0; i <= 90; i++) { const q = place(el ? deep.moonAt(el, d, i * 4) : deep.moon(d + i / 90 * 27.32)); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke(); g.globalAlpha = 1;
   }
-  const moon = ({ m, at }) => { const q = Math.max(3, Math.min(9, r * Math.sqrt(m.width / b.width))), on = m === S.sel; g.globalAlpha = show; disc(g, at[0], at[1], q + 1, DUSK); disc(g, at[0], at[1], q, m.color); g.globalAlpha = 1; if (show > .4 || on) put(v, m, at[0], at[1], q, { on, name: C.reach > 90 ? m.name : '', color: INK, rank: 3 }); };
+  const moon = ({ m, at }) => { const q = Math.max(3, Math.min(9, r * Math.sqrt(m.width / b.width))), on = m === S.sel; g.globalAlpha = show; disc(g, at[0], at[1], q + 1, DUSK); disc(g, at[0], at[1], q, m.color); g.globalAlpha = 1; if (show > .4 || on) put(v, m, at[0], at[1], q, { on, name: on || C.reach > 90 ? m.name : '', color: INK, rank: 3 }); };
   spots.filter(s => s.at[2] < 0).forEach(moon); if (saturn) rings(v, C, p, false, ringed); ball(v, S, C, b, p, r, d); if (saturn) rings(v, C, p, true, ringed); spots.filter(s => s.at[2] >= 0).forEach(moon);
   return saturn ? ringed(2.27) : r;
 }
@@ -115,16 +115,16 @@ export function solar(v, S, d) {
   for (const { b } of shown) if (b.group === 'planet' || b.group === 'dwarf' && S.group === 'dwarf' || b.name === 'Pluto' || b === sel || S.over === b) if (pathOf(S, b, d)) { g.globalAlpha = b === sel ? Math.max(.7, dim) : dim; line(g, C, trail(S, b, d), b === sel ? GOLD : b.group === 'planet' ? '#463e78' : b.group === 'dwarf' && S.group !== 'dwarf' ? '#322b5c' : LINE, b === sel ? 1.6 : 1); }
   g.globalAlpha = 1; belts(v, S, C, d);
   const L = C.P * Math.log(1 + DAYLIGHT / NEAR) / TOP; if (S.sun.zoom < 2 && S.group === 'probe') { g.setLineDash([2, 7]); g.strokeStyle = LINE; g.lineWidth = 1; g.beginPath(); g.arc(sun[0], sun[1], L, 0, TAU); g.stroke(); g.setLineDash([]); say(v, 'One day at the speed of light', sun[0] + L * .5, sun[1] - L * .8, 2, SOFT, 4); }
-  if (sel?.probe) { g.setLineDash([4, 5]); line(g, C, [squeeze(sel.v), ...ahead(S, sel, d)], GOLD); g.setLineDash([]); }
+  if (sel?.group === 'probe') { g.setLineDash([4, 5]); line(g, C, [squeeze(sel.v), ...ahead(S, sel, d)], GOLD); g.setLineDash([]); }
   const close = C.reach > SHOW ? shown.filter(({ b }) => moonsOf(S, b.name).length) : [];
   for (const { b, p } of shown) {
     if (p[0] < -C.reach || p[1] < -C.reach || p[0] > v.W + C.reach || p[1] > v.H + C.reach) continue;
     if (b !== sel && b.group !== 'planet' && close.some(c => c.b !== b && Math.hypot(c.p[0] - p[0], c.p[1] - p[1]) < C.reach * 1.06)) continue;   // moons are drawn on a wider scale, so anything else in there would look like one of them
-    const lost = sel?.of === b.name && C.reach <= SHOW, on = b === sel || lost, small = Math.max(.6, Math.min(1, C.R / 290)), grow = Math.min(2.2, S.sun.zoom ** .4) * small, moons = moonsOf(S, b.name); let r = b.group === 'star' ? 9 * grow : b.probe ? 5 * small : b.group === 'planet' ? 6 * grow : 3.5 * Math.min(1.6, grow), quiet = !on && S.sun.zoom < 3 && b.group !== 'planet' && b.group !== 'star' && b.group !== S.group && b.name !== 'Voyager 1'; if (!moons.length && (b.group === 'planet' || b.group === 'star')) r = Math.max(r, C.reach * FULL);
+    const lost = sel?.of === b.name && C.reach <= SHOW, on = b === sel || lost, small = Math.max(.6, Math.min(1, C.R / 290)), grow = Math.min(2.2, S.sun.zoom ** .4) * small, moons = moonsOf(S, b.name); let r = b.group === 'star' ? 9 * grow : b.group === 'probe' ? 5 * small : b.group === 'planet' ? 6 * grow : 3.5 * Math.min(1.6, grow), quiet = !on && S.sun.zoom < 3 && b.group !== 'planet' && b.group !== 'star' && b.group !== S.group && b.name !== 'Voyager 1'; if (!moons.length && (b.group === 'planet' || b.group === 'star')) r = Math.max(r, C.reach * FULL);
     if (quiet) g.globalAlpha = .55;                                           // the ones that are not in the list stand back, and give way to names
     if (b.far) { g.strokeStyle = on ? GOLD : 'rgba(246,242,255,.2)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sun[0], sun[1]); g.lineTo(p[0], p[1]); g.stroke(); }
-    if (moons.length) r = family(v, S, C, d, b, p, moons, r); else if (b.probe) { if (on || S.sun.zoom > 3.2) sketch(g, craftOf(b), p[0], p[1], r = on ? 30 : 14, DUSK); else sent(g, p[0], p[1], (b.far ? 6 : 4) * small, INK); } else if (b.comet) comet(g, p[0], p[1], sun, r = on ? 6 : r, on); else { if (b.group === 'star') { const glow = g.createRadialGradient(p[0], p[1], r * .8, p[0], p[1], r * 2.6); glow.addColorStop(0, 'rgba(255,240,200,.5)'); glow.addColorStop(1, 'rgba(255,240,200,0)'); disc(g, p[0], p[1], r * 2.6, glow); } else disc(g, p[0], p[1], r + 1, DUSK); ball(v, S, C, b, p, r, d); }
-    g.globalAlpha = 1; put(v, b, p[0], p[1], r, { on, quiet, name: lost ? sel.name : on || named(S, b) ? b.name : '', color: b.probe || b.group === S.group ? INK : SOFT, rank: b.group === 'star' || b.group === S.group ? 1 : b.far || b.group === 'planet' ? 2 : 3 });
+    if (moons.length) r = family(v, S, C, d, b, p, moons, r); else if (b.group === 'probe') { if (on || S.sun.zoom > 3.2) sketch(g, craftOf(b), p[0], p[1], r = on ? 30 : 14, DUSK); else sent(g, p[0], p[1], (b.far ? 6 : 4) * small, INK); } else if (b.comet) comet(g, p[0], p[1], sun, r = on ? 6 : r, on); else { if (b.group === 'star') { const glow = g.createRadialGradient(p[0], p[1], r * .8, p[0], p[1], r * 2.6); glow.addColorStop(0, 'rgba(255,240,200,.5)'); glow.addColorStop(1, 'rgba(255,240,200,0)'); disc(g, p[0], p[1], r * 2.6, glow); } else disc(g, p[0], p[1], r + 1, DUSK); ball(v, S, C, b, p, r, d); }
+    g.globalAlpha = 1; put(v, b, p[0], p[1], r, { on, quiet, name: lost ? sel.name : on || named(S, b) ? b.name : '', color: b.group === 'probe' || b.group === S.group ? INK : SOFT, rank: b.group === 'star' || b.group === S.group ? 1 : b.far || b.group === 'planet' ? 2 : 3 });
   }
   if (S.belt && S.sun.zoom < 4) for (const b of S.bodies) if (b.belt) {        // each belt has one place to tap, a small ring: at the front of it, or in the nearer swarm for the Trojans
     const front = -S.sun.yaw - Math.PI / 2, J = S.bodies.find(x => x.name === 'Jupiter')?.v, swarms = J && [1, -1].map(s => Math.atan2(J[1], J[0]) + s * 60 * RAD).sort((a, b) => Math.cos(a - front) - Math.cos(b - front));

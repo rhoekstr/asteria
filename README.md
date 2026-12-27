@@ -5,16 +5,57 @@ What is above you right now, and what you can do with it. It is one long zoom: y
 **Open it: https://asteria.awrylabs.com**
 
 ## Run it
-There is nothing to install or build. You need Python 3, and Node 20 or later for the tests.
+There is nothing to install or build. You need Python 3, and Node 22 or later for the tests.
 
 - `npm start`, then open http://localhost:8000
 - `npm test` checks the math and the rules against independent reference values, and drives the real page in a pretend browser (`tests/browser.js`)
-- `npm run release` checks it is ready to launch. It also fails when a claim that can change has not been checked for three months
+- `npm run release` runs the page tests with stricter rules, and fails when a claim that can change has not been checked for three months. It leaves out the tests of the refresh scripts, so run both
+
+## Put it online
+Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, which takes about two minutes. If a test fails, the site that is already up stays up. The same job refreshes the satellites. It is scheduled three times a day, but GitHub often starts it hours late, so expect one to three refreshes a day. If the satellites have not been refreshed for two days, the job fails and GitHub sends an email.
+
+`docs/DATA.md` says how to change what the page shows.
 
 ## Find your way around
-- `web/`: the site itself, as plain files. `src/main.js` holds what you are looking at, `panel.js` writes the panel, `things.js` handles anything that can be tapped, `draw.js` draws the picture, `scale.js` zooms from one view to the next, `system.js`, `deep.js` and `draw-solar.js` are the solar system, `surface.js`, `craft.js`, `journey.js` and `bubble.js` draw faces of planets, spacecraft, the way each probe came and the heliosphere, `browse.js` sorts and narrows the satellites, `ride.js` and `draw-ride.js` are the view from a satellite, `compass.js` and `north.js` work out where a phone points, `route.js` writes the page's address, `place.js` works out where you are, `onward.js` picks where to go next, `motion.js` moves the picture, and `balloons.js` keeps to SondeHub's limits
-- `scripts/`: refresh the satellites and probes, and by hand the moons and small worlds (once a year) and the paths of the probes
-- `.github/workflows/site.yml`: runs the refresh three times a day and publishes to GitHub Pages
+**What you are looking at**, in `web/src/`
+- `main.js`: starts the page, listens for taps and keys, and draws each frame
+- `panel.js`: writes the lists and cards beside the picture
+- `things.js`: anything that can be tapped, in any view, and search
+- `browse.js`: sorts and narrows the satellites
+- `onward.js`: picks where to go next at the end of a card
+- `scale.js`: zooms from one view to the next
+- `motion.js`: moves the picture and sets it straight again
+- `route.js`: writes the page's address
+- `words.js`: times, distances and directions in plain words
+
+**Drawing**
+- `draw.js`: Globe and Sky, and the labels everywhere
+- `draw-ride.js`: the view from a satellite
+- `draw-solar.js`: the solar system
+- `surface.js`: the faces of planets close up
+- `portrait.js`: small portraits of moons and dwarf planets
+- `craft.js`, `craft-near.js`, `parts.js`: drawings of probes, drawings of satellites, and the shapes they share
+- `journey.js`: the small map of the way a probe came
+- `bubble.js`: the heliosphere
+
+**Working things out**
+- `data.js`: loads the data files
+- `orbit.js`: where satellites are and when they pass over
+- `deep.js`: where planets, moons and probes are
+- `system.js`: which things belong to the solar system, and how they are related
+- `ride.js`: what is near a satellite
+- `place.js`: where you are
+- `compass.js`, `north.js`: where a phone points, and magnetic north
+
+**Balloons, switched off and not loaded**
+- `balloon-view.js`: its list, card and picture
+- `balloons.js`: asks SondeHub for readings, and keeps to its limits
+- `mqtt.js`: the live connection for one followed balloon
+
+**Everything else**
+- `scripts/update_satellites.py` and `scripts/update_probes.py` run on the schedule. `scripts/groups.py` says which satellites belong to which kind
+- `scripts/update_solar.py` (moons and small worlds) and `scripts/update_journeys.py` (the paths of the probes) are run by hand
+- `.github/workflows/site.yml`: tests, refreshes and publishes
 - `docs/PRD.md`: what to build and in what order
 - `docs/DATA.md`: every data source, its rules and its quirks
 - `CLAUDE.md`: working rules

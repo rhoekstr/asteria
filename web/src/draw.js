@@ -1,7 +1,8 @@
 /* All the pictures. Each view fills `marks` with what can be tapped, and asks for labels, which are placed so that they never overlap. */
-import { RAD, TAU, RE, unit, dot, look, position, toGround, turn, sun, milesBetween } from './orbit.js';
+import { RAD, TAU, RE, unit, dot, look, position, toGround, turn, sun } from './orbit.js';
 import { colorOf } from './browse.js';
 import { nameOf, inSky } from './things.js';
+import { craftOf, sketch } from './craft.js';
 export const INK = '#f6f2ff', SOFT = '#c3bae3', GOLD = '#ffd36b', DUSK = '#1b1636', LINE = '#6a61a3';
 const SEA = '#241e4a', LAND = '#463e7a';
 const FACE = '"Alegreya Sans", system-ui, sans-serif';
@@ -13,7 +14,9 @@ export const say = (v, text, x, y, r, color = SOFT, rank = 1) => v.labels.push({
 export function put(v, item, x, y, r, { on = false, name = '', color = SOFT, rank = 2, halo = Math.max(r + 6, 10), ...more } = {}) {
   v.marks.push({ x, y, r, item, ...more }); if (on) ring(v.g, x, y, halo); if (name) say(v, name, x, y, on ? halo : r, on ? GOLD : color, on ? 0 : rank);
 }
-/** Put labels where they fit, most important first. A label with no room is left out. Whatever the pointer is over always says its name. */
+/** The chosen satellite, drawn as itself if we know its looks, or else as a gold dot. Gives back how wide its ring should be. */
+export function chosenOne(g, s, x, y, size = 20) { const shapes = craftOf(s); if (!shapes) { disc(g, x, y, 6, DUSK); disc(g, x, y, 5, GOLD); return 11; } disc(g, x, y, size + 5, 'rgba(27,22,54,.8)'); sketch(g, shapes, x, y, size); return size + 6; }
+/** Put labels where they fit, most important first. A label with no room is left out, except the chosen one's, which may cover small dots. Whatever the pointer is over always says its name. */
 export function finish(v) {
   const { g, W, H } = v, over = v.over && v.marks.find(m => m.item === v.over);
   if (over) { const r = Math.max(over.r + 4, 7); g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.arc(over.x, over.y, r, 0, TAU); g.stroke(); const known = v.labels.find(l => l.x === over.x && l.y === over.y); if (known) known.rank = -1; else say(v, nameOf(v.over), over.x, over.y, r, INK, -1); }
@@ -21,9 +24,10 @@ export function finish(v) {
   v.labels.sort((a, b) => a.rank - b.rank);
   for (const l of v.labels) {
     g.font = `500 16px ${FACE}`; const w = g.measureText(l.text).width, d = l.r + 6;
-    for (const [x, y] of [[l.x + d, l.y - 9], [l.x - d - w, l.y - 9], [l.x - w / 2, l.y - d - 18], [l.x - w / 2, l.y + d - 2]]) {
+    const spots = [[l.x + d, l.y - 9], [l.x - d - w, l.y - 9], [l.x - w / 2, l.y - d - 18], [l.x - w / 2, l.y + d - 2]].map(q => [...q, used]); if (l.rank < 1) spots.push(...spots.map(([x, y]) => [x, y, v.taken]));
+    for (const [x, y, full] of spots) {
       if (x < 6 || y < 4 || x + w > W - 6 || y + 18 > H - (v.foot || 0)) continue;
-      if (used.some(u => x < u[0] + u[2] + 3 && x + w > u[0] - 3 && y < u[1] + u[3] && y + 18 > u[1] && !(u[4] && Math.hypot(u[4].x - l.x, u[4].y - l.y) < 1))) continue;
+      if (full.some(u => x < u[0] + u[2] + 3 && x + w > u[0] - 3 && y < u[1] + u[3] && y + 18 > u[1] && !(u[4] && Math.hypot(u[4].x - l.x, u[4].y - l.y) < 1))) continue;
       used.push([x, y, w, 18]); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = DUSK; g.strokeText(l.text, x, y + 14); g.fillStyle = l.color; g.fillText(l.text, x, y + 14); break;
     }
   }
@@ -79,7 +83,7 @@ export function earth(v, P, d, { borders = false, night = true } = {}) {
 }
 const hidden = (p, P) => p[2] < 0 && Math.hypot(p[0] - P.X, p[1] - P.Y) < P.R;
 const scale = p => [p[0] / RE, p[1] / RE, p[2] / RE];
-export function here(v, P, place) { const p = P.at(place.u); if (p[2] < 0) return null; disc(v.g, p[0], p[1], 7, DUSK); ring(v.g, p[0], p[1], 6); v.taken.push([p[0] - 6, p[1] - 6, 12, 12]); say(v, place.mine ? 'You' : place.name, p[0], p[1], 8, GOLD, 0); return p; }
+export function here(v, P, place) { const p = P.at(place.u); if (p[2] < 0) return; disc(v.g, p[0], p[1], 7, DUSK); ring(v.g, p[0], p[1], 6); v.taken.push([p[0] - 6, p[1] - 6, 12, 12]); say(v, place.mine ? 'You' : place.name, p[0], p[1], 8, GOLD, 0); }
 
 /** Satellites on the globe, colored by kind. `lead` picks the ones drawn large, with a name and a trail. The rest are small, and get names when there is room for them. */
 export function satellites(v, P, d, sats, { sel, lead, trails, names, lines, place }) {
@@ -88,8 +92,8 @@ export function satellites(v, P, d, sats, { sel, lead, trails, names, lines, pla
     const pos = toGround(position(s, d), G), p = P.at(scale(pos)); if (hidden(p, P)) continue;
     if (lines && home[2] > -.1 && look(place, pos).el > 10) { g.strokeStyle = 'rgba(255,211,107,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(home[0], home[1]); g.lineTo(p[0], p[1]); g.stroke(); }
     if (trails && lead(s)) { g.lineWidth = 2; g.lineCap = 'butt'; let a = p; const span = Math.min(8, 1440 / s.mm / 14) / 1440; for (let k = 1; k <= 8; k++) { const t = d - span * k / 8, b = P.at(scale(toGround(position(s, t), G))); if (hidden(b, P)) break; g.strokeStyle = `rgba(246,242,255,${.55 * (1 - k / 9)})`; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); a = b; } }
-    const on = s === sel, big = lead(s), r = big || on ? 5 : 3; disc(g, p[0], p[1], r + 1, DUSK); disc(g, p[0], p[1], r, on ? GOLD : colorOf(s));
-    put(v, s, p[0], p[1], r, { on, name: names || big || on ? s.title : '', color: big ? INK : SOFT, rank: big ? 1 : 2 });
+    const on = s === sel, big = lead(s), r = big || on ? 5 : 3; let halo; if (on) halo = chosenOne(g, s, p[0], p[1]); else { disc(g, p[0], p[1], r + 1, DUSK); disc(g, p[0], p[1], r, colorOf(s)); }
+    put(v, s, p[0], p[1], r, { on, halo, name: names || big || on ? s.title : '', color: big ? INK : SOFT, rank: big ? 1 : 2 });
   }
   if (sel) { g.strokeStyle = 'rgba(255,211,107,.8)'; g.lineWidth = 1.4; g.beginPath(); let pen = false; for (let k = 0; k <= 180; k++) { const p = P.at(scale(toGround(position(sel, d + k / 180 / sel.mm), G))); if (hidden(p, P)) { pen = false; continue; } pen ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); pen = true; } g.stroke(); }
 }
@@ -101,33 +105,21 @@ export function crowd(v, P, d, list) {
 }
 
 // ── The sky over one place ──
+/** Which way the Sun lights the Moon, as seen in the dome: across the picture, down it, and toward the viewer. */
+function moonlight(moon, sun, at) {
+  const m = unit(moon.el, moon.az), s = unit(sun.el, sun.az), c = dot(m, s), q = m.map((x, i) => x + (s[i] - x) * .02), n = Math.hypot(...q), here = at(moon.az, moon.el);
+  const there = at(Math.atan2(q[1], q[0]) / RAD, Math.asin(q[2] / n) / RAD), a = Math.atan2(there[1] - here[1], there[0] - here[0]), w = Math.sqrt(Math.max(0, 1 - c * c)); return [Math.cos(a) * w, Math.sin(a) * w, -c];
+}
 export function skyDome(v, { d, face, place, sats, bodies, sel, sunEl, aim }) {
   const { g } = v, { H, Y } = room(v), R = Math.min(v.W / 2 - 36, H / 2 - 30), X = v.W / 2, mix = (a, b, t) => a.map((q, i) => Math.round(q + (b[i] - q) * t));
   const t = Math.max(0, Math.min(1, (sunEl + 14) / 18)), top = mix([30, 24, 62], [72, 112, 184], t), edge = t < .55 ? mix([54, 45, 104], [236, 146, 120], t / .55) : mix([236, 146, 120], [156, 190, 230], (t - .55) / .45);
   const sh = g.createRadialGradient(X, Y, 0, X, Y, R); sh.addColorStop(0, `rgb(${top})`); sh.addColorStop(.6, `rgb(${mix(top, edge, .25)})`); sh.addColorStop(1, `rgb(${edge})`); disc(g, X, Y, R, sh);
+  const small = Math.max(.6, Math.min(1, R / 300));                            // on a phone, or the Moon would cover its neighbors
   const at = (az, el) => { const a = (az - face) * RAD, r = R * (90 - el) / 90; return [X + r * Math.sin(a), Y + r * Math.cos(a)]; };       // you are looking up, so east is left of north
   g.textAlign = 'center'; g.font = '21px Marcellus, Georgia, serif';
   ['North', 'East', 'South', 'West'].forEach((n, i) => { const a = (i * 90 - face) * RAD, x = X + (R + 17) * Math.sin(a), y = Y + (R + 17) * Math.cos(a); g.fillStyle = INK; g.save(); g.translate(x, y); let q = -a; if (Math.cos(a) < -.01) q += Math.PI; g.rotate(q); g.fillText(n, 0, 7); g.restore(); v.taken.push([x - 13, y - 26, 26, 52]); }); g.textAlign = 'left';
   if (sel?.mm) { g.strokeStyle = GOLD; g.lineWidth = 1.5; g.setLineDash([5, 5]); g.beginPath(); let pen = false; const span = Math.min(.06, .3 / sel.mm); for (let k = -30; k <= 60; k++) { const q = d + span * k / 60, l = look(place, toGround(position(sel, q), turn(q))); if (l.el < 0) { pen = false; continue; } const p = at(l.az, l.el); pen ? g.lineTo(...p) : g.moveTo(...p); pen = true; } g.stroke(); g.setLineDash([]); }
-  for (const b of bodies) { if (!inSky(b) || b.name === 'Neptune' && b !== sel || b.el < 0) continue; const p = at(b.az, b.el), r = b.name === 'Sun' ? 15 : b.name === 'Moon' ? 11 : 6; disc(g, ...p, r + 2, DUSK); disc(g, ...p, r, b.color); put(v, b, ...p, r, { on: b === sel, name: b.name, color: INK, rank: 0, el: b.el, az: b.az }); }
-  const G = turn(d); for (const s of sats) { const l = look(place, toGround(position(s, d), G)); if (l.el < 0) continue; const p = at(l.az, l.el), on = s === sel, big = on || !!s.topics?.includes('l'), r = big ? 4 : sats.length > 60 ? 1.5 : 2.5; disc(g, ...p, on ? 13 : r + 1.5, on ? 'rgba(27,22,54,.55)' : DUSK); disc(g, ...p, r, on ? GOLD : colorOf(s)); put(v, s, ...p, r, { on, name: big || sats.length < 16 ? s.title : '', color: big ? INK : SOFT, rank: big ? 2 : 3, el: l.el, az: l.az, small: !big }); }
+  for (const b of bodies) { if (!inSky(b) || b.name === 'Neptune' && b !== sel || b.el < 0) continue; const p = at(b.az, b.el), r = small * (b.name === 'Sun' ? 15 : b.name === 'Moon' ? 11 : 6); disc(g, ...p, r + 2, DUSK); disc(g, ...p, r, b.color); if (b.name === 'Moon') shade(g, ...p, r, moonlight(b, bodies.find(x => x.name === 'Sun'), at), 1, .78); put(v, b, ...p, r, { on: b === sel, name: b.name, color: INK, rank: b.name === 'Moon' ? -.5 : 0, el: b.el, az: b.az }); }
+  const G = turn(d); for (const s of sats) { const l = look(place, toGround(position(s, d), G)); if (l.el < 0) continue; const p = at(l.az, l.el), on = s === sel, big = on || !!s.topics?.includes('l'), r = big ? 4 : sats.length > 60 ? 1.5 : 2.5; let halo; if (on) halo = chosenOne(g, s, ...p, 17); else { disc(g, ...p, r + 1.5, DUSK); disc(g, ...p, r, colorOf(s)); } put(v, s, ...p, r, { on, halo, name: big || sats.length < 16 ? s.title : '', color: big ? INK : SOFT, rank: big ? 2 : 3, el: l.el, az: l.az, small: !big }); }
   if (aim?.el > 0) { const [x, y] = at(aim.az, aim.el); g.strokeStyle = GOLD; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 26, 0, TAU); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + i * 26, y + j * 26); g.lineTo(x + i * 34, y + j * 34); } g.stroke(); }   // where the phone points
-}
-
-// ── Balloons: a stem shows how high each one is ──
-const height = b => { const m = Math.round(b.alt / 1609.344); return m === 1 ? '1 mile up' : `${m} miles up`; };
-const TALL = 78, TOP = 35000;
-export function balloons(v, P, list, { sel, path, place, cities, stateOf }) {
-  const { g } = v;
-  for (const c of cities) { const p = P.at(c.u); if (p[2] < .3 || c.name === place.name) continue; g.fillStyle = SOFT; g.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); say(v, c.name, p[0], p[1], 2, SOFT, 3); }
-  if (path?.length) { g.strokeStyle = GOLD; g.setLineDash([5, 5]); g.lineWidth = 1.5; g.beginPath(); path.forEach((q, i) => { const p = P.at(unit(q[0], q[1])); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.stroke(); g.setLineDash([]); const e = P.at(unit(...path.at(-1))); g.lineWidth = 3; g.beginPath(); g.moveTo(e[0] - 6, e[1] - 6); g.lineTo(e[0] + 6, e[1] + 6); g.moveTo(e[0] + 6, e[1] - 6); g.lineTo(e[0] - 6, e[1] + 6); g.stroke(); }
-  const named = new Set(), spots = [];                                       // where balloons crowd together, only the one nearest home says its height
-  for (const b of [...list].sort((a, c) => milesBetween(place, a) - milesBetween(place, c))) { const p = P.at(unit(b.lat, b.lon)), y = p[1] - b.alt / TOP * TALL; if (spots.every(q => Math.hypot(q[0] - p[0], (q[1] - y) * 2) > 90)) { spots.push([p[0], y]); named.add(b.id); } }
-  for (const b of [...list].sort((a, c) => c.lat - a.lat)) {
-    const p = P.at(unit(b.lat, b.lon)); if (p[2] < .3) continue; const on = b.id === sel?.id, st = stateOf(b), h = st === 'quiet' ? 0 : b.alt / TOP * TALL, x = p[0], y = p[1] - h, color = on ? GOLD : st === 'down' || st === 'quiet' ? SOFT : INK;
-    if (st === 'down' || st === 'quiet') { g.strokeStyle = color; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.stroke(); put(v, b, x, y, 5, { on, name: on ? 'Last heard here' : '' }); continue; }
-    g.strokeStyle = color; g.globalAlpha = .55; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, p[1]); g.lineTo(x, y); g.stroke(); g.globalAlpha = 1; g.fillStyle = color; g.beginPath(); g.ellipse(x, p[1], 4, 1.6, 0, 0, TAU); g.fill();
-    g.beginPath(); if (st !== 'falling') { g.ellipse(x, y - 7, 6.5, 8, 0, 0, TAU); g.fill(); } else { g.arc(x, y - 5, 8, Math.PI, 0); g.closePath(); g.fill(); g.strokeStyle = color; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 8, y - 5); g.lineTo(x, y + 4); g.lineTo(x + 8, y - 5); g.stroke(); }
-    put(v, b, x, y - 6, 9, { on, name: on || named.has(b.id) ? height(b) : '', color: INK, rank: 1 });
-  }
 }

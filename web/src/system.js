@@ -21,7 +21,7 @@ export function probeAt(S, b, d) {
 export function move(S, d) {
   const E = deep.planet('Earth', d), G = turn(d), at = new Map();
   for (const b of S.bodies) if (b.group !== 'moon') {
-    if (b.probe) b.v = probeAt(S, b, d).slice(0, 3); else if (b.group !== 'star' && !b.at) b.v = deep.along(pathOf(S, b, d));
+    if (b.group === 'probe') b.v = probeAt(S, b, d).slice(0, 3); else if (b.group !== 'star' && !b.at) b.v = deep.along(pathOf(S, b, d));
     at.set(b.name, b.v);
   }
   for (const b of S.bodies) {

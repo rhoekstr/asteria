@@ -18,13 +18,13 @@ const listen = (n, f) => (on[n] ||= []).push(f), real = new Set(text('web/index.
 const at = id => real.has(id) ? found[id] ||= new Thing() : null;
 define('Path2D', class {}); define('window', globalThis); define('innerHeight', 800); define('devicePixelRatio', 1);
 define('document', { getElementById: at, querySelector: () => new Thing(), querySelectorAll: () => [], createElement: tag => tag === 'canvas' ? { getContext: () => canvas } : { innerHTML: '', content: { children: [1] } }, addEventListener: (n, f) => { (listed.get(n) || listed.set(n, []).get(n)).push(f); }, activeElement: null, hidden: false });
-define('matchMedia', () => ({ matches: false, addEventListener() {} })); define('ResizeObserver', class { observe() {} }); define('getComputedStyle', () => ({})); define('scrollBy', () => {});
+define('matchMedia', () => ({ matches: false, addEventListener() {} })); define('ResizeObserver', class { observe() {} }); define('getComputedStyle', () => ({})); define('scrollBy', () => {}); define('scrollTo', () => {});
 define('addEventListener', listen); define('removeEventListener', () => {}); define('requestAnimationFrame', f => waiting.push(f)); define('setInterval', () => 0);
 define('navigator', { onLine: true, permissions: { query: async () => ({ state: 'denied' }) } });
 const kept = new Map(); define('localStorage', { getItem: k => kept.get(k) ?? null, setItem: (k, x) => kept.set(k, String(x)), removeItem: k => kept.delete(k), clear: () => kept.clear() });
 const steps = [{ hash: '', state: null }]; let step = 0; const hashOf = u => u.startsWith('#') ? u : '';
-define('location', { get hash() { return steps[step].hash; }, pathname: '/', search: '' });
-define('history', { get state() { return steps[step].state; }, pushState: (state, _, u) => { steps.length = ++step; steps.push({ hash: hashOf(u), state }); }, replaceState: (state, _, u) => { steps[step] = { hash: hashOf(u), state }; } });
+define('location', { get hash() { return steps[step].hash; }, get href() { return steps[step].hash || '/'; }, pathname: '/', search: '' });
+define('history', { get state() { return steps[step].state; }, pushState: (state, _, u) => { steps.length = ++step; steps.push({ hash: hashOf(u), state }); }, replaceState: (state, _, u) => { steps[step] = { hash: hashOf(u), state }; }, back: () => setTimeout(() => { step--; on.popstate.forEach(f => f()); }) });
 define('fetch', async url => {
   asked.push(url); if (url.includes('crowd') && gate.crowd) await gate.crowd;
   if (url.endsWith('feeds.json')) return { ok: true, json: async () => flags, text: async () => JSON.stringify(flags) };
@@ -51,7 +51,7 @@ export async function choose(filter, value) { fire('panel', 'change', { target: 
 export async function zoom(key, times = 1, repeat = false) { for (let i = 0; i < times; i++) { fire('c', 'keydown', { key, repeat }); await wait(5); } }
 export async function wheel(deltaY) { fire('c', 'wheel', { deltaY, deltaMode: 0 }); await wait(5); }
 /** Tap the picture at a point. */
-export function tap(x, y, pointerType = 'touch') { const e = { pointerId: 1, clientX: x, clientY: y + 10, pointerType }; fire('c', 'pointerdown', e); fire('c', 'pointerup', e); }
+export function tap(x, y, pointerType = 'touch') { const e = { pointerId: 1, clientX: x, clientY: y + 10, pointerType }; fire('c', 'pointerdown', e); fire('c', 'pointerup', e); fire('c', 'click', e); }
 export const words = id => at(id).title;
 export async function browser(by) { step += by; on.popstate.forEach(f => f()); await wait(20); }
 let nav; const plain = document.querySelector; document.querySelector = q => q === 'nav' ? nav ||= new Thing() : plain(q);

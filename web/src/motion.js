@@ -28,5 +28,5 @@ export function straighten(S, k, home) {
 }
 /** Move part of the way to a point, the short way round. Gives back how far off it still is, in degrees. */
 export function follow(cam, to, k) {
-  if (!to) return 0; const east = ((to.lon - cam.lon) % 360 + 540) % 360 - 180, north = to.lat - cam.lat; cam.lon += east * k; cam.lat += north * k; return (Math.abs(east) + Math.abs(north)) * (1 - k);
+  const east = ((to.lon - cam.lon) % 360 + 540) % 360 - 180, north = to.lat - cam.lat; cam.lon += east * k; cam.lat += north * k; return (Math.abs(east) + Math.abs(north)) * (1 - k);
 }

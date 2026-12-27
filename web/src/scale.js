@@ -11,7 +11,7 @@ const FIRM = .5, PAUSE = 600, FORGET = 1000;                                 // 
 export const way = (from, to) => SCALE.includes(from) && SCALE.includes(to) ? Math.sign(SCALE.indexOf(from) - SCALE.indexOf(to)) : 0;
 /** With something other than Earth or the Moon chosen in the solar system, zooming in looks closer at that instead of coming home. */
 const away = S => S.view === 'solar' && S.sel && !['Earth', 'Moon'].includes(S.sel.name);
-export const beyond = (S, closer) => S.view === 'ride' || closer && away(S) ? null : along(S)[along(S).indexOf(S.view) + (closer ? -1 : 1)] || null;
+const beyond = (S, closer) => S.view === 'ride' || closer && away(S) ? null : along(S)[along(S).indexOf(S.view) + (closer ? -1 : 1)] || null;
 const range = S => away(S) ? [1, CLOSE * 2.5] : RANGE[S.view];
 const level = S => S.view === 'solar' ? S.sun.to : S.view === 'ride' ? S.eye.zoom : S.view === 'sky' ? 1 : S.zoomTo;
 function set(S, x) { if (S.view === 'solar') S.sun.to = x; else if (S.view === 'ride') S.eye.zoom = x; else S.zoomTo = x; }

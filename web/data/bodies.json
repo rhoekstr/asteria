@@ -571,7 +571,6 @@
  },
  "Voyager 1": {
   "group": "probe",
-  "probe": true,
   "far": true,
   "text": "The farthest thing people have ever built. It passed one light-day from Earth on November 18, 2026, four days after its data stopped making it back. Engineers got it talking again, and its science reached Earth once more on December 19.",
   "source": [
@@ -585,7 +584,6 @@
  },
  "Voyager 2": {
   "group": "probe",
-  "probe": true,
   "far": true,
   "text": "The only spacecraft to visit Uranus and Neptune. Like its twin, it carries a golden record of sounds from Earth.",
   "source": "https://science.nasa.gov/mission/voyager/voyager-2/",
@@ -596,7 +594,6 @@
  },
  "Pioneer 10": {
   "group": "probe",
-  "probe": true,
   "far": true,
   "text": "The first to fly past Jupiter. Last heard from in 2003, and still coasting.",
   "source": "https://science.nasa.gov/mission/pioneer-10/",
@@ -606,7 +603,6 @@
  },
  "Pioneer 11": {
   "group": "probe",
-  "probe": true,
   "far": true,
   "text": "The first to fly past Saturn. Last heard from in 1995.",
   "source": "https://science.nasa.gov/mission/pioneer-11/",
@@ -616,7 +612,6 @@
  },
  "New Horizons": {
   "group": "probe",
-  "probe": true,
   "far": true,
   "text": "Gave us our first close look at Pluto in 2015, then kept going.",
   "source": "https://science.nasa.gov/mission/new-horizons/",
@@ -626,7 +621,6 @@
  },
  "Lucy": {
   "group": "probe",
-  "probe": true,
   "text": "Now among the asteroids that share Jupiter's path. It is due at the first of them in August 2027.",
   "checked": "2026-12-26",
   "source": [
@@ -639,7 +633,6 @@
  },
  "Psyche": {
   "group": "probe",
-  "probe": true,
   "text": "On its way to an asteroid rich in metal, due in 2029.",
   "checked": "2026-12-26",
   "source": "https://science.nasa.gov/mission/psyche/",
@@ -649,7 +642,6 @@
  },
  "Europa Clipper": {
   "group": "probe",
-  "probe": true,
   "text": "Flew past Earth on December 3, 2026 for a last push toward Jupiter. It is due in April 2030, to study a moon with an ocean under its ice.",
   "checked": "2026-12-26",
   "source": "https://science.nasa.gov/mission/europa-clipper/",
@@ -659,7 +651,6 @@
  },
  "JUICE": {
   "group": "probe",
-  "probe": true,
   "text": "Europe's mission to Jupiter's icy moons, due in 2031.",
   "checked": "2026-12-26",
   "source": "https://www.esa.int/articles/juice-to-fly-past-earth-for-third-gravity-assist",
@@ -669,7 +660,6 @@
  },
  "Parker Solar Probe": {
   "group": "probe",
-  "probe": true,
   "text": "The fastest thing ever built. It dives through the Sun's outer atmosphere at up to 430,000 miles an hour.",
   "checked": "2026-12-26",
   "source": "https://science.nasa.gov/science-research/heliophysics/nasas-parker-solar-probe-makes-history-with-closest-pass-to-Sun",
@@ -679,7 +669,6 @@
  },
  "Starman's Tesla": {
   "group": "probe",
-  "probe": true,
   "text": "A real car with a mannequin at the wheel, launched in 2018 and still circling the Sun.",
   "source": "https://www.space.com/spacex-starman-tesla-falcon-heavy-first-orbit-sun.html"
  },

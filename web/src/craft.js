@@ -1,14 +1,7 @@
-/* Cartoons of spacecraft, each after the real one. One set of shapes serves the picture and the cards.
+/* Cartoons of spacecraft, each after the real one. These have left Earth. The ones around it are in craft-near.js. One set of shapes serves the picture and the cards.
    Each shape is [path, fill, line]. The middle is 0,0 and nothing goes past 60 across or 40 up. No gold: that means you, or the thing you chose. */
-const PALE = '#efeaff', GRAY = '#b9b1d6', DIM = '#7d74ac', DARK = '#453c74', FOIL = '#c08f74', CELL = '#5f74d8', CELL2 = '#8fa2f2', RED = '#d9546a';
-const box = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}Z`, disc = (x, y, r, q = r) => `M${x - r} ${y}a${r} ${q} 0 1 0 ${2 * r} 0a${r} ${q} 0 1 0 ${-2 * r} 0Z`, rod = (...p) => 'M' + p.join('L');
-const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
-/** A solar wing: a blue panel with its cells marked. */
-const wing = (x, y, w, h, across = Math.max(2, Math.round(w / 9))) => [[box(x, y, w, h), CELL, PALE], [many(across - 1, i => `M${x + w * (i + 1) / across} ${y}v${h}`) + `M${x} ${y + h / 2}h${w}`, null, CELL2]];
-/** A round wing made of slices, like a paper fan. */
-const fan = (x, y, r) => [[disc(x, y, r), CELL, PALE], [many(10, i => { const a = i * Math.PI / 5; return `M${x} ${y}L${(x + r * Math.cos(a)).toFixed(1)} ${(y + r * Math.sin(a)).toFixed(1)}`; }), null, CELL2]];
-/** A dish seen from a little to one side. */
-const dish = (x, y, r, q = r * .42) => [[disc(x, y, r, q), PALE, GRAY], [disc(x, y + q * .12, r * .62, q * .55), GRAY], [rod(`${x - r * .45} ${y}`, `${x} ${y - q - 7}`, `${x + r * .45} ${y}`), null, PALE], [disc(x, y - q - 7, 2.2), PALE]];
+import { PALE, GRAY, DIM, DARK, FOIL, CELL, RED, box, disc, rod, many, wing, fan, dish } from './parts.js';
+import { nearOf } from './craft-near.js';
 
 const SHAPES = {
   voyager: [[rod('8 6', '58 -20'), null, GRAY], [many(5, i => `M${18 + i * 9} ${-1.5 - i * 4.7}l4 5`), null, DIM], [rod('-8 8', '-38 22'), null, GRAY], [box(-50, 17, 16, 9), DARK, GRAY], [many(3, i => `M${-46 + i * 4} 17v9`), null, DIM], [rod('-4 12', '-20 38'), null, GRAY], [rod('0 12', '8 39'), null, GRAY],
@@ -23,7 +16,7 @@ const SHAPES = {
   car: [['M-52 14C-52 4 -44 1 -30 -1L-16 -3C-8 -14 4 -16 15 -14L26 -3C40 -2 51 2 52 13C52 19 48 20 44 20H-46C-50 20 -52 18 -52 14Z', RED, '#ffb3bd'], ['M-14 -3C-7 -12 2 -14 8 -13.500L9 -3Z', '#a9d8ff', PALE], ['M12 -3L13 -13L23 -3Z', DARK], [disc(4, -9, 5.5), PALE, GRAY], [disc(2.5, -9, 2.8, 3.2), DARK], ['M-1 -3C0 -5 9 -5 11 -3Z', PALE], [disc(-32, 19, 9.5), DARK, GRAY], [disc(-32, 19, 4), GRAY], [disc(33, 19, 9.5), DARK, GRAY], [disc(33, 19, 4), GRAY], [disc(-49, 9, 2.2), PALE], [rod('16 5', '27 5'), null, '#ffb3bd']],
 };
 const LIKE = { 'Voyager 1': 'voyager', 'Voyager 2': 'voyager', 'Pioneer 10': 'pioneer', 'Pioneer 11': 'pioneer', 'New Horizons': 'horizons', Lucy: 'lucy', Psyche: 'psyche', 'Europa Clipper': 'clipper', JUICE: 'juice', 'Parker Solar Probe': 'parker', "Starman's Tesla": 'car' };
-export const craftOf = x => SHAPES[LIKE[x.name]] || null;
+export const craftOf = x => x.mm ? nearOf(x) : SHAPES[LIKE[x.name]] || null;
 
 /** On the picture. `size` is half its width. */
 const paths = new Map(), path = d => { if (!paths.has(d)) paths.set(d, new Path2D(d)); return paths.get(d); };
@@ -33,5 +26,5 @@ export function sketch(g, shapes, x, y, size, back) {
   for (const [d, fill, line] of shapes) { if (fill) { g.fillStyle = fill; g.fill(path(d)); } if (line) { g.strokeStyle = line; g.lineWidth = Math.max(1.2, 45 / size); g.stroke(path(d)); } }
   g.restore();
 }
-/** On a card. */
-export const picture = shapes => `<svg class="craft" viewBox="-64 -44 128 88" aria-hidden="true" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">${shapes.map(([d, fill, line]) => `<path d="${d}" fill="${fill || 'none'}"${line ? ` stroke="${line}"` : ''}/>`).join('')}</svg>`;
+/** On a card. A small one sits beside the words. */
+export const picture = (shapes, small) => `<svg class="craft${small ? ' small' : ''}" viewBox="-64 -44 128 88" aria-hidden="true" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">${shapes.map(([d, fill, line]) => `<path d="${d}" fill="${fill || 'none'}"${line ? ` stroke="${line}"` : ''}/>`).join('')}</svg>`;

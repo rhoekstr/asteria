@@ -15,7 +15,7 @@ export const apart = (a, b) => Math.acos(Math.max(-1, Math.min(1, Math.sin(a.el 
 export function reader(declination) {
   let north = null, now = null, sure = true;                                 // north: what to add to the motion sensors' own zero
   return (e, screen = 0) => {
-    if (e.alpha === null || e.beta === null || e.gamma === null || e.alpha === undefined) return null;
+    if (e.alpha == null || e.beta === null || e.gamma === null) return null;
     if (typeof e.webkitCompassHeading === 'number') {                        // iPhone
       const off = e.webkitCompassAccuracy; sure = !(off < 0 || off > 25);
       if (!(e.webkitCompassHeading >= 0)) return { ready: false, sure: false };

@@ -25,7 +25,7 @@ export function kind(S) {
   if (S.topic === 'a') return S.crowd || [];
   return S.sats.filter(s => S.topic ? s.topics.includes(S.topic) : /[lhwgp]/.test(s.topics));
 }
-/** The best known first, then ones with a story, then the rest by kind. */
+/** The best known first, with those in your sky at the top, then ones with a story, then the rest by kind. */
 const rank = s => 'lhwgp'.indexOf([...'lhwgp'].find(k => s.topics.includes(k)));
 const ORDER = { h: (a, b) => a.year - b.year, f: (a, b) => a.low - b.low };
 /** In Sky, only what is up counts. */
@@ -36,7 +36,7 @@ export function chosen(S, d) {
   if (had?.key === key && Math.abs(d - had.at) < 1 / 1440) return had.list;
   const G = turn(d), [, from, to] = HEIGHTS[f.high] || [], el = new Map(), high = s => { if (!el.has(s)) el.set(s, elevation(S, s, d, G)); return el.get(s); };
   const list = kind(S).filter(s => (!f.high || s.a - RE >= from && s.a - RE < to) && (!f.who || (S.topic === 'a' ? family(s) : s.owner) === f.who) && (!only || high(s) > 0));
-  if (S.topic !== 'a' || only) list.sort(ORDER[S.topic] || (S.topic ? (a, b) => high(b) - high(a) : (a, b) => rank(a) - rank(b)));
+  if (S.topic !== 'a' || only) list.sort(ORDER[S.topic] || (S.topic ? (a, b) => high(b) - high(a) : (a, b) => rank(a) - rank(b) || (high(b) > 0) - (high(a) > 0)));
   S.picked = { key, at: d, list }; return list;
 }
 

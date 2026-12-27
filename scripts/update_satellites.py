@@ -4,14 +4,13 @@ Run a few times a day at most. CelesTrak updates every two hours and blocks peop
 Uses the CSV form, because the old two-line form ran out of catalog numbers in July 2026.
 If anything looks wrong it stops and leaves the old files alone.
 """
-import argparse
 import csv
 import datetime as dt
 import io
 import json
-import pathlib
+import math
+import statistics
 import time
-import urllib.error
 import urllib.request
 
 import groups
@@ -22,12 +21,11 @@ ZERO = dt.datetime(2026, 12, 26)  # day zero, shared with web/src/orbit.js
 HEAD = "id,name,epoch,inc,raan,ecc,argp,ma,mm,ndot".split(",")
 FEWEST = {"satellites": 10000, "GPS satellites": 24, "catalog entries": 40000}  # fewer than this means a bad download
 SHRINK = .9  # so does losing a tenth of the satellites since last time
-REST = 7  # hours to leave CelesTrak alone after a good refresh
+REST = 5  # hours to leave CelesTrak alone after a good refresh. GitHub starts the three daily runs up to six hours late, so two can come close together
+OLD = 3  # days. If the usual orbit is older than this, the download is not today's
 
 
-def fetch(path, local):
-    if local:
-        return (pathlib.Path(local) / path.split("/")[-1].replace("?", "_").replace("&", "_").replace("=", "-")).read_text()
+def fetch(path):
     req = urllib.request.Request(BASE + path, headers={"User-Agent": "Asteria (asteria.awrylabs.com)"})
     with urllib.request.urlopen(req, timeout=90) as r:
         text = r.read().decode("utf-8")
@@ -47,6 +45,15 @@ def row(r):
     ndot = float(r["MEAN_MOTION_DOT"])
     return [int(r["NORAD_CAT_ID"]), r["OBJECT_NAME"].replace(",", " ").replace(" [DTC]", "").strip(), round(epoch, 5), f("INCLINATION", 3), f("RA_OF_ASC_NODE", 3),
             f("ECCENTRICITY", 6), f("ARG_OF_PERICENTER", 3), f("MEAN_ANOMALY", 3), f("MEAN_MOTION", 7), f"{ndot:.8f}".rstrip("0") if abs(ndot) > 1e-7 else 0]
+
+
+def sound(r):
+    """False for a row with a number that cannot be right. One such row could break the picture."""
+    try:
+        v = [x for i, x in enumerate(row(r)) if i != 1]
+    except (KeyError, TypeError, ValueError):
+        return False
+    return all(math.isfinite(float(x)) for x in v) and 0 <= v[4] < 1 and v[7] > 0
 
 
 def old_rows():
@@ -85,33 +92,35 @@ def enough(what, count, least=0):
 
 
 def main():
-    a = argparse.ArgumentParser()
-    a.add_argument("--local", help="folder of saved downloads, for testing")
-    a = a.parse_args()
     last = json.loads((DATA / "updated.json").read_text())
     now = dt.datetime.now(dt.timezone.utc)
     hours = (now - dt.datetime.fromisoformat(last["orbits"].replace("Z", "+00:00"))).total_seconds() / 3600
-    if hours < REST and not a.local:
+    if hours < REST:
         print(f"Orbits are {hours:.1f} hours old. Leaving CelesTrak alone.")
         return
     gp = "/NORAD/elements/gp.php?"
-    active = read(fetch(gp + "GROUP=active&FORMAT=csv", a.local))
+    active = {n: r for n, r in read(fetch(gp + "GROUP=active&FORMAT=csv")).items() if sound(r)}
     enough("satellites", len(active), last["count"] * SHRINK)
-    gps = set(read(fetch(gp + "GROUP=gps-ops&FORMAT=csv", a.local)))
+    age = (now.replace(tzinfo=None) - ZERO).total_seconds() / 86400 - statistics.median(row(r)[2] for r in active.values())
+    if age > OLD:
+        raise SystemExit(f"The usual orbit is {age:.0f} days old. Keeping the old files.")
+    gps = set(read(fetch(gp + "GROUP=gps-ops&FORMAT=csv")))
     enough("GPS satellites", len(gps))
-    catalog = {int(r["NORAD_CAT_ID"]): r for r in csv.DictReader(io.StringIO(fetch("/pub/satcat.csv", a.local)))}
+    catalog = {int(r["NORAD_CAT_ID"]): r for r in csv.DictReader(io.StringIO(fetch("/pub/satcat.csv")))}
     enough("catalog entries", len(catalog))
     before, kept, refused = old_rows(), [], False
     for num in sorted((groups.STORIES | groups.HIGHLIGHTS) - set(active)):  # silent satellites are not in the active list
         try:
             if refused:
                 raise OSError("CelesTrak has already turned us away")
-            active.update(read(fetch(gp + f"CATNR={num}&FORMAT=csv", a.local)))
+            active.update(read(fetch(gp + f"CATNR={num}&FORMAT=csv")))
         except (OSError, ValueError) as e:
-            refused = refused or isinstance(e, urllib.error.HTTPError) and e.code in (403, 429)
+            refused = refused or isinstance(e, OSError)  # a refusal or a silence: either way, stop asking
             if num in before:
                 kept.append(num)
-    today = dt.date.today() if not a.local else dt.date(2026, 12, 25)
+                down = catalog.get(num, {}).get("DECAY_DATE")
+                print(f"::warning::No new orbit for {before[num]['name']} ({num}). " + (f"It came down on {down}, so take it out of stories.json." if down else "Showing the last one."))
+    today = dt.date.today()
     recent = (today - dt.timedelta(days=90)).isoformat()
     core, crowd = [], []
     for num, r in sorted(active.items()):
@@ -129,7 +138,7 @@ def main():
     core += [list(before[n].values()) for n in kept]
     missing = groups.HIGHLIGHTS - {x[0] for x in core} - set(kept)
     if missing:
-        print("Warning: these highlights are gone and need replacing in stories.json:", sorted(missing))
+        print("::warning::These highlights are gone and need replacing in stories.json:", sorted(missing))
     write_all({
         "core.csv": table(HEAD + ["topics", "launched", "owner"], core),
         "crowd.csv": table(HEAD + ["kind"], crowd),

@@ -4,6 +4,10 @@ const raw = { serial: 'Y1', lat: 38, lon: -85, alt: 20000, vel_v: 5, vel_h: 20, 
 test('volunteers names and positions never get past the door', () => { const t = JSON.stringify(b.tidy(raw)); assert.ok(!/uploader|N0CALL|38\.1/.test(t)); });
 test('broken readings are dropped', () => { assert.equal(b.tidy(raw).temp, null); assert.equal(b.tidy({ ...raw, lat: 0, lon: 0 }), null); assert.equal(b.tidy({ ...raw, lat: 'x' }), null); });
 test('rising, falling and landed', () => { assert.deepEqual([[20000, 5], [20000, -9], [20000, null], [400, -5], [400, 5]].map(([alt, up]) => b.state({ alt, up })), ['up', 'falling', 'unknown', 'down', 'up']); });
+test('an old balloon reading is not passed off as news', () => {
+  const at = Date.parse('2026-12-26T06:00:00Z'), old = (up, minutes) => b.state({ alt: 9000, up, time: new Date(at - minutes * min).toISOString() }, at);
+  assert.equal(old(-10, 30), 'down'); assert.equal(old(5, 120), 'quiet');
+});
 test('the saved evening shows each balloon as it was last heard', () => { const { balloons } = json('web/data/balloons-sample.json'), flying = balloons.filter(x => !['down', 'quiet'].includes(b.stateIn({ sample: true }, x))); assert.ok(flying.length >= 5, `${flying.length} in the air`); });
 test('we ask about whole degrees only', () => assert.ok(b.askUrl({ lat: 38.2527, lon: -85.7585 }).includes('lat=38&lon=-86&')));
 test('launch waves are at 11:00 and 23:00 Greenwich time', () => { assert.equal(b.nextWave(Date.UTC(2026, 11, 26, 5)).toISOString(), '2026-12-26T11:00:00.000Z'); assert.equal(b.nextWave(Date.UTC(2026, 11, 26, 11, 30)).toISOString(), '2026-12-26T23:00:00.000Z'); });
@@ -13,6 +17,12 @@ async function pretend(fn) {
   globalThis.fetch = async () => { web.asked++; if (!web.status) throw new TypeError('no network'); return { ok: web.status === 200, status: web.status, json: async () => web.body, text: async () => 'busy' }; };
   try { await fn(web); } finally { globalThis.fetch = was; }
 }
+/** Runs fn with a pretend live feed. `line.ws` is the last socket opened. */
+async function phone(fn) {
+  const was = globalThis.WebSocket, line = {}; globalThis.WebSocket = class { constructor() { line.ws = this; this.readyState = 1; } send() {} close() { this.readyState = 3; this.onclose(); } };
+  try { await fn(line); } finally { globalThis.WebSocket = was; }
+}
+const say = (line, ...bytes) => line.ws.onmessage({ data: new Uint8Array(bytes).buffer }), REFUSED = [0x20, 2, 0, 5];
 const home = { lat: 38, lon: -85 }, min = 6e4;
 test('one request in ten minutes, even when several start together', () => pretend(async web => {
   await Promise.all([1, 2, 3, 4].map(() => b.load(home, 1e6, web.store))); await b.load(home, 1e6 + 5 * min, web.store); assert.equal(web.asked, 1);
@@ -24,13 +34,12 @@ test('after a failure we ask nobody for ten minutes, wherever they look', () => 
   web.status = 500; for (const [lat, after] of [[38, 0], [38, 1], [10, 2], [50, 9]]) await assert.rejects(b.load({ lat, lon: 0 }, 1e6 + after * min, web.store)); assert.equal(web.asked, 1);
   web.status = 200; await b.load(home, 1e6 + 11 * min, web.store); assert.equal(web.asked, 2);
 }));
-test('blocked storage does not mean more requests', () => pretend(async web => { const pl = { lat: 1, lon: 1 }; for (const broken of [null, { getItem: () => null, setItem() { throw new Error('full'); } }]) { web.asked = 0; const at = broken ? 1e9 : 1e6; await b.load(pl, at, broken); await b.load(pl, at + min, broken); assert.equal(web.asked, 1); web.store.setItem('x', 1); } assert.equal(web.asked, 1); }));
+test('blocked storage does not mean more requests', () => pretend(async web => { const pl = { lat: 1, lon: 1 }; for (const broken of [null, { getItem: () => null, setItem() { throw new Error('full'); } }]) { web.asked = 0; const at = broken ? 1e9 : 1e6; await b.load(pl, at, broken); await b.load(pl, at + min, broken); assert.equal(web.asked, 1); } }));
 test('a refused live feed never opens a connection', () => pretend(async web => { web.status = 429; const states = []; b.follow('Y1', () => {}, () => {}, s => states.push(s), web.store); await new Promise(r => setTimeout(r, 5)); assert.deepEqual(states, ['closed']); assert.equal(web.asked, 1); }));
 test('a balloon name can never widen the live feed', () => { for (const serial of ['#', '+', 'a/b']) assert.equal(b.tidy({ ...raw, serial }), null); });
-test('hanging up is final, and a refusal is not overwritten', () => {
-  const was = globalThis.WebSocket; let ws; globalThis.WebSocket = class { constructor() { ws = this; this.readyState = 1; } send() {} close() { this.readyState = 3; this.onclose(); } };
-  try { const heard = []; m.listen('wss://x', ['t'], () => {}, s => heard.push(s)); ws.onmessage({ data: new Uint8Array([0x20, 2, 0, 5]).buffer }); assert.deepEqual(heard, ['refused']); const quiet = []; m.listen('wss://x', ['t'], () => {}, s => quiet.push(s))(); assert.deepEqual(quiet, []); } finally { globalThis.WebSocket = was; }
-});
+test('hanging up is final, and a refusal is not overwritten', () => phone(line => {
+  const heard = []; m.listen('wss://x', ['t'], () => {}, s => heard.push(s)); say(line, ...REFUSED); assert.deepEqual(heard, ['refused']); const quiet = []; m.listen('wss://x', ['t'], () => {}, s => quiet.push(s))(); assert.deepEqual(quiet, []);
+}));
 test('we never poll, and never call the closed predictions service', () => { const code = f => text('web/src/' + f).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); assert.ok(!/setInterval|\/predictions/.test(code('balloons.js'))); for (const [timer] of code('main.js').matchAll(/setInterval\(.*$/gm)) assert.ok(!/alloons|fetch|load/.test(timer)); });
 test('the landing spot is read from the live feed', () => assert.deepEqual(b.landing({ last_position: [-83.9, 38.9], data: [{ time: 1, lat: 38, lon: -85 }, { time: 2, lat: 38.9, lon: -83.9 }] }), { lat: 38.9, lon: -83.9, time: 2000, path: [[38, -85], [38.9, -83.9]] }));
 test('connect packet has the right bytes', () => assert.deepEqual([...m.connectPacket('A')], [0x10, 13, 0, 4, 77, 81, 84, 84, 4, 2, 0, 60, 0, 1, 65]));
@@ -51,19 +60,15 @@ test('readings from hours ago are not brought back', () => pretend(async web => 
 test('while we wait, following asks for nothing either', () => pretend(async web => {
   web.status = 403; await assert.rejects(b.load(home, Date.now(), web.store)); const heard = []; b.follow('Y1', () => {}, () => {}, s => heard.push(s), web.store); await new Promise(r => setTimeout(r, 5)); assert.deepEqual(heard, ['closed']); assert.equal(web.asked, 1);
 }));
-test('nonsense on the live feed closes it once', () => {
-  const was = globalThis.WebSocket; let ws; globalThis.WebSocket = class { constructor() { ws = this; this.readyState = 1; } send() {} close() { this.readyState = 3; this.onclose(); } };
-  try { const heard = []; m.listen('wss://x', ['t'], () => {}, s => heard.push(s)); ws.onmessage({ data: new Uint8Array([0x30, 255, 255, 255, 255, 255, 1]).buffer }); assert.deepEqual(heard, ['closed']); } finally { globalThis.WebSocket = was; }
-});
+test('nonsense on the live feed closes it once', () => phone(line => {
+  const heard = []; m.listen('wss://x', ['t'], () => {}, s => heard.push(s)); say(line, 0x30, 255, 255, 255, 255, 255, 1); assert.deepEqual(heard, ['closed']);
+}));
 test('a slow success does not forget that another request was refused', () => pretend(async web => {
   const was = globalThis.fetch; let slow; globalThis.fetch = u => String(u).includes('lat=38') ? (web.asked++, new Promise(r => { slow = r; })) : was(u);
   const one = b.load(home, 1e6, web.store); web.status = 429; await assert.rejects(b.load({ lat: 10, lon: 0 }, 1e6 + 1, web.store)); slow({ ok: true, status: 200, json: async () => ({ Y1: raw }) }); await one;
   await assert.rejects(b.load({ lat: 50, lon: 0 }, 1e6 + min, web.store)); assert.equal(web.asked, 2);
 }));
-test('a live feed that refuses us is left alone too', () => pretend(async web => {
-  const was = globalThis.WebSocket; let ws; globalThis.WebSocket = class { constructor() { ws = this; this.readyState = 1; } send() {} close() { this.readyState = 3; this.onclose(); } };
-  try {
-    const heard = [], tap = async () => { b.follow('Y1', () => {}, () => {}, s => heard.push(s), web.store); await new Promise(r => setTimeout(r, 5)); };
-    await tap(); ws.onmessage({ data: new Uint8Array([0x20, 2, 0, 5]).buffer }); await tap(); await tap(); assert.deepEqual(heard, ['refused', 'closed', 'closed']); assert.equal(web.asked, 1);
-  } finally { globalThis.WebSocket = was; }
-}));
+test('a live feed that refuses us is left alone too', () => pretend(web => phone(async line => {
+  const heard = [], tap = async () => { b.follow('Y1', () => {}, () => {}, s => heard.push(s), web.store); await new Promise(r => setTimeout(r, 5)); };
+  await tap(); say(line, ...REFUSED); await tap(); await tap(); assert.deepEqual(heard, ['refused', 'closed', 'closed']); assert.equal(web.asked, 1);
+})));

@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { json, text } from './helpers.js'; import { rows, probeDays } from '../web/src/data.js'; import { onward } from '../web/src/onward.js'; import * as things from '../web/src/things.js'; import { people } from '../web/src/system.js';
-import * as motion from '../web/src/motion.js'; import { state } from '../web/src/balloons.js'; import { toDays } from '../web/src/orbit.js'; import { setZone, clock, whereabouts } from '../web/src/words.js';
+import * as motion from '../web/src/motion.js'; import { toDays } from '../web/src/orbit.js'; import { setZone, clock, whereabouts } from '../web/src/words.js';
 const stories = json('web/data/stories.json'), sats = rows(text('web/data/core.csv')); for (const s of sats) s.text = stories.satellites[s.id]?.story;
 const worlds = { sats, bodies: people(json('web/data/bodies.json')), seen: new Set() };
 const now = toDays(Date.parse('2026-12-26T06:00:00Z'));
@@ -36,10 +36,6 @@ test('nothing turns while a hand is on it, and it carries on as soon as the hand
 test('the view stays near home while lines point there, and follows a chosen satellite the short way round', () => {
   const S = page({ topic: 'g' }); for (let i = 0; i < 20; i++) { run(S); assert.ok(Math.abs(S.cam.lon) < 30); }
   const T = run(page({ sel: { mm: 15 }, cam: { lat: 0, lon: 170 } }), 5, { lat: 10, lon: -170 }); assert.ok(Math.abs(T.cam.lon - 190) < 1 && Math.abs(T.cam.lat - 10) < 1);
-});
-test('an old balloon reading is not passed off as news', () => {
-  const at = Date.parse('2026-12-26T06:00:00Z'), b = (alt, up, minutes) => ({ alt, up, time: new Date(at - minutes * 6e4).toISOString() });
-  assert.equal(state(b(9000, -10, 2), at), 'falling'); assert.equal(state(b(9000, -10, 30), at), 'down'); assert.equal(state(b(9000, 5, 2), at), 'up'); assert.equal(state(b(9000, 5, 120), at), 'quiet');
 });
 test('a probe that kept an older position is dated by that position', () => {
   const d = probeDays({ epoch: '2026-12-26T00:00Z', behind: { B: '2026-12-19T00:00Z' }, probes: { A: [], B: [] } }); assert.equal(Math.round(d.A - d.B), 7);

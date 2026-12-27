@@ -23,7 +23,7 @@ FILES = ["core.csv", "crowd.csv", "fell.json", "updated.json"]
 
 
 def orbit(num, name="THING"):
-    return {"OBJECT_NAME": name, "EPOCH": "2026-12-26T00:00:00", "MEAN_MOTION": 15, "ECCENTRICITY": 0, "INCLINATION": 50, "RA_OF_ASC_NODE": 0,
+    return {"OBJECT_NAME": name, "EPOCH": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"), "MEAN_MOTION": 15, "ECCENTRICITY": 0, "INCLINATION": 50, "RA_OF_ASC_NODE": 0,
             "ARG_OF_PERICENTER": 0, "MEAN_ANOMALY": 0, "NORAD_CAT_ID": num, "MEAN_MOTION_DOT": 0}
 
 
@@ -35,12 +35,18 @@ def as_csv(rows):
     return out.getvalue()
 
 
-class Refresh(unittest.TestCase):
+class Copy(unittest.TestCase):
+    """Works on a copy of the data files."""
     def setUp(self):
         self.dir = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.dir)
         for f in FILES + ["probes.json"]:
             shutil.copy(ROOT / "web/data" / f, self.dir / f)
+
+
+class Refresh(Copy):
+    def setUp(self):
+        super().setUp()
         self.set_age(hours=20, count=12000)
         self.gone, self.asked = set(), []
         self.active = [orbit(n) for n in range(100000, 112000)] + [orbit(n, f"STORY {n}") for n in groups.STORIES | groups.HIGHLIGHTS]
@@ -51,7 +57,7 @@ class Refresh(unittest.TestCase):
         stamp = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
         (self.dir / "updated.json").write_text(json.dumps({"orbits": stamp, "count": count}))
 
-    def fetch(self, path, local):
+    def fetch(self, path):
         self.asked.append(path)
         if "CATNR" in path:
             raise urllib.error.HTTPError(path, 403, "no", None, None)
@@ -59,7 +65,7 @@ class Refresh(unittest.TestCase):
         return as_csv(rows)
 
     def run_it(self):
-        with mock.patch.object(sats, "DATA", self.dir), mock.patch.object(sats, "fetch", self.fetch), mock.patch.object(sys, "argv", ["x"]), contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.object(sats, "DATA", self.dir), mock.patch.object(sats, "fetch", self.fetch), contextlib.redirect_stdout(io.StringIO()):
             sats.main()
 
     def files(self):
@@ -78,11 +84,21 @@ class Refresh(unittest.TestCase):
         self.assertLessEqual(self.gone, ids)
         self.assertEqual(sum("CATNR" in p for p in self.asked), 1, "stop asking after a refusal")
 
+    def test_a_row_with_a_bad_number_is_left_out(self):
+        self.active[0].update(ECCENTRICITY="nan")
+        self.active[1].update(ECCENTRICITY="1.2")
+        self.active[2].update(MEAN_ANOMALY="")
+        self.run_it()
+        ids = {int(r["id"]) for f in ("core.csv", "crowd.csv") for r in csv.DictReader(io.StringIO(self.files()[f]))}
+        self.assertFalse(ids & {100000, 100001, 100002})
+        self.assertIn(100003, ids)
+
     def test_bad_downloads_change_nothing(self):
         before = self.files()
+        stale = [{**r, "EPOCH": "2026-09-01T00:00:00"} for r in self.active]
         good = dict(active=self.active, gps=self.gps, catalog=self.catalog)
         no_dates = [{k: v for k, v in r.items() if k != "DECAY_DATE"} for r in self.catalog]
-        for bad in (dict(active=self.active[:10500]), dict(gps=self.gps[:1]), dict(catalog=self.catalog[:1]), dict(catalog=no_dates)):
+        for bad in (dict(active=self.active[:10500]), dict(active=stale), dict(gps=self.gps[:1]), dict(catalog=self.catalog[:1]), dict(catalog=no_dates)):
             self.__dict__.update({**good, **bad})
             with self.assertRaises((SystemExit, KeyError)):
                 self.run_it()
@@ -94,9 +110,7 @@ class Refresh(unittest.TestCase):
         self.assertEqual(self.asked, [])
 
 
-class Probes(Refresh):
-    test_good_refresh = test_missing_highlight_keeps_its_last_row = test_bad_downloads_change_nothing = test_leaves_celestrak_alone_when_fresh = None
-
+class Probes(Copy):
     def ask_all(self, ask, *args):
         with mock.patch.object(groups, "WEB", self.dir), mock.patch.object(update_probes, "ask", ask), mock.patch.object(update_probes.time, "sleep"), mock.patch.object(sys, "argv", ["x", *args]), contextlib.redirect_stdout(io.StringIO()):
             update_probes.main()

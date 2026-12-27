@@ -1,8 +1,8 @@
 /* Sun, planets, moons, small worlds and deep-space probes. No libraries.
    Days (d) count from 2026-12-26 00:00 UTC. Vectors are heliocentric ecliptic J2000 in AU unless named otherwise. */
 const R = Math.PI / 180;
-export const AU = 149597870.7,
-  OB = 23.4393 * R,
+export const AU = 149597870.7;
+const OB = 23.4393 * R,
   J0 = 9855.5; // J0: days from J2000 to our day zero
 // JPL "approximate positions of the planets", 1800 to 2050: a,e,i,L,long.peri,node then change per century
 const EL = {

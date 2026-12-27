@@ -17,7 +17,7 @@ test('the small window on a card leads to riding it, and Back leads to the card'
   await b.view('globe'); await b.press('sat 20580'); assert.match(b.html(), /id="peek"/); await b.press('ride 20580'); assert.equal(b.title(), 'Riding Hubble'); assert.equal(location.hash, '#ride/20580'); await b.browser(-1); assert.equal(b.title(), 'Hubble');
 });
 test('a name chosen in the full list does not empty the next one', async () => {
-  await b.view('globe'); const all = b.count(); await b.press('topic a'); await b.wait(50); await b.choose('who', 'Starlink'); assert.match(b.count(), /of 1\d,\d+/); await b.view('ride'); await b.view('globe'); assert.equal(b.count(), all);
+  await b.view('globe'); const all = b.count(); await b.press('topic a'); await b.wait(50); await b.choose('who', 'Starlink'); assert.match(b.count(), /of \d\d,\d+/); await b.view('ride'); await b.view('globe'); assert.equal(b.count(), all);
   await b.press('topic a'); await b.choose('who', 'Starlink'); await b.browser(-1); assert.equal(b.count(), all);
 });
 test('the kind carries over to the sky', async () => { await b.view('globe'); await b.press('topic g'); await b.view('sky'); assert.equal(location.hash, '#sky/g'); assert.match(b.count(), /up now/); await b.press('topic '); });
@@ -73,6 +73,15 @@ test('a thing opened from outside its list still has its neighbors, and its list
   await b.press('back'); assert.ok(b.has('body Voyager 2')); await b.press('group moon'); await b.browser(-1); assert.equal(location.hash, '#solar/probe'); assert.ok(b.has('body Voyager 2'));
 });
 test('the buttons say where the zoom leads', async () => { await b.view('sky'); b.frames(1); assert.equal(b.words('out'), 'Zoom out to balloons'); assert.equal(b.words('in'), 'Zoom in'); });
+test('Back closes the choice of place and nothing else, and a new place leaves no step behind', async () => {
+  await b.view('globe'); await b.press('topic w'); const list = b.title(), depth = b.depth(); b.fire('place', 'click'); assert.equal(b.title(), 'Where are you?'); await b.browser(-1); assert.equal(b.title(), list); assert.equal(location.hash, '#globe/w');
+  b.fire('place', 'click'); await b.press('back'); await b.wait(20); assert.equal(b.title(), list); assert.equal(b.depth(), depth);
+  b.fire('place', 'click'); await b.press('place Chicago'); await b.wait(20); assert.equal(b.depth(), depth); assert.equal(b.title(), list); b.fire('place', 'click'); await b.press('place New York'); await b.wait(20); assert.ok(!history.state?.choosing);
+});
+test('the play button always says what it will do', async () => {
+  await b.view('globe'); await b.press('topic '); await b.wait(620); b.frames(2); const was = b.words('play'); await b.press('sat 25544'); assert.equal(b.words('play'), 'Play time forward'); await b.press('back'); assert.equal(b.words('play'), was);
+});
+test('the page title follows what is open', async () => { await b.press('sat 25544'); assert.match(document.title, /^Space Station \| Asteria$/); await b.press('back'); assert.ok(!/\|/.test(document.title)); });
 test('dragging a view offers a way to set it straight, and it works', async () => {
   for (const name of ['solar', 'sky', 'ride', 'globe']) {
     await b.view(name); await b.wait(620); b.frames(2); const button = document.getElementById('straight'), at = { pointerId: 7, pointerType: 'mouse', clientY: 200 }; assert.ok(button.hidden, `${name} starts straight`);
