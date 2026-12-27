@@ -16,7 +16,7 @@ import * as scale from './scale.js';
 import { WIDE } from './scale.js';
 import { TOPICS, chosen, narrowed, noFilter } from './browse.js';
 import { find, fits, homeOf, keyOf, nameOf, next, pick, search, surprise, typeOf } from './things.js';
-import { loadBelt, loadCore, loadCrowd, loadSample } from './data.js';
+import { loadBelt, loadCore, loadCrowd, loadJourneys, loadSample } from './data.js';
 import { render, towns } from './panel.js';
 import { esc, num, dir, clock, inZone, setZone } from './words.js';
 
@@ -71,13 +71,13 @@ function setView(name, focus = true, zoomed = false) {
   if (name === 'balloons' && !S.feeds.balloons) name = 'globe';
   const far = name === 'solar', map = name === 'balloons', r = $('slide'), from = S.opened ? S.view : null, way = scale.way(from, name), mapped = way && from !== 'solar' && from !== 'sky' && !far && !S.calm;
   if (way) keepPicture(way); closeAll(); stopPointing(); if (!TOPICAL.includes(name) && !map) { S.topic = null; S.filter.who = ''; }   // the kind survives a look at the balloons on the way
-  S.view = name; S.hold = S.calm; S.over = null; canvas.setAttribute('aria-label', name === 'ride' ? LABELS[name] : `${LABELS[name]} ${ON}`); S.stopped = null;
+  S.view = name; S.turned = S.level = false; S.hold = S.calm; S.over = null; canvas.setAttribute('aria-label', name === 'ride' ? LABELS[name] : `${LABELS[name]} ${ON}`); S.stopped = null;
   if (!zoomed || map || Math.abs(S.offset) > (far ? 525600 : 720)) S.offset = 0; if (!zoomed || map) S.playing = false;   // time that is playing carries on through a zoom
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.view === name);
   r.min = far ? -525600 : -720; r.max = far ? 525600 : 720; r.step = far ? 1440 : 1; r.value = S.offset; r.setAttribute('aria-label', far ? 'Move time, one year either way' : 'Move time, 12 hours either way');
   $('time').hidden = map; $('point').hidden = name !== 'sky' || !S.canPoint; measure(); scale.arrive(S, from, far ? 1 : rest(), zoomed);
   const home = { lon: S.place.lon, lat: Math.max(-60, Math.min(60, S.place.lat)) - (name === 'globe' ? 12 * Math.sign(S.place.lat) : 0) }; S.fly = mapped ? home : null; if (!mapped) Object.assign(S.cam, home);
-  if (map) getBalloons(focus ? 0 : 1200); if (far) needBelt();
+  if (map) getBalloons(focus ? 0 : 1200); if (far) { needBelt(); needJourneys(); }
   if (name === 'ride') board(S.ride || S.sats.find(s => s.id === 25544) || S.sats[0]);
   tick(); show(focus); mark(zoomed && S.zoomed); S.zoomed = zoomed; if (zoomed) { panel.scrollTop = 0; say(scale.announce(name, panel.querySelector('h2')?.textContent || '')); }
 }
@@ -176,6 +176,7 @@ const handling = () => performance.now() - S.handled < 8000 || !!document.active
 for (const [on, what] of [[panel, 'pointermove'], [panel, 'pointerdown'], [panel, 'scroll'], [window, 'scroll']]) on.addEventListener(what, () => { S.handled = performance.now(); }, { passive: true });
 const needCrowd = () => S.crowdJob ||= loadCrowd().then(c => { S.crowd = [...S.sats, ...c]; S.crowdFailed = false; }).catch(() => { S.crowdJob = null; S.crowdFailed = true; });
 
+const needJourneys = () => S.journeyJob ||= loadJourneys().then(j => { S.journeys = j; show(); }).catch(() => { S.journeyJob = null; });
 const needBelt = () => S.beltJob ||= loadBelt().then(b => { S.belt = b; }).catch(() => { S.beltJob = null; });
 
 // ── Balloons ──
@@ -301,10 +302,13 @@ const between = (lo, x, hi) => Math.max(lo, Math.min(hi, x));
 function zoom(k, firm = false) { S.zoomedAt = performance.now(); const on = scale.push(S, k, performance.now(), firm); if (on) setView(on, false, true); }
 /** The zoom buttons say where they lead, once this view has no more to give. */
 function gauge() {
+  if ($('straight').hidden === !!S.turned) $('straight').hidden = !S.turned;
   for (const [id, closer] of [['in', true], ['out', false]]) { const { text, off } = scale.button(S, closer), b = $(id); if (b.title !== text) { b.title = text; b.setAttribute('aria-label', text); } if (b.getAttribute('aria-disabled') !== String(off)) b.setAttribute('aria-disabled', off); }
 }
+/** Undo the turning, in whatever view this is. */
+$('straight').addEventListener('click', () => { S.turned = false; S.level = true; if (S.view === 'globe') { S.held = false; if (!S.sel) goTo(S.place); } canvas.focus({ preventScroll: true }); });
 function pan(x, y) {
-  touch(); S.held = true; S.fly = null;
+  touch(); S.held = S.turned = true; S.fly = S.level = null;
   if (S.view === 'sky') { if (!S.listening) S.face = (S.face - x * .35 + 720) % 360; }
   else if (S.view === 'ride') { const k = 60 / Math.min(v.W, v.H) / S.eye.zoom * 1.6; S.eye.yaw = (S.eye.yaw - x * k + 540) % 360 - 180; S.eye.pitch = between(-89, S.eye.pitch + y * k, ride.highest(ride.seat(S.ride, time()))); }
   else if (S.view === 'solar') { S.sun.yaw += x * .006; S.sun.tilt = between(-90, S.sun.tilt + y * .3, 90); }
@@ -386,10 +390,10 @@ function frame(now) {
   const dt = Math.min(.1, (now - before) / 1000); before = now;
   if (v.W < 80 || v.H - v.foot - v.head < 80) return;                        // not laid out yet, or too small to draw in
   const ease = S.calm ? 1 : 1 - Math.exp(-5 * dt); if (S.fly) { if (motion.follow(S.cam, S.fly, ease) < .1) S.fly = null; } else motion.step(S, now, dt, below(time()), pace());
-  S.cam.zoom *= (S.zoomTo / S.cam.zoom) ** ease; if (S.view === 'solar') aimSun(S, ease);
+  if (S.level) S.level = !motion.straighten(S, ease, S.view === 'ride' && ride.opening(ride.seat(S.ride, time()))); S.cam.zoom *= (S.zoomTo / S.cam.zoom) ** ease; if (S.view === 'solar') aimSun(S, ease);
   if (S.playing) { if (S.offset >= +$('slide').max) toNow(); else { $('slide').value = S.offset; tick(); if (now - played > 1000) { played = now; show(); } } }
   if (S.view === 'ride') { if (now - S.looked > 1000) { S.looked = now; lookAround(); } turnHead(time(), dt); }
-  draw.begin(v); v.taken.push([0, 0, v.corner, 52]); if (!$('point').hidden) v.taken.push([v.W - 170, 0, 170, 52]); v.taken.push([v.W - 64, v.H - v.foot - 104, 64, 104]); v.over = S.over; PICTURES[S.view](time()); draw.finish(v); fadeOut(now); gauge(); peek(now);
+  draw.begin(v); v.taken.push([0, 0, v.corner, 52]); if (!$('point').hidden) v.taken.push([v.W - 170, 0, 170, 52]); const tall = S.turned ? 156 : 104; v.taken.push([v.W - 64, v.H - v.foot - tall, 64, tall]); v.over = S.over; PICTURES[S.view](time()); draw.finish(v); fadeOut(now); gauge(); peek(now);
 }
 async function start() {
   let D; try { D = await loadCore(); } catch (e) { console.error(e); panel.innerHTML = '<h2>The data did not load</h2><p>Reload the page to try again.</p>'; return; }

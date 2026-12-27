@@ -2,6 +2,8 @@
 import { RAD, look, nextPass, position, sunHeight, toDays, toGround, turn, milesBetween, heading, RE } from './orbit.js';
 import * as deep from './deep.js';
 import { stateIn, nextWave } from './balloons.js';
+import { craftOf, picture } from './craft.js';
+import { journey, launched, stops } from './journey.js';
 import { esc, num, dir, clock, when, cap, day, lightTime, miles, ago, plain, whereabouts, inZone } from './words.js';
 import { nearest, search } from './place.js';
 import { owner } from './onward.js';
@@ -107,8 +109,8 @@ const views = {
       + `<p class="soft">Round balloons are climbing or holding steady. Half-round ones have popped and are coming down on a parachute. Hollow dots are down, or have gone quiet. The line shows how high.</p>` + THANKS + FOUND + CREDIT;
   },
   solar(S) {
-    const v = S.bodies.find(b => b.name === 'Voyager 1'), from = b => b.name === 'Earth' ? 'you are here' : lightTime(b.au), notes = { moon: b => b.of, belt: () => '' };
-    const inGroup = S.bodies.filter(b => groupOf(b) === S.group), sun = b => Math.hypot(...b.v), order = { moon: () => 0, probe: (a, b) => b.au - a.au }[S.group] || ((a, b) => (a.group === 'belt') - (b.group === 'belt') || sun(a) - sun(b));
+    const v = S.bodies.find(b => b.name === 'Voyager 1'), from = b => b.name === 'Earth' ? 'you are here' : lightTime(b.au), notes = { moon: b => b.of, belt: () => '', edge: () => 'the edge of its wind' };
+    const inGroup = S.bodies.filter(b => groupOf(b) === S.group), sun = b => Math.hypot(...b.v), order = { moon: () => 0, probe: (a, b) => b.au - a.au }[S.group] || ((a, b) => !!a.at - !!b.at || sun(a) - sun(b));
     return head('The solar system') + `<p>The Sun is in the middle, and distances are squeezed so that everything fits. Drag the picture, or use the arrow keys, to turn and tilt it. Choose a planet to see its moons.</p>`
       + (v ? `<p>A hello to Voyager\u00a01 takes ${lightTime(v.au)} at the speed of light. <button class="link" data-go="body Voyager 1">See where it is</button></p>` : '')
       + `<div class="chips groups" role="group" aria-label="What to list">${Object.entries(GROUPS).map(([k, g]) => `<button data-go="group ${k}" aria-pressed="${S.group === k}">${g.short}</button>`).join('')}</div><p class="soft">${GROUPS[S.group].text}</p>`
@@ -185,16 +187,20 @@ function bodyCard(S, d, b) {
   let text = b.text, extra = '';
   if (b.name === 'Moon') { const m = deep.moon(d), E = deep.planet('Earth', d), k = (1 + (m[0] * E[0] + m[1] * E[1] + m[2] * E[2]) / Math.hypot(...m) / Math.hypot(...E)) / 2, wax = E[1] * m[0] - E[0] * m[1] > 0; text = `${Math.round(k * 100)}% lit and ${wax ? 'growing toward full' : 'shrinking toward new'}.`; }
   if (b.name === 'Jupiter') { const X = v => (150 + v * 4.9).toFixed(1); extra = `<svg viewBox="0 0 300 66" role="img" aria-label="Jupiter and its four big moons as binoculars show them"><circle cx="150" cy="22" r="6" fill="${b.color}"/>${deep.jup(d).map((q, i) => `<circle cx="${X(q[1])}" cy="22" r="2.4" fill="#fff"/><text x="${X(q[1])}" y="${i % 2 ? 58 : 43}" fill="#f6f2ff" font-size="13" text-anchor="middle">${q[0]}</text>`).join('')}</svg><p class="soft">Its moons as binoculars show them from north of the equator.</p>`; }
-  const eye = inSky(b) && !['Sun', 'Neptune'].includes(b.name), { found: ev, dark } = eye ? evening(S, b.name, d) : {}, hello = d + b.au * 8.3167464 / 1440, world = S.solar.worlds[b.name], moons = b.group === 'planet' && moonsOf(S, b.name);
+  const eye = inSky(b) && !['Sun', 'Neptune'].includes(b.name), { found: ev, dark } = eye ? evening(S, b.name, d) : {}, hello = d + b.au * 8.3167464 / 1440, world = S.solar.worlds[b.name], way = S.journeys?.[b.name], craft = craftOf(b), moons = b.group === 'planet' && moonsOf(S, b.name);
+  if (craft) extra = picture(craft);
   return card(S, d, { title: b.name, text, picture: extra, rows: [
+    b.group === 'edge' && ['Its edge', `about ${miles(b.at)} from the Sun`], way && ['Launched', launched(way)],
     b.of && ['From ' + b.of, `${num(Math.round(apart(S, b) * .621371 / 100) * 100)} miles`], b.of && ['Goes round in', span(round(S, b))],
-    ...(b.name === 'Earth' || b.group === 'belt' ? [] : [[b.of || eye || b.probe ? 'From you' : 'Distance', miles(b.au)], b.probe ? ['A hello sent now', `arrives ${when(hello)}`] : ['Its light', `left ${lightTime(b.au)} ago`]]),
+    ...(b.name === 'Earth' || b.at ? [] : [[b.of || eye || b.probe ? 'From you' : 'Distance', miles(b.au)], b.probe ? ['A hello sent now', `arrives ${when(hello)}`] : ['Its light', `left ${lightTime(b.au)} ago`]]),
     (eye || b.name === 'Sun' || b.probe) && [S.offset ? 'At this time' : 'Right now', cap(whereabouts(b, true))], eye && ['Look for it', ev ? (ev.t - d < .01 ? 'Now' : cap(when(ev.t)) + `, ${dir(ev.az)}`) : dark ? 'Too near the Sun or the horizon today' : 'The sky does not get dark enough today'],
     b.width && ['Width', wide(b.width)], b.day && ['A day there', span(b.day / 24)],
     (b.group === 'planet' || world) && ['A year there', span(world ? 365.25 * world[0] ** 1.5 : 365.25 * deep.path(b.name, d)[0] ** 1.5)], b.moons && ['Known moons', num(b.moons)],
-  ], act: (S.view === 'solar' && eye && !S.offset && b.el > 0 ? `<button class="act" data-go="face ${esc(b.name)}">Show it in my sky</button>` : '') + (S.view === 'solar' && moons?.length && b.name !== 'Earth' && !S.playing ? '<p class="soft">Press Play to watch its moons go round.</p>' : '') + (b.name === 'Earth' && S.view === 'solar' ? '<button class="act" data-go="home">Zoom in to the globe</button>' : ''),
+  ], act: (S.view === 'solar' && eye && !S.offset && b.el > 0 ? `<button class="act" data-go="face ${esc(b.name)}">Show it in my sky</button>` : '') + (S.view === 'solar' && moons?.length && b.name !== 'Earth' && !S.playing ? '<p class="soft">Press Play to watch its moons go round.</p>' : '') + (b.name === 'Earth' && S.view === 'solar' ? '<button class="act" data-go="home">Zoom in to the globe</button>' : '') + (way ? story(b, way, S.info) : ''),
   after: `<p class="more">${SURPRISE}</p>` + SOURCE(b) });
 }
+/** How a probe got where it is. */
+const story = (b, way, info) => `<h3>The way it came</h3>${journey(way, b, info)}` + (way.stops.length ? facts(stops(way).map(s => [`Passed ${s.what}`, s.text])) : '');
 const wide = km => { const mi = km * .621371; return mi < 1 ? `${num(Math.round(mi * 528) * 10)} feet` : `${num(mi < 100 ? mi : mi < 1000 ? Math.round(mi / 10) * 10 : Math.round(mi / 100) * 100)} miles${km > 25512 ? `, ${num(km / 12756)} Earths across` : ''}`; };
 /** A length of time in days, in words. */
 const span = days => days < 2 ? `${(days * 24).toFixed(days * 24 < 10 ? 1 : 0)} hours` : days < 700 ? `${days < 10 ? days.toFixed(1) : num(days)} days` : days < 3650 ? `${(days / 365.25).toFixed(1)} years` : `${num(days / 365.25)} years`;

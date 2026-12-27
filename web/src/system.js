@@ -2,11 +2,11 @@
 import * as deep from './deep.js';
 import { look, toGround, turn } from './orbit.js';
 
-/** One object for each entry in bodies.json. */
+/** One object for each entry in bodies.json. The belts and the heliosphere are spread out, so they have `at`, a distance from the Sun, and no one place. */
 export const people = info => Object.entries(info).map(([name, b]) => ({ ...b, name, v: [0, 0, 0], au: 0, el: -90, az: 0 }));
 
-/** The list it is in. The Sun goes with the planets, and the belts with the asteroids. */
-export const groupOf = b => ({ star: 'planet', belt: 'small' })[b.group] || b.group;
+/** The list it is in. The Sun and its bubble go with the planets, and the belts with the asteroids. */
+export const groupOf = b => ({ star: 'planet', edge: 'planet', belt: 'small' })[b.group] || b.group;
 /** Its path around the Sun on one day, if it has one that can be drawn. */
 export const pathOf = (S, b, d) => b.group === 'planet' ? deep.path(b.name, d) : S.solar.worlds[b.name] ? deep.worldPath(S.solar.worlds[b.name], d) : null;
 /** From the middle of its planet, in AU. */
@@ -21,12 +21,12 @@ export function probeAt(S, b, d) {
 export function move(S, d) {
   const E = deep.planet('Earth', d), G = turn(d), at = new Map();
   for (const b of S.bodies) if (b.group !== 'moon') {
-    if (b.probe) b.v = probeAt(S, b, d).slice(0, 3); else if (b.group !== 'star' && b.group !== 'belt') b.v = deep.along(pathOf(S, b, d));
+    if (b.probe) b.v = probeAt(S, b, d).slice(0, 3); else if (b.group !== 'star' && !b.at) b.v = deep.along(pathOf(S, b, d));
     at.set(b.name, b.v);
   }
   for (const b of S.bodies) {
     let e; if (b.group === 'moon') { const m = aside(S, b, d), home = at.get(b.of) || E; b.v = home.map((x, i) => x + m[i]); if (b.name === 'Moon') e = m; }
-    e ||= b.v.map((x, i) => x - E[i]); b.au = Math.hypot(...e); if (b.name === 'Earth' || b.group === 'belt') continue;
+    e ||= b.v.map((x, i) => x - E[i]); b.au = Math.hypot(...e); if (b.name === 'Earth' || b.at) continue;
     Object.assign(b, look(S.place, toGround(deep.sky(e), G)));
   }
 }

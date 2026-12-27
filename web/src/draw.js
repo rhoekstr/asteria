@@ -17,7 +17,7 @@ export function put(v, item, x, y, r, { on = false, name = '', color = SOFT, ran
 export function finish(v) {
   const { g, W, H } = v, over = v.over && v.marks.find(m => m.item === v.over);
   if (over) { const r = Math.max(over.r + 4, 7); g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.arc(over.x, over.y, r, 0, TAU); g.stroke(); const known = v.labels.find(l => l.x === over.x && l.y === over.y); if (known) known.rank = -1; else say(v, nameOf(v.over), over.x, over.y, r, INK, -1); }
-  const used = v.marks.filter(m => m.r > 2).map(m => [m.x - m.r, m.y - m.r, m.r * 2, m.r * 2, m]).concat(v.taken);
+  const used = v.marks.filter(m => m.r > 2 && !m.quiet).map(m => [m.x - m.r, m.y - m.r, m.r * 2, m.r * 2, m]).concat(v.taken);
   v.labels.sort((a, b) => a.rank - b.rank);
   for (const l of v.labels) {
     g.font = `500 16px ${FACE}`; const w = g.measureText(l.text).width, d = l.r + 6;

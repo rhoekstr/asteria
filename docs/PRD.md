@@ -43,7 +43,7 @@ Each satellite's card has a small live window showing the view from it. Tapping 
 
 **Riding along** happens in real time, because satellites pass each other fast enough to see. Pause holds it still and Play carries on, live. The list of neighbors keeps its order while someone is using it. The page says that positions can be ten miles off or more, so two dots that meet are not a near miss. Only satellites can be ridden **(default)**.
 
-**Motion.** The globe and the solar system move slowly until touched, and the globe follows a chosen satellite. The pause button stops that, and is remembered. People who ask their device for less motion never get it. Play moves time forward.
+**Motion.** The globe and the solar system move slowly until touched, and the globe follows a chosen satellite. The pause button stops that, and is remembered. People who ask their device for less motion never get it. Play moves time forward. Once someone turns a view, a button beside the zoom sets it straight again.
 
 The page opens with the next thing they can see with their own eyes, such as "Look up today at 6:53 AM."
 
@@ -78,6 +78,9 @@ Weather services launch together twice a day. Each balloon climbs for about two 
 - Distance is squeezed so that Mercury and Voyager both fit. The page says so. Directions are true, so the dwarf planets' tilted, stretched paths look that way. Dragging turns and tilts it.
 - Choosing a planet moves in close. Its moons are at their real places around it, with distance squeezed again. Play then runs slowly enough to follow the nearest one.
 - One kind at a time is listed: planets, moons, dwarf planets, asteroids or probes. Only that kind and the Sun carry labels until someone taps or zooms, with two belts and Voyager 1 beside the planets. That keeps the crowded middle quiet.
+- Things look like themselves. Planets have faces up close: storms, canyons, craters and polar caps, drawn simply, with the Sun on the right side. A planet close up is seen from its sunny side. Probes are little drawings of the real craft, and Halley's Comet has a tail pointing away from the Sun, though its card says it has none this far out.
+- The heliosphere, the bubble the Sun's wind blows, is a soft glow around everything. Its round front points the way the Sun is moving through the gas between the stars. Its far side fades, because nobody has seen it. Its card shows where the Voyagers crossed.
+- A probe's card has a small map of the way it came and what it passed.
 - The belts are real asteroids, the brightest of each, but each belt is one thing to tap. Naming 1,260 rocks helps nobody.
 - Statuses change. Voyager 1 stopped returning data on November 14, 2026, and its science came back on December 19, so check its card before launch and every month after.
 

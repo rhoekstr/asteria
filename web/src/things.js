@@ -39,8 +39,8 @@ export function next(S, x, d, mine) {
   const out = Object.entries(x.see || {}); if (x.of) out.unshift([x.of, 'what it circles']);
   for (const m of S.bodies) if (m.of === x.name || x.of && m.of === x.of && m !== x) out.push([m.name, m.of === x.name ? 'one of its moons' : 'a neighbor']);
   const belt = S.bodies.find(b => b.belt && b.see?.[x.name]); if (belt && !x.see?.[belt.name]) out.push([belt.name, 'where it circles']);
-  if (out.length < 2 && x.group !== 'belt') {                                // little to say, so offer the ones on either side of it
-    const from = b => Math.hypot(...b.v), row = S.bodies.filter(b => groupOf(b) === groupOf(x) && b.group !== 'belt').sort((a, b) => from(a) - from(b)), i = row.indexOf(x);
+  if (out.length < 2 && !x.at) {                                // little to say, so offer the ones on either side of it
+    const from = b => Math.hypot(...b.v), row = S.bodies.filter(b => groupOf(b) === groupOf(x) && !b.at).sort((a, b) => from(a) - from(b)), i = row.indexOf(x);
     if (row[i - 1]) out.push([row[i - 1].name, 'the next one in toward the Sun']); if (row[i + 1]) out.push([row[i + 1].name, 'the next one farther out']);
   }
   const seen = new Set(); return out.filter(([n]) => !seen.has(n) && seen.add(n)).map(([n, why]) => ({ item: S.bodies.find(b => b.name === n), why: () => why })).filter(o => o.item);

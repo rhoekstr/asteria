@@ -512,13 +512,14 @@
  "Halley's Comet": {
   "group": "small",
   "color": "#cfe9ff",
-  "text": "Last here in 1986, and due back in 2061. It is far out beyond Neptune now, on its way in again.",
+  "text": "Last here in 1986, and due back in 2061. It is far out beyond Neptune now, on its way in again. A comet only grows its tail near the Sun. This one is drawn with its tail so that you can spot it.",
   "source": [
    "https://science.nasa.gov/solar-system/comets/1p-halley/",
    "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=1P"
   ],
   "width": 11,
-  "checked": "2026-12-26"
+  "checked": "2026-12-26",
+  "comet": true
  },
  "Asteroid belt": {
   "group": "belt",
@@ -681,5 +682,21 @@
   "probe": true,
   "text": "A real car with a mannequin at the wheel, launched in 2018 and still circling the Sun.",
   "source": "https://www.space.com/spacex-starman-tesla-falcon-heavy-first-orbit-sun.html"
+ },
+ "Heliosphere": {
+  "group": "edge",
+  "color": "#9fb4ff",
+  "text": "The bubble that the Sun’s wind blows in the thin gas between the stars. It stops about three quarters of the strongest radiation coming in from outside. Only the two Voyagers have ever crossed its edge. The front is blunt. Nobody has seen the back, so here it fades away.",
+  "source": [
+   "https://science.nasa.gov/mission/voyager/interstellar-mission/",
+   "https://www.nasa.gov/science-research/heliophysics/uncovering-our-solar-systems-shape/"
+  ],
+  "at": 120,
+  "see": {
+   "Voyager 1": "crossed the edge in 2012",
+   "Voyager 2": "crossed it in 2018",
+   "Sun": "blows the wind that fills it"
+  },
+  "checked": "2026-12-26"
  }
 }

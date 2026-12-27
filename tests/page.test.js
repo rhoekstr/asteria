@@ -73,13 +73,20 @@ test('a thing opened from outside its list still has its neighbors, and its list
   await b.press('back'); assert.ok(b.has('body Voyager 2')); await b.press('group moon'); await b.browser(-1); assert.equal(location.hash, '#solar/probe'); assert.ok(b.has('body Voyager 2'));
 });
 test('the buttons say where the zoom leads', async () => { await b.view('sky'); b.frames(1); assert.equal(b.words('out'), 'Zoom out to balloons'); assert.equal(b.words('in'), 'Zoom in'); });
+test('dragging a view offers a way to set it straight, and it works', async () => {
+  for (const name of ['solar', 'sky', 'ride', 'globe']) {
+    await b.view(name); await b.wait(620); b.frames(2); const button = document.getElementById('straight'), at = { pointerId: 7, pointerType: 'mouse', clientY: 200 }; assert.ok(button.hidden, `${name} starts straight`);
+    b.fire('c', 'pointerdown', { ...at, clientX: 100 }); b.fire('c', 'pointermove', { ...at, clientX: 180, clientY: 230 }); b.fire('c', 'pointerup', { ...at, clientX: 180, clientY: 230 }); b.frames(2); assert.ok(!button.hidden, `${name} offers it after a drag`);
+    b.fire('straight', 'click'); b.frames(60); assert.ok(button.hidden, name);
+  }
+});
 test('every planet, moon, dwarf planet, asteroid, belt and probe opens from the panel, and its picture and card are whole', async () => {
   let n = 0; await b.view('solar'); await b.wait(20);
   for (const g of ['planet', 'moon', 'dwarf', 'small', 'probe']) {
     await b.press(`group ${g}`); if (b.has('all')) await b.press('all'); const items = b.buttons('body').filter((x, i, all) => all.indexOf(x) === i && x !== 'body Voyager 1' || g === 'probe');
     for (const go of new Set(items)) { await b.press(go); n++; b.frames(8); assert.equal(b.title().replace('&#39;', "'"), go.slice(5).replace('&#39;', "'")); assert.ok(!/undefined|NaN|Infinity/.test(b.html()), go); await b.press('back'); }
   }
-  assert.ok(n >= 58, `${n} opened`); assert.deepEqual(b.bad.slice(0, 3), []);
+  assert.ok(n >= 59, `${n} opened`); assert.deepEqual(b.bad.slice(0, 3), []);
 });
 test('something from the solar system opens there, wherever it was found', async () => {
   await b.view('globe'); await b.press('sat 25544'); await b.press('back'); await b.view('solar'); await b.press('group planet'); await b.press('body Saturn'); await b.press('body Titan'); assert.equal(b.title(), 'Titan'); assert.match(b.html(), /where you just were/);

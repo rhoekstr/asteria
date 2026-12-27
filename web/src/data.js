@@ -42,4 +42,6 @@ export async function loadCore() {
 export const loadCrowd = async () => rows(await get('crowd.csv', 'text'));
 /** The asteroid belts, loaded when someone first opens the solar system. Each row is a path for deep.js, and the belt it is in. */
 export const loadBelt = async () => (await get('belt.csv', 'text')).trim().split(/\r?\n/).slice(1).map(l => { const x = l.split(','); return { belt: x.pop(), row: x.map(Number) }; });
+/** The way each probe has come, loaded with the belts. */
+export const loadJourneys = async () => (await get('journeys.json')).probes;
 export const loadSample = () => get('balloons-sample.json');
