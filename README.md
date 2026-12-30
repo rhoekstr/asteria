@@ -38,6 +38,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `draw.js`: Globe and Sky, and the labels everywhere
 - `layers.js`: the constellations, the Milky Way and the path of the planets, drawn over Sky when someone asks
 - `terrain.js`: mountains, forests, deserts and ice, for the globe and the view from a satellite
+- `ahead.js`: which mountains or desert a satellite flies over next in daylight
 - `draw-ground.js`: what stands on the ground when riding along, from peaks to city lights
 - `draw-ride.js`: the view from a satellite
 - `draw-solar.js`: the solar system

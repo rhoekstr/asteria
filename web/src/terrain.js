@@ -19,7 +19,7 @@ function spine(line, step) {
   return c.map((q, i) => { const a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)], k = Math.cos(q[1] * RAD), x = (b[0] - a[0]) * k, y = b[1] - a[1], n = Math.hypot(x, y) || 1; return { t: i / (c.length - 1), left: [-y / n, x / n], aside: by => unit(q[1] + x / n * by, q[0] - y / n * by / k) }; });
 }
 /** How wide a patch is along its way: full in the middle, round at the ends. */
-const swell = t => .45 + .55 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 4)), taper = t => Math.min(1, .25 + 3 * Math.min(t, 1 - t));
+const swell = t => .1 + .9 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 4)), taper = t => Math.min(1, .25 + 3 * Math.min(t, 1 - t));
 const patch = ({ line, wide }, color, step = 3) => { const s = spine(line, step), wave = i => { const k = Math.floor(i), f = i - k, e = f * f * (3 - 2 * f); return rough(k) * (1 - e) + rough(k + 1) * e; }, w = (t, i) => wide * swell(t) * (.86 + .28 * wave(i * step / 3)); return { color, points: [...s.map((q, i) => q.aside(w(q.t, i))), ...s.map((q, i) => q.aside(-w(q.t, i + 50))).reverse()] }; };
 const foot = ({ line, wide }, color, more = 1.25) => { const s = spine(line, Math.max(.8, wide * 1.6)); return { color, points: [...s.map(q => q.aside(wide * taper(q.t) * more)), ...s.map(q => q.aside(-wide * taper(q.t) * more)).reverse()] }; };
 /** A range from afar: foothills, then an uneven crest, light on the side toward the top left of the map and dark on the other. */

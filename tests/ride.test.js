@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { text } from './helpers.js'; import { rows } from '../web/src/data.js'; import { RE, dot } from '../web/src/orbit.js';
-import * as ride from '../web/src/ride.js'; import { lens, ride as picture } from '../web/src/draw-ride.js'; import { begin } from '../web/src/draw.js';
+import { ahead } from '../web/src/ahead.js'; import * as ride from '../web/src/ride.js'; import { lens, ride as picture } from '../web/src/draw-ride.js'; import { begin } from '../web/src/draw.js';
 const sats = rows(text('tests/fixtures/core-2026-12-26.csv')), iss = sats.find(s => s.id === 25544), d = .3, at = ride.seat(iss, d);
 
 test('the seat faces the way it moves, with Earth below', () => {
@@ -26,4 +26,9 @@ test('ahead is in the middle, right is to the right, and up is up', () => {
 test('the small window on a card can be drawn from every satellite', () => {
   let drawn = 0; const count = (...a) => { drawn++; for (const x of a) if (typeof x === 'number') assert.ok(Number.isFinite(x)); return { addColorStop() {} }; }, g = new Proxy({}, { get: () => count, set: () => true }), v = { g, W: 320, H: 160, dpr: 2, map: JSON.parse(text('web/data/map.json')) };
   for (const s of sats) { const x = ride.seat(s, d); begin(v); drawn = 0; picture(v, { d, at: x, eye: ride.glance(x), near: ride.around(sats, s, d).near, bodies: [], small: true }); assert.ok(drawn > 100, s.title); }
+});
+test('a ride can skip ahead to mountains or a desert in daylight, soonest first', () => {
+  const info = JSON.parse(text('web/data/terrain.json')); let some = 0;
+  for (let k = 0; k < 8; k++) { const day = d + k / 9, list = ahead(info, iss, day); some += list.length; assert.deepEqual(list.map(x => x.t), list.map(x => x.t).sort((a, b) => a - b)); assert.equal(new Set(list.map(x => x.name)).size, list.length); for (const x of list) assert.ok(x.t > day && x.t < day + .25); }
+  assert.ok(some > 16, `${some} sights`); const high = sats.find(s => ride.seat(s, d).edge < 20); assert.deepEqual(ahead(info, high, d), []); assert.deepEqual(ahead(undefined, iss, d), []);
 });

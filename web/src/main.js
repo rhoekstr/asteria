@@ -278,6 +278,7 @@ const ACTIONS = {
   topic: setTopic, view: name => setView(name),
   group: k => { S.group = k; S.all = false; show(); mark(); say(panel.querySelector('[data-go^=group][aria-pressed=true]')?.textContent || ''); },
   later: key => { const b = find(S, key), at = evening(S, b, time()).found; if (!at) return; split.need('picture'); quietly(() => setView('sky')); S.playing = false; S.offset = $('slide').value = Math.ceil((at.t - toDays(Date.now())) * 1440) + 1; select(b); S.face = b.az; tick(); },
+  pass: t => { S.stopped = null; S.offset = $('slide').value = (t - toDays(Date.now())) * 1440; S.sel = null; S.held = true; Object.assign(S.eye, ride.opening(ride.seat(S.ride, +t))); lookAround(); S.near = S.around.near; S.all = false; split.need('picture'); tick(); show(); say($('clock').textContent); if (canvas.getBoundingClientRect().top < 0) canvas.scrollIntoView({ block: 'start' }); },
   face: key => { split.need('picture'); quietly(() => setView('sky')); select(find(S, key)); S.face = S.sel.az; tick(); },
 };
 panel.addEventListener('click', e => { const go = e.target.closest('[data-go]')?.dataset.go; if (!go) return; const [kind, ...rest] = go.split(' '); if (ACTIONS[kind]) ACTIONS[kind](rest.join(' ')); else select(find(S, go), false, !!e.target.closest('li')); });   // what is not an action is a thing to open
@@ -433,7 +434,7 @@ function paint(now) {
 }
 async function start() {
   let D; try { D = await loadCore(); } catch (e) { console.error(e); panel.innerHTML = '<h2>The data did not load</h2><p>Reload the page to try again.</p>'; return; }
-  Object.assign(S, D, { bodies: people(D.info), stars: stars(D.sky?.stars), galaxies: galaxies(D.galaxies), dots: dots(D.sky) }); S.figures = figures(D.constellations); S.far = [...S.stars, ...S.galaxies]; v.map = D.map; v.terrain = D.terrain;
+  Object.assign(S, D, { bodies: people(D.info), stars: stars(D.sky?.stars), galaxies: galaxies(D.galaxies), dots: dots(D.sky) }); S.figures = figures(D.constellations); S.far = [...S.stars, ...S.galaxies]; v.map = D.map; S.terrain = v.terrain = D.terrain;
   split.start(store); setPlace(place.opening(store, D.places, Intl.DateTimeFormat().resolvedOptions().timeZone), false);
   if (S.feeds.balloons) S.air = await import('./balloon-view.js').catch(() => { S.feeds.balloons = false; });   // a page without that view never downloads it
   if (!S.feeds.balloons) for (const k of ['balloons heard', 'balloons wait']) store.set(k, null);   // what balloons.js saved before it was switched off

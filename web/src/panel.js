@@ -11,7 +11,7 @@ import { owner } from './onward.js';
 import { TOPICS, chosen, kinds, narrowed, sift } from './browse.js';
 import { inSky, keyOf, nameOf, typeOf } from './things.js';
 import { far as apart, groupOf, moonsOf, round } from './system.js';
-import * as ride from './ride.js';
+import * as ride from './ride.js'; import { soon } from './ahead.js';
 import { farCard, galaxyList, starList } from './far-panel.js';
 import { figureCard, layers } from './sky-panel.js';
 import { shots } from './pictures.js';
@@ -97,7 +97,9 @@ const views = {
   ride(S, d) {
     const at = ride.seat(S.ride, d), name = the(S.ride), near = S.near, { beside } = S.around, below = under(at.p), city = nearest(below, S.places)[0], far = milesBetween(below, city);
     const picks = S.sats.filter(s => s.topics.includes('l') && s !== S.ride);
+    const sights = soon(S.terrain, S.ride, d, 700 - S.offset), wait = t => { const m = Math.max(1, Math.round((t - d) * 1440)), h = Math.floor(m / 60); return `in ${h ? `${h} hr ` : ''}${m % 60} min`; };
     return head(`Riding ${name}`) + `<p>You are ${num((at.r - RE) * .621371)} miles up, ${far < 200 ? `near ${esc(city.name)}` : `${num(far)} miles ${dir(heading(city, below))} of ${esc(city.name)}`}, moving ${num(Math.round(at.speed / 100) * 100)} miles an hour. Drag the picture, or use the arrow keys, to look around.</p>` + (S.hold ? `<p class="soft">Held still at ${clock(d)}. Press Play to carry on.</p>` : '')
+      + (sights.length ? `<h3>Skip ahead to</h3>` + list(sights.map(x => [`pass ${x.t}`, cap(x.name), wait(x.t)])) : '')
       + `<h3>Around you now</h3><div class="chips" role="group" aria-label="What to show">${Object.entries(ride.SHOWS).map(([k, t]) => `<button data-go="show ${k}" aria-pressed="${S.show === k}">${t}</button>`).join('')}</div>`
       + (S.crowdFailed ? '<p class="soft">The full list did not load, so only the best known are here.</p>' : !S.crowd ? '<p class="soft">Loading the rest.</p>' : '')
       + satList(S, near, 8, s => { const f = ride.from(at, s); return `${num(f.miles)} miles, ${f.blocked ? 'behind Earth' : ride.side(f)}`; })
