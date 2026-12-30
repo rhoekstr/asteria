@@ -6,6 +6,8 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 | --- | --- | --- | --- | --- |
 | Satellite orbits | [CelesTrak](https://celestrak.org/NORAD/elements/) | `scripts/update_satellites.py` | Scheduled 3 times a day. GitHub often starts late, so expect 1 to 3 | Free. Asks people not to download the same data more often than it changes |
 | Launch and decay dates | CelesTrak `satcat.csv` | Same script | Same | Same |
+| Links to recent pictures | NASA's [mission feeds](https://science.nasa.gov/category/missions/hubble/feed/) | `scripts/update_pictures.py` | Daily | [Free to use for information](https://www.nasa.gov/nasa-brand-center/images-and-media/), with credit |
+| Recent pictures | NASA, [SDO](https://sdo.gsfc.nasa.gov/data/rules.php) and [NOAA GOES](https://www.star.nesdis.noaa.gov/goes/), straight to the visitor's browser | `web/src/pictures.js` | When someone asks | Free, with credit. No logos, and nothing that hints at an endorsement |
 | Probe positions | [NASA/JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) | `scripts/update_probes.py` | Weekly | Free, no key |
 | The way each probe came | [NASA/JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) | `scripts/update_journeys.py`, by hand | After a flyby | Free, no key |
 | Moons, dwarf planets, asteroids, belts | [NASA/JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) and [Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html) | `scripts/update_solar.py`, by hand | About once a year | Free, no key |
@@ -28,6 +30,12 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 ## Claims
 - Every claim in `stories.json`, `bodies.json`, `stars.json`, `galaxies.json` and `constellations.json` has a `source`, which the cards link to. If it can go out of date, it also has a `checked` date. Read the source again before you change that date.
 - Drawings of satellites, probes and moons are cartoons after published pictures. Satellites of one kind share a drawing. A moon or dwarf planet gets a portrait only if a spacecraft has seen it close up. Haumea is the exception: its long shape and ring were measured as it passed in front of a star.
+
+## Recent pictures
+- The repository never holds a picture. The daily job keeps addresses, titles, descriptions and credits in `web/data/pictures.json`, and the visitor's browser asks NASA or NOAA for the picture itself, only after a yes. No cookies are sent where the site allows that, and the page they came from is never named.
+- Only pictures the satellite took itself, taken within about a year. The camera's code in the file name says which satellite it was. Drawings are left out, and so is any picture with a part from outside NASA, because its owner may not allow this.
+- Terms read on December 29, 2026: [NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/), [SDO](https://sdo.gsfc.nasa.gov/data/rules.php), [Chandra](https://chandra.si.edu/photo/image_use.html), [NOAA](https://www.nesdis.noaa.gov/content/satellite-maps-frequently-asked-questions). None of them mentions showing a picture straight from its own address, neither for nor against. If one ever objects, take its line out of `SOURCES`.
+- ESA's own Hubble feed was left out: its newest picture was a year old.
 
 ## Horizons
 - GitHub's machines have reached it since December 26, 2026. The script asks for the 11 probes one at a time.
@@ -78,6 +86,7 @@ Its [access page](https://github.com/projecthorus/sondehub-infra/wiki/3rd-party-
 Run `npm test` after any of these.
 
 - **A satellite that shares its pictures or data:** add it to `useful` in `web/data/stories.json` with a name, `text`, source, `checked`, a few words in `gives` for the list, and a way there: `do` and `link` for the main button, and `links` for others. That puts it in the "Pictures & data" kind at the next refresh. Prefer the pages of the people who run it, and check that they are free to use.
+- **A place that recent pictures come from:** add it to `SOURCES` in `web/src/pictures.js` and to `img-src` in `web/index.html`. The warning names it by itself, and everyone is asked again. Tell whoever keeps the privacy page before it goes live. A picture with one address that always shows the latest goes in `LIVE` in the same file. Others come from a feed in `scripts/update_pictures.py`.
 - **A satellite's story:** add it to `satellites` in `web/data/stories.json` with a name, year, story, source and, if it can go out of date, `checked`. Add its catalog number to `STORIES` in `scripts/groups.py`. To make it one of the named ones, add it to `highlights` and `useful` in the same file and to `HIGHLIGHTS` in `groups.py`, and take another out, because 12 is the limit. It needs a drawing in `web/src/craft-near.js` too.
 - **A probe:** add it to `web/data/bodies.json`, to `scripts/update_probes.py` and to `scripts/update_journeys.py`, run both scripts, and give it a drawing in `web/src/craft.js`.
 - **A moon, dwarf planet or asteroid:** add it to `web/data/bodies.json` and to `scripts/update_solar.py`, and run that script. If a spacecraft has seen it close up, draw it in `web/src/portrait.js`.

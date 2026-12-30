@@ -24,6 +24,7 @@ import { TOPICS, chosen, narrowed, noFilter } from './browse.js';
 import { find, fits, homeOf, keyOf, nameOf, next, pick, search, surprise, typeOf } from './things.js';
 import { loadBelt, loadCore, loadCrowd, loadJourneys, loadSample } from './data.js';
 import { evening, render, towns } from './panel.js';
+import * as pictures from './pictures.js';
 import { ago, esc, num, dir, clock, inZone, setZone } from './words.js';
 
 const $ = id => document.getElementById(id), canvas = $('c'), panel = $('panel');
@@ -36,7 +37,7 @@ const S = {
   view: 'globe', topic: null, sel: null, from: null, row: [], filter: noFilter(), next: [], seen: new Set(), all: false,
   ride: null, around: { near: [], beside: [] }, show: 'all', eye: { yaw: 0, pitch: -10, zoom: 1 }, hold: calm, stopped: null, near: [], handled: -1e9, at: -1, canPoint: compass.able(), aim: null, pointing: '', choosing: false, locating: null,
   offset: 0, playing: false, still: calm || store.get('asteria still') === 'yes', calm, touched: -1e9, gripped: false, zoomedAt: -1e9, held: false, speed: 0,
-  face: 180, sun: sunStart(), group: 'planet', belt: null, over: null, fly: null, cam: { lat: 20, lon: 0, zoom: WIDE }, zoomTo: WIDE, balloons: null, crowd: null, crowdFailed: false, bodies: [], layer: null, figures: [],
+  face: 180, sun: sunStart(), group: 'planet', belt: null, over: null, fly: null, cam: { lat: 20, lon: 0, zoom: WIDE }, zoomTo: WIDE, balloons: null, crowd: null, crowdFailed: false, bodies: [], layer: null, figures: [], shots: null, lost: new Set(),
 };
 const v = { g: canvas.getContext('2d'), W: 0, H: 0, dpr: 1, foot: 0, head: 0, marks: [], labels: [] };
 /** The moment on show. Riding moves fast enough to notice, so there the pause button holds it still, and lets it go again. */
@@ -267,12 +268,14 @@ const ACTIONS = {
   where: () => $('place').click(),
   place: async name => { await leaveChoosing(); setPlace(place.fromCity(S.places.find(p => p.name === name))); setView(S.view); },
   layer: k => { S.layer = S.layer === k ? null : k; S.allFigures = false; show(); mark(); say(S.layer ? LAYERS[k].text : 'Nothing extra is drawn.'); },
+  pictures: go => { if (go === 'see') S.lost.clear(); S.shots = { id: S.sel.id, at: pictures.press(store, go) }; show(); ($('shots')?.querySelector('[tabindex]') || $('shots')?.querySelector('button'))?.focus({ preventScroll: go !== 'off' }); },
   topic: setTopic, view: name => setView(name),
   group: k => { S.group = k; S.all = false; show(); mark(); say(panel.querySelector('[data-go^=group][aria-pressed=true]')?.textContent || ''); },
   later: key => { const b = find(S, key), at = evening(S, b, time()).found; if (!at) return; split.need('picture'); quietly(() => setView('sky')); S.playing = false; S.offset = $('slide').value = Math.ceil((at.t - toDays(Date.now())) * 1440) + 1; select(b); S.face = b.az; tick(); },
   face: key => { split.need('picture'); quietly(() => setView('sky')); select(find(S, key)); S.face = S.sel.az; tick(); },
 };
 panel.addEventListener('click', e => { const go = e.target.closest('[data-go]')?.dataset.go; if (!go) return; const [kind, ...rest] = go.split(' '); if (ACTIONS[kind]) ACTIONS[kind](rest.join(' ')); else select(find(S, go), false, !!e.target.closest('li')); });   // what is not an action is a thing to open
+panel.addEventListener('error', e => { if (e.target.closest?.('.shots')) { S.lost.add(e.target.getAttribute('src')); show(); } }, true);   // a picture that did not come
 panel.addEventListener('keydown', e => { const hits = e.key === 'Enter' && { find: 'found', town: 'towns' }[e.target.id]; if (hits) $(hits).querySelector('li button')?.click(); });   // Enter opens the first one found
 panel.addEventListener('change', e => { const k = e.target.dataset.filter; if (k) { S.filter[k] = e.target.value; sifted(); } });
 panel.addEventListener('input', async e => {

@@ -12,6 +12,8 @@ export const inZone = (d, how) => toDate(d).toLocaleString([], { ...how, timeZon
 export const clock = d => inZone(d, { hour: 'numeric', minute: '2-digit' }).replace(/\s(?=[AP]M$)/i, '\u00a0');   // so that PM never starts a line
 const midnight = date => Date.parse(date.toLocaleDateString('en-CA', { timeZone: zone }));
 export function day(d) { const n = Math.round((midnight(toDate(d)) - midnight(new Date())) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 && n < 7 ? inZone(d, { weekday: 'long' }) : inZone(d, { month: 'long', day: 'numeric' }); }
+/** A date written 2026-12-29, in words. */
+export const dated = iso => new Date(iso + 'T12:00').toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' });
 export const when = d => `${day(d)} at ${clock(d)}`;
 export function lightTime(au) { const m = au * 8.3167464; return m < 1 ? `${(m * 60).toFixed(1)} seconds` : m < 1.5 ? '1 minute' : m < 90 ? `${Math.round(m)} minutes` : `${(m / 60).toFixed(1)} hours`; }
 export function miles(au) { const m = au * 92.955807; return m < 1 ? `${num(m * 1000)},000 miles` : m < 1000 ? `${Math.round(m)} million miles` : `${(m / 1000).toFixed(1)} billion miles`; }

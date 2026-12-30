@@ -46,6 +46,7 @@ jobs:
             web/data/updated.json
             web/data/fell.json
             web/data/probes.json
+            web/data/pictures.json
           key: data-${{ github.run_id }}
           restore-keys: data-
       - name: Keep whichever data is newer
@@ -65,6 +66,11 @@ jobs:
         timeout-minutes: 10
         continue-on-error: true
         run: python3 scripts/update_probes.py --if-older ${{ inputs.only_probes && '0' || '6' }} || echo "::warning::Horizons refresh failed. Using the last good data."
+      - name: Pictures
+        if: github.event_name != 'push' && !inputs.only_probes
+        timeout-minutes: 5
+        continue-on-error: true
+        run: python3 scripts/update_pictures.py || echo "::warning::The list of pictures was not refreshed. Using the last good one."
       - name: Test
         id: test
         run: |
@@ -84,6 +90,7 @@ jobs:
             web/data/updated.json
             web/data/fell.json
             web/data/probes.json
+            web/data/pictures.json
           key: data-${{ github.run_id }}
       - uses: actions/configure-pages@v6
         with:

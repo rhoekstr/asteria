@@ -5,7 +5,7 @@ import { craftOf, picture } from './craft.js';
 import { portrait } from './portrait.js'; import { phaseOf } from './phase.js';
 import { journey, launched, stops } from './journey.js';
 import { eyes, night, over } from './far.js'; import { timeless } from './motion.js';
-import { esc, num, dir, clock, when, cap, day, lightTime, miles, ago, plain, whereabouts } from './words.js';
+import { esc, num, dir, clock, when, cap, dated, day, lightTime, miles, ago, plain, whereabouts } from './words.js';
 import { nearest, search } from './place.js';
 import { owner } from './onward.js';
 import { TOPICS, chosen, kinds, narrowed, sift } from './browse.js';
@@ -14,6 +14,7 @@ import { far as apart, groupOf, moonsOf, round } from './system.js';
 import * as ride from './ride.js';
 import { farCard, galaxyList, starList } from './far-panel.js';
 import { figureCard, layers } from './sky-panel.js';
+import { shots } from './pictures.js';
 
 export const list = items => `<ul>${items.map(([key, name, note]) => `<li><button data-go="${esc(key)}">${esc(name)}<span>${esc(note ?? '')}</span></button></li>`).join('')}</ul>`;
 const facts = f => { const on = f.filter(Boolean); return on.length ? `<dl>${on.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : ''; };
@@ -167,7 +168,7 @@ function satCard(S, d, s) {
     !ps.eyes && l.el < 0 && ps.first && ['Next pass', cap(when(ps.first.start))],
     ['Height', `${num(Math.round(up / 10) * 10 || up)} miles`],
     s.launched && ['Launched', `${s.launched.slice(0, 4)}${owner(s.owner) ? ', ' + owner(s.owner) : ''}`],
-  ], act: (s.link ? `<a class="act" href="${esc(s.link)}">${esc(s.do)}</a>` : s.do ? `<p>${esc(s.do)}</p>` : '') + (s.links ? `<p class="more">${s.links.map(l => `<a class="link" href="${esc(l.url)}">${esc(l.text)}</a>`).join('')}</p>` : ''),
+  ], act: (s.link ? `<a class="act" href="${esc(s.link)}">${esc(s.do)}</a>` : s.do ? `<p>${esc(s.do)}</p>` : '') + (s.links ? `<p class="more">${s.links.map(l => `<a class="link" href="${esc(l.url)}">${esc(l.text)}</a>`).join('')}</p>` : '') + shots(S, s),
   also: home && S.view === 'globe' ? [['topic ' + home, TOPICS[home].title, 'the whole group']] : [],
   after: (riding ? '' : `<p class="more">${SURPRISE}</p>`) + SOURCE(s.text ? s : topics.includes('f') ? null : s.kind === 's' ? STARLINK : TOPICS[[...topics].find(k => TOPICS[k]?.source)]) });
 }
@@ -188,7 +189,7 @@ export function toSky(S, d, b, ev) {
   return `<button class="act" data-go="${now ? 'face' : 'later'} ${esc(keyOf(b))}">${now ? 'Show it in my sky' : 'Show me where to look'}</button>`;
 }
 /** Where the words came from: one address or a list, and the day they were checked if they can go out of date. */
-export const SOURCE = x => x?.source ? `<small>${x.checked ? `Checked ${new Date(x.checked + 'T12:00').toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}. ` : ''}Source: ${[x.source].flat().map(a => `<a href="${esc(a)}">${esc(new URL(a).host.replace(/^(www|en)\./, ''))}</a>`).join(', ')}</small>` : '';
+export const SOURCE = x => x?.source ? `<small>${x.checked ? `Checked ${dated(x.checked)}. ` : ''}Source: ${[x.source].flat().map(a => `<a href="${esc(a)}">${esc(new URL(a).host.replace(/^(www|en)\./, ''))}</a>`).join(', ')}</small>` : '';
 function bodyCard(S, d, b) {
   let text = b.text, extra = '';
   const phase = b.of ? phaseOf(S, b, d) : null, shown = phase && (phase.dark ? `In ${b.of}’s shadow` : `${Math.round(phase.lit * 100)}% lit and ${phase.growing ? 'growing' : 'shrinking'}`); if (b.name === 'Moon') text = phase.dark ? 'In Earth’s shadow: this is a lunar eclipse.' : `${shown} toward ${phase.growing ? 'full' : 'new'}.`;

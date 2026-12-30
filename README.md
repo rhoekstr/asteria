@@ -27,6 +27,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `things.js`: anything that can be tapped, in any view, and search
 - `browse.js`: sorts and narrows the satellites
 - `onward.js`: picks where to go next at the end of a card
+- `pictures.js`: recent pictures on a card, and the yes they wait for
 - `split.js`: the line between the picture and the panel, which makes either one bigger
 - `scale.js`: zooms from one view to the next
 - `motion.js`: moves the picture and sets it straight again
@@ -66,7 +67,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `mqtt.js`: the live connection for one followed balloon
 
 **Everything else**
-- `scripts/update_satellites.py` and `scripts/update_probes.py` run on the schedule. `scripts/groups.py` says which satellites belong to which kind
+- `scripts/update_satellites.py`, `scripts/update_probes.py` and `scripts/update_pictures.py` run on the schedule. `scripts/groups.py` says which satellites belong to which kind
 - `scripts/update_solar.py` (moons and small worlds) and `scripts/update_journeys.py` (the paths of the probes) are run by hand
 - `.github/workflows/site.yml`: tests, refreshes and publishes
 - [docs/PRD.md](docs/PRD.md): what to build and in what order

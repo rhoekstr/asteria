@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<!-- The browser itself refuses anything from elsewhere. docs/DATA.md says when to loosen this. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- The browser itself refuses anything from elsewhere, except pictures from the places in src/pictures.js, which wait for a yes. docs/DATA.md says when to loosen this. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' https://assets.science.nasa.gov https://cdn.star.nesdis.noaa.gov https://sdo.gsfc.nasa.gov; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Asteria: what is above you right now</title>
 <meta name="description" content="What is above you right now, and what you can do with it: satellites, planets, moons, deep-space probes, stars and galaxies.">

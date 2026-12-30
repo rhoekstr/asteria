@@ -16,6 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.dont_write_bytecode = True
 import groups  # noqa: E402
+import update_pictures as pics  # noqa: E402
 import update_probes  # noqa: E402
 import update_satellites as sats  # noqa: E402
 
@@ -40,7 +41,7 @@ class Copy(unittest.TestCase):
     def setUp(self):
         self.dir = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.dir)
-        for f in FILES + ["probes.json"]:
+        for f in FILES + ["probes.json", "pictures.json"]:
             shutil.copy(ROOT / "web/data" / f, self.dir / f)
 
 
@@ -108,6 +109,52 @@ class Refresh(Copy):
         self.set_age(hours=2, count=12000)
         self.run_it()
         self.assertEqual(self.asked, [])
+
+
+def article(title, src, credit="NASA, ESA", alt="A galaxy", caption="", day="Tue, 15 Dec 2026 10:00:00 +0000"):
+    return (f"<item><title>{title}</title><link>https://science.nasa.gov/x/</link><pubDate>{day}</pubDate><content><figure><img src=\"{src}?w=9&amp;h=9\" alt=\"{alt}\"></figure>"
+            f"<figcaption>{caption}<div class=\"hds-credits\">{credit}</div></figcaption></content></item>")
+
+
+class Pictures(Copy):
+    ours = pics.HOST + "assets/science/missions/hubble/a.jpg"
+
+    def pick(self, *args, **more):
+        return pics.newest(article(*args, **more), r"/missions/hubble/")
+
+    def test_keeps_what_the_satellite_took(self):
+        got = self.pick("A &amp; B", self.ours)[0]
+        self.assertEqual((got["title"], got["date"], got["credit"]), ("A & B", "2026-12-15", "NASA, ESA"))
+        self.assertEqual(got["src"], self.ours + "?w=800&h=800&fit=clip")
+
+    def test_leaves_out_what_it_should(self):
+        for more in ({"alt": "Artist's concept"}, {"caption": "An illustration."}, {"credit": "X-ray: NASA; Radio: LOFAR"}, {"credit": ""}, {"credit": "© Someone, NASA"}, {"alt": ""}):
+            self.assertEqual(self.pick("T", self.ours, **more), [], more)
+        for src in ("https://example.com/missions/hubble/a.jpg", pics.HOST + "missions/other/a.jpg", pics.HOST + "missions/hubble/a_20140906.jpg"):
+            self.assertEqual(self.pick("T", src), [], src)
+
+    def run_it(self, fetch):
+        with mock.patch.object(pics, "FILE", self.dir / "pictures.json"), mock.patch.object(pics, "fetch", fetch), mock.patch.object(pics.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
+            pics.main()
+
+    def test_one_lost_feed_keeps_its_old_pictures(self):
+        file = self.dir / "pictures.json"
+        old = json.loads(file.read_text())
+        old["updated"] = "2026-01-01T00:00:00Z"
+        file.write_text(json.dumps(old))
+        self.run_it(lambda name: article("New", self.ours) if name == "hubble" else "<html>gone</html>")
+        now = json.loads(file.read_text())["of"]
+        self.assertEqual(now["20580"][0]["title"], "New")
+        self.assertEqual(now["49260"], old["of"]["49260"])
+        self.run_it(lambda name: self.fail("asked again too soon"))
+
+    def test_no_feeds_changes_nothing(self):
+        file = self.dir / "pictures.json"
+        file.write_text(json.dumps({"updated": "2026-01-01T00:00:00Z", "of": {}}))
+        was = file.read_text()
+        with self.assertRaises(SystemExit):
+            self.run_it(mock.Mock(side_effect=OSError))
+        self.assertEqual(file.read_text(), was)
 
 
 class Probes(Copy):
