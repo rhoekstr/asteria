@@ -17,7 +17,7 @@ The tests do not run by themselves on a pull request, so run both before you sen
 **The page**
 - **Calm first.** No more than 12 large named things on the first screen, plus small quiet dots. The full crowd shows only when someone asks. If a change makes a view busier, take something else out.
 - The panel shows one thing at a time: a list, a topic or a card.
-- On the picture, gold means you, or the thing you chose, and nothing else.
+- On the picture, gold means you, or the thing you chose, and nothing else. Links beside it are underlined in the quiet lavender, never in gold.
 - Everything on the picture can also be reached from the panel by keyboard.
 - Show the age of the data. If a source fails, keep the last good file and say so.
 

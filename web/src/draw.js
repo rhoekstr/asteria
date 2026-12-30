@@ -98,7 +98,7 @@ export function earth(v, P, d, { borders = false, night = true } = {}) {
   const how = { spot: q => { const p = at(q); return p[2] < 0 ? [...P.rim(P.angle(q)), false] : [p[0], p[1], true]; }, angle: P.angle, rim: P.rim, up: P.f, reach: Math.PI / 2, whole: () => { g.moveTo(X + R + 2, Y); g.arc(X, Y, R + 2, 0, TAU); } };
   shapes.land.forEach((l, i) => outline(g, l, shapes.ways[i], shapes.cold[i] ? ICE : LAND, how)); for (const x of terrain(v.terrain)) outline(g, x.points, 0, x.color, how); for (const l of shapes.lakes) outline(g, l, 0, SEA, how);
   if (borders) { g.strokeStyle = SEA; g.lineWidth = 1.2; g.beginPath(); for (const l of shapes.borders) { let pen = false; for (const q of l) { const p = at(q); if (p[2] < .2) { pen = false; continue; } pen ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); pen = true; } } g.stroke(); }
-  if (night) { const s = at(toGround(sun(d), turn(d))); shade(g, X, Y, R, [(s[0] - X) / R, (s[1] - Y) / R, s[2]]); }
+  if (night) { const s = at(toGround(sun(d), turn(d))); shade(g, X, Y, R, [(s[0] - X) / R, (s[1] - Y) / R, s[2]], 4, .05); }
   g.restore(); g.strokeStyle = LINE; g.lineWidth = 1; g.beginPath(); g.arc(X, Y, R, 0, TAU); g.stroke();
 }
 const hidden = (p, P) => p[2] < 0 && Math.hypot(p[0] - P.X, p[1] - P.Y) < P.R;

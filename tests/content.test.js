@@ -26,3 +26,7 @@ test('every claim has a source', () => { for (const [name, c] of claims) { const
 test('claims that can change were checked in the last three months', { skip: !process.env.RELEASE && 'only checked by npm run release' }, () => {
   const old = claims.filter(([, c]) => c.checked && !(Date.now() - Date.parse(c.checked) < 92 * 864e5)).map(([n]) => n); assert.deepEqual(old, []);
 });
+test('links are not gold, because gold means you or what you chose', () => {
+  const css = readFileSync(new URL('../web/style.css', import.meta.url), 'utf8'); for (const [rule, name] of css.matchAll(/(?:^|})\s*(a(?::hover)?|\.link(?::hover)?){[^}]*}/gm)) assert.ok(!/gold/.test(rule), name);
+  assert.match(css, /\.link{/);
+});
