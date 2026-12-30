@@ -89,6 +89,7 @@ Weather services launch together twice a day. Each balloon climbs for about two 
 - The heliosphere, the bubble the Sun's wind blows, is a soft glow around everything. Its round front points the way the Sun is moving through the gas between the stars. Its far side fades, because nobody has seen it. Its card shows where the Voyagers crossed.
 - A probe's card has a small map of the way it came and what it passed. Cards of moons and dwarf planets have a small portrait, but only of worlds that have been seen. A moon's portrait shows its phase as seen from its own planet, because from Earth the moons of the outer planets always look nearly full. The card says when a moon is in its planet's shadow.
 - The belts are real asteroids, the brightest of each, but each belt is one thing to tap. Naming 1,260 rocks helps nobody.
+- Some worlds have places to see: craters and seas on the Moon, volcanoes and an old lake on Mars, Jupiter's red spot, the lakes of Titan. Added December 30, 2026. They are listed on the card of their world. Choosing one turns that world to face you, large, with its other places marked by small rings, nine at most. Venus and Titan are shown without their clouds. The light always comes from beside the viewer, because a place in the dark could not be seen, and the clock steps aside, because nothing there changes with it.
 - Statuses change. Voyager 1 stopped returning data on November 14, 2026, and its science came back on December 19, so check its card every month.
 
 ## 6. Stars and galaxies

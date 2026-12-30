@@ -106,7 +106,7 @@ TITLES = {"PIA01492": "Neptune and its Great Dark Spot", "PIA12570": "Mimas and 
 TEAMS = {
     "nasa", "jpl", "jpl-caltech", "caltech", "caltech-jpl", "nasa-jpl", "gsfc", "goddard space flight center", "ames", "ames research center", "arc", "larc", "msfc", "jsc", "ksc", "johnson space center",
     "space science institute", "ssi", "university of arizona", "univ. of arizona", "ua", "lpl", "arizona state university", "asu", "cornell", "cornell university", "ucla", "mps", "dlr", "ida", "psi", "asi", "usgs", "u.s. geological survey",
-    "johns hopkins university applied physics laboratory", "jhuapl", "apl", "jhu", "carnegie institution of washington", "southwest research institute", "swri", "lunar & planetary institute", "lunar and planetary institute", "lpi",
+    "johns hopkins university applied physics laboratory", "jhuapl", "jhu-apl", "apl", "jhu", "carnegie institution of washington", "southwest research institute", "swri", "lunar & planetary institute", "lunar and planetary institute", "lpi",
     "stsci", "cxc", "aura", "malin space science systems", "msss", "brown university", "brown univ.", "brown", "northwestern university", "university of iowa", "solar dynamics observatory", "sdo", "aia", "hmi", "university of colorado", "seti institute",
     "misr team", "usgs astrogeology science center", "universities space research association", "usra", "inaf", "texas a&m", "texas a&m univ.", "university of maryland", "umd", "university of idaho", "lowell observatory",
 }

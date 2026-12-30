@@ -24,6 +24,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `panel.js`: writes the lists and cards beside the picture
 - `far-panel.js`: the lists and cards for stars and galaxies
 - `sky-panel.js`: the buttons for what is drawn on your sky, and the card for a constellation
+- `spot-panel.js`: the list of places on another world, and the card of one
 - `things.js`: anything that can be tapped, in any view, and search
 - `browse.js`: sorts and narrows the satellites
 - `onward.js`: picks where to go next at the end of a card
@@ -47,7 +48,10 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `draw-stars.js`: the Sun among the stars
 - `draw-galaxies.js`: the Milky Way and its neighbors
 - `camera.js`: the camera those three share
-- `surface.js`: the faces of planets close up
+- `draw-visit.js`: one world close up, with its famous places
+- `worlds.js`, `brush.js`: the painted maps of planets and moons, and the brushes for them
+- `surface.js`: wraps a map round a ball
+- `rings.js`: Saturn's rings
 - `portrait.js`: small portraits of moons and dwarf planets
 - `far-portrait.js`: small pictures of stars and galaxies
 - `craft.js`, `craft-near.js`, `parts.js`: drawings of probes, drawings of satellites, and the shapes they share

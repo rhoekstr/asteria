@@ -8,6 +8,7 @@ import { camera, face, squeezer, travel } from './camera.js';
 import { bubble } from './bubble.js';
 import { craftOf, sketch } from './craft.js';
 import { frame, globe, painted, spun } from './surface.js';
+import { VISIT, glide, pins, spotsOf } from './draw-visit.js'; import { rings } from './rings.js';
 import { INK, SOFT, GOLD, DUSK, LINE, disc, glow, link, marker, say, put, shade } from './draw.js';
 
 const SHOW = 40, FULL = .3, DAYLIGHT = 173.145;
@@ -20,7 +21,7 @@ const near = squeezer(.3, 190), squeeze = near.at;                        // whe
 
 /** How far to zoom in for this thing: right up to a planet or its moons, part way for the inner solar system, and all the way out for the rest. */
 export function closeness(S, b) {
-  if (!b) return 1; if (b.group === 'planet' || moonsOf(S, b.of || b.name).length) return CLOSE * .9;
+  if (!b) return 1; if (b.spot) return VISIT; if (b.group === 'planet' || moonsOf(S, b.of || b.name).length) return CLOSE * .9;
   if (b.at) return b.at < 4 ? 1.7 : b.at < 10 ? 1.4 : 1;
   return b.name === 'Sun' ? 2.4 : Math.hypot(...b.v) < 7 ? 4 : 1;
 }
@@ -28,8 +29,8 @@ export function closeness(S, b) {
 function seat(b) { const rings = b.name === 'Saturn', a = Math.atan2(-b.v[1], -b.v[0]) + (rings ? -.9 : .9); return { a, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)), tilt: rings ? 38 : 22 }; }
 /** Bring the middle of the picture to the chosen thing as it gets closer, or to Earth when nothing is chosen. Zoomed all the way out, the Sun is in the middle. */
 export function aim(S, k) {
-  const c = S.sun, b = S.sel || S.bodies.find(b => b.name === 'Earth'), home = b?.of ? S.bodies.find(x => x.name === b.of) : b;
-  face(S, k, c.to > CLOSEUP && home && home.group !== 'star' ? seat(home) : undefined);
+  const c = S.sun, spot = S.sel?.spot, b = spot ? S.bodies.find(x => x.name === S.sel.world) : S.sel || S.bodies.find(b => b.name === 'Earth'), home = b?.of ? S.bodies.find(x => x.name === b.of) : b;
+  if (spot) glide(S, k); face(S, k, c.to > CLOSEUP && home && home.group !== 'star' ? seat(home) : undefined);
   travel(c, home && !home.at ? squeeze(home.v) : [0, 0, 0], k);
 }
 const sent = (g, x, y, q, fill) => { g.fillStyle = fill; g.beginPath(); g.moveTo(x, y - q); g.lineTo(x + q, y); g.lineTo(x, y + q); g.lineTo(x - q, y); g.fill(); };
@@ -70,18 +71,12 @@ function comet(g, x, y, sun, r, on) {
 }
 /** Close up, planets have faces, and each has its best side to the viewer. Far off they are plain. */
 function ball(v, S, C, b, p, r, d) {
-  const s = C.turn(b.v.map(x => -x)), n = Math.hypot(...s), light = b.group === 'star' ? null : s.map(x => x / n), moon = moonsOf(S, b.name)[0], from = light ? seat(b).a : -Math.PI / 2 - SOLAR.yaw;
-  if (r >= 9 && painted(b.name)) globe(v.g, b, S.map, C.turn, spun(b.name, d, d - S.offset / 1440, moon ? round(S, moon) * 3 : 60, [Math.cos(from), Math.sin(from), .4]), light, p[0], p[1], r, v.dpr);
-  else { disc(v.g, p[0], p[1], r, b.color); if (r >= 10 && light) shade(v.g, p[0], p[1], r, [light[0], -light[1], light[2]], 5, .12); }
-}
-/** Saturn's rings, from 1.24 to 2.27 times as wide as the planet. The far half is drawn before the planet and the near half after it. */
-function rings(v, C, p, near, size) {
-  const [u, w] = frame('Saturn').map(C.turn), { g } = v, from = Math.atan2(-u[2], w[2]) + (near ? 0 : Math.PI);
-  for (const [inner, outer, color] of [[1.24, 1.52, 'rgba(234,217,164,.35)'], [1.53, 1.95, 'rgba(244,230,190,.75)'], [2.03, 2.27, 'rgba(234,217,164,.55)']]) {
-    g.fillStyle = color; g.beginPath();
-    for (const [k, way] of [[size(outer), 1], [size(inner), -1]]) for (let i = 0; i <= 48; i++) { const a = from + (way > 0 ? i : 48 - i) / 48 * Math.PI, c = Math.cos(a), s = Math.sin(a); g.lineTo(p[0] + (u[0] * c + w[0] * s) * k, p[1] - (u[1] * c + w[1] * s) * k); }
-    g.fill();
+  const s = C.turn(b.v.map(x => -x)), n = Math.hypot(...s), light = b.group === 'star' ? null : s.map(x => x / n), moon = moonsOf(S, b.name)[0], axes = frame(b.name).map(C.turn), from = light ? seat(b).a : -Math.PI / 2 - SOLAR.yaw;
+  if (r >= 9 && painted(b.name)) {
+    const spin = spun(b.name, d, d - S.offset / 1440, moon ? round(S, moon) * 3 : 60, [Math.cos(from), Math.sin(from), .4]); globe(v.g, b, S.map, axes, spin, light, p[0], p[1], r, v.dpr);
+    if (b === S.sel && r > 60) pins(v, S, spotsOf(S, b.name), axes, spin, p[0], p[1], r, false);
   }
+  else { disc(v.g, p[0], p[1], r, b.color); if (r >= 10 && light) shade(v.g, p[0], p[1], r, [light[0], -light[1], light[2]], 5, .12); }
 }
 /** What gets a name before anyone taps: the Sun and the kind chosen in the panel, and Voyager 1 beside the planets. Closer in there is room for more. */
 const named = (S, b) => b.group === S.group || b.group === 'star' || S.sun.zoom > 3 || b.group === 'planet' && (S.group === 'moon' || S.sun.zoom > 1.6) || b.name === 'Voyager 1' && S.group === 'planet';
@@ -90,14 +85,14 @@ const named = (S, b) => b.group === S.group || b.group === 'star' || S.sun.zoom 
 function family(v, S, C, d, b, p, moons, plain) {
   const { g } = v, most = far(S, moons.at(-1)), saturn = b.name === 'Saturn', lead = saturn ? .2 : 0, size = km => C.reach * (lead + (1 - lead) * Math.sqrt(km / most)), radius = Math.min(FULL * C.reach, .8 * size(far(S, moons[0])) / (saturn ? 1.5 : 1)), near = Math.max(0, Math.min(1, (C.reach / C.R - .2) / .4)), r = plain + (Math.max(plain, radius) - plain) * near, show = Math.min(1, (C.reach - SHOW) / 40);
   const place = (q, n = Math.hypot(...q)) => { const t = C.turn(q.map(x => x / n)), k = size(n * deep.AU); return [p[0] + t[0] * k, p[1] - t[1] * k, t[2] * k]; };
-  const spots = show > 0 ? moons.map(m => ({ m, at: place(aside(S, m, d)) })) : [], ringed = k => Math.sqrt(k) * r;
+  const spots = show > 0 ? moons.map(m => ({ m, at: place(aside(S, m, d)) })) : [], ringed = k => Math.sqrt(k) * r, axes = saturn && frame('Saturn').map(C.turn);
   if (show > 0) for (const m of moons) {
     g.globalAlpha = show * .9; g.strokeStyle = m === S.sel ? GOLD : '#4d447f'; g.lineWidth = 1; g.beginPath(); const el = S.solar.moons[m.name];
     for (let i = 0; i <= 90; i++) { const q = place(el ? deep.moonAt(el, d, i * 4) : deep.moon(d + i / 90 * 27.32)); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke(); g.globalAlpha = 1;
   }
   const s = C.turn(b.v.map(x => -x)), n = Math.hypot(...s), sunny = [s[0] / n, -s[1] / n, s[2] / n];   // the way to the Sun, as good as the same for the planet and its moons
   const moon = ({ m, at }) => { const q = Math.max(3, Math.min(9, r * Math.sqrt(m.width / b.width))), on = m === S.sel; g.globalAlpha = show; disc(g, at[0], at[1], q + 1, DUSK); disc(g, at[0], at[1], q, m.color); if (q >= 4) shade(g, at[0], at[1], q, sunny, 1, .62); g.globalAlpha = 1; if (show > .4 || on) put(v, m, at[0], at[1], q, { on, name: on || C.reach > 90 ? m.name : '', color: INK, rank: 3 }); };
-  spots.filter(s => s.at[2] < 0).forEach(moon); if (saturn) rings(v, C, p, false, ringed); ball(v, S, C, b, p, r, d); if (saturn) rings(v, C, p, true, ringed); spots.filter(s => s.at[2] >= 0).forEach(moon);
+  spots.filter(s => s.at[2] < 0).forEach(moon); if (saturn) rings(g, axes, p, false, ringed); ball(v, S, C, b, p, r, d); if (saturn) rings(g, axes, p, true, ringed); spots.filter(s => s.at[2] >= 0).forEach(moon);
   return saturn ? ringed(2.27) : r;
 }
 

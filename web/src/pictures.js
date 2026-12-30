@@ -66,7 +66,7 @@ function daily(S, s, { back = 0, area }) {
   return figure(S, map(s.id, day), turn) + offer;
 }
 function gallery(S, b, { turn }) {
-  const all = S.gallery?.of[b.name]; if (!all) return `<p class="soft">${S.galleryFailed ? `The list of images did not load. ${button('see', 'Try again', 'link')}` : 'Loading the images.'}</p>`;
+  if (b.picture) return figure(S, world(b.picture)); const all = S.gallery?.of[b.name]; if (!all) return `<p class="soft">${S.galleryFailed ? `The list of images did not load. ${button('see', 'Try again', 'link')}` : 'Loading the images.'}</p>`;
   return some(b.name, all, turn).map(p => figure(S, world(p))).join('');
 }
 /** The little button that brings the next ones. It sits by the heading, so that it stays put while the pictures change below it. */
@@ -76,9 +76,9 @@ function again(name, all, turn = 0) {
 }
 /** The part of a card about pictures: a button, then the warning the first time, then the pictures. Nothing at all where there are none. */
 export function shots(S, x) {
-  const far = isFar(x); if (far ? !SEEN.has(x.name) : !recent(S, x).length && !(DAILY[x.id] && S.pictures?.days?.[x.id])) return far && ['dwarf', 'small'].includes(x.group) && !x.comet ? '<p class="soft">No spacecraft has been there yet, so there are no close images of it.</p>' : '';
-  const now = S.shots?.id === idOf(x) ? S.shots : { at: '' }, what = far ? 'images' : 'recent images';
-  const body = now.at === 'open' ? `<div class="top"><h3 tabindex="-1" id="images">${far ? 'Images' : 'Recent images'}</h3>${far ? again(x.name, S.gallery?.of[x.name], now.turn) : ''}</div>${far ? gallery(S, x, now) : daily(S, x, now) + recent(S, x).map(p => figure(S, p)).join('')}<p class="more">${button('off', 'Turn off images', 'link')}</p>`
+  const far = isFar(x); if (x.spot ? !x.picture : far ? !SEEN.has(x.name) : !recent(S, x).length && !(DAILY[x.id] && S.pictures?.days?.[x.id])) return far && ['dwarf', 'small'].includes(x.group) && !x.comet ? '<p class="soft">No spacecraft has been there yet, so there are no close images of it.</p>' : '';
+  const now = S.shots?.id === idOf(x) ? S.shots : { at: '' }, what = x.spot ? 'an image' : far ? 'images' : 'recent images';
+  const body = now.at === 'open' ? `<div class="top"><h3 tabindex="-1" id="images">${x.spot ? 'Image' : far ? 'Images' : 'Recent images'}</h3>${far ? again(x.name, S.gallery?.of[x.name], now.turn) : ''}</div>${far ? gallery(S, x, now) : daily(S, x, now) + recent(S, x).map(p => figure(S, p)).join('')}<p class="more">${button('off', 'Turn off images', 'link')}</p>`
     : now.at === 'asking' ? `<p tabindex="-1">These images come straight from ${WHO}. Asteria doesn\u2019t track you, but those sites will see your internet address and may collect data of their own.</p><p class="more">${button('yes', 'Show images', 'act')}${button('no', 'Not now', 'act quiet')}</p>`
     : button('see', `See ${what}`, 'act quiet');
   return `<div class="shots" id="shots">${body}</div>`;

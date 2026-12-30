@@ -21,7 +21,7 @@ test('what search engines and shared links read matches the real files', () => {
 test('no outside code', () => { const h = text('web/index.html'); assert.ok(!/<(script|link rel="(stylesheet|preload)")[^>]+="https?:/.test(h)); assert.ok(!/https?:/.test(text('web/style.css'))); const p = json('package.json'); assert.ok(!p.dependencies && !p.devDependencies); });
 /** Everything the page says about a real thing. Everything in the solar system, every named star and every galaxy is included. */
 const claims = [...Object.entries(figures), ...Object.entries(stories.satellites).map(([id, s]) => [s.name || id, s]), ...Object.entries(stories.useful).filter(([, u]) => u.text).map(([id, u]) => [u.name || id, u]),
-  ...Object.entries(bodies), ...Object.entries(stars), ...Object.entries(galaxies), ...['g', 'p', 'w'].map(k => [TOPICS[k].title, TOPICS[k]])];
+  ...Object.entries(bodies), ...json('web/data/spots.json').map(x => [x.name, x]), ...Object.entries(stars), ...Object.entries(galaxies), ...['g', 'p', 'w'].map(k => [TOPICS[k].title, TOPICS[k]])];
 test('every claim has a source', () => { for (const [name, c] of claims) { const from = [c.source ?? []].flat(); assert.ok(from.length && from.every(a => /^https:\/\/[^\s"<>]+$/.test(a)), `${name} needs a source`); } });
 test('claims that can change were checked in the last three months', { skip: !process.env.RELEASE && 'only checked by npm run release' }, () => {
   const old = claims.filter(([, c]) => c.checked && !(Date.now() - Date.parse(c.checked) < 92 * 864e5)).map(([n]) => n); assert.deepEqual(old, []);

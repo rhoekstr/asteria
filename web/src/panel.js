@@ -14,7 +14,7 @@ import { far as apart, groupOf, moonsOf, round } from './system.js';
 import * as ride from './ride.js'; import { soon } from './ahead.js';
 import { farCard, galaxyList, starList } from './far-panel.js';
 import { figureCard, layers, types } from './sky-panel.js'; import { bodyAt } from './paths.js'; import { showing, sunFor } from './shown.js';
-import { shots } from './pictures.js';
+import { shots } from './pictures.js'; import { places, spotCard } from './spot-panel.js';
 
 export const list = items => `<ul>${items.map(([key, name, note]) => `<li><button data-go="${esc(key)}">${esc(name)}<span>${esc(note ?? '')}</span></button></li>`).join('')}</ul>`;
 const facts = f => { const on = f.filter(Boolean); return on.length ? `<dl>${on.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : ''; };
@@ -24,7 +24,7 @@ const ARROW = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/>
 /** The top of a card: the way back to the list, and the ones before and after it in that list. A card from outside the list keeps the arrows, which lead back into it. */
 const bar = (S, to) => { const n = S.row.length, i = S.row.indexOf(keyOf(S.sel)), out = i < 0 && S.at >= 0; return `<div class="bar"><button class="back" data-go="back" aria-label="Back to ${to}">${to}</button>${n > 1 && (i >= 0 || out) ? `<span>${out ? 'Your list' : `${num(i + 1)} of ${num(n)}`}</span><button data-go="step -1" aria-label="Previous">${ARROW('m14.500 6-6 6 6 6')}</button><button data-go="step 1" aria-label="Next">${ARROW('m9.500 6 6 6-6 6')}</button>` : ''}</div>`; };
 /** The list a card goes back to, in words. */
-const listOf = S => ({ sky: 'Your sky', balloons: 'All balloons', solar: 'The solar system', stars: 'The stars', galaxies: 'The galaxies', ride: 'Around you', globe: S.topic ? TOPICS[S.topic].short : narrowed(S.filter) ? 'Your list' : 'The globe' })[S.view];
+const listOf = S => S.sel?.spot ? S.sel.world : ({ sky: 'Your sky', balloons: 'All balloons', solar: 'The solar system', stars: 'The stars', galaxies: 'The galaxies', ride: 'Around you', globe: S.topic ? TOPICS[S.topic].short : narrowed(S.filter) ? 'Your list' : 'The globe' })[S.view];
 /** Every card, whatever it is about: its name, a few words, a picture if there is one, the facts, something to do, where to go next, and the source. */
 export function card(S, d, { title, text, badge = '', picture = '', rows, act = '', also = [], after = '' }) {
   const on = [...(S.from ? [[keyOf(S.from), nameOf(S.from), 'where you just were']] : []), ...S.next.filter(o => o.item !== S.from).map(o => [keyOf(o.item), nameOf(o.item), o.why(d)]), ...also];
@@ -206,13 +206,13 @@ function bodyCard(S, d, b) {
     (eye || b.name === 'Sun' || b.group === 'probe') && [S.offset ? 'At this time' : 'Right now', cap(whereabouts(b, true))], eye && ['Look for it', ev ? (ev.t - d < .01 ? 'Now' : cap(when(ev.t)) + `, ${dir(ev.az)}`) : dark ? 'Too near the Sun or the horizon today' : 'The sky does not get dark enough today'],
     b.width && ['Width', wide(b.width)], b.day && ['A day there', span(b.day / 24)],
     (b.group === 'planet' || world) && ['A year there', span(world ? 365.25 * world[0] ** 1.5 : 365.25 * deep.path(b.name, d)[0] ** 1.5)], b.moons && ['Known moons', num(b.moons)],
-  ], act: toSky(S, d, b, ev) + (S.view === 'solar' && moons?.length && b.name !== 'Earth' && !S.playing ? '<p class="soft">Press Play to watch its moons go round.</p>' : '') + (b.name === 'Earth' && S.view === 'solar' ? '<button class="act" data-go="view globe">Zoom in to the globe</button>' : '') + (b.name === 'Sun' && timeless(S.view) ? '<button class="act" data-go="view solar">Zoom in to the solar system</button>' : '') + (way ? story(b, way, S.info) : '') + shots(S, b),
+  ], act: toSky(S, d, b, ev) + places(S, b) + (S.view === 'solar' && moons?.length && b.name !== 'Earth' && !S.playing ? '<p class="soft">Press Play to watch its moons go round.</p>' : '') + (b.name === 'Earth' && S.view === 'solar' ? '<button class="act" data-go="view globe">Zoom in to the globe</button>' : '') + (b.name === 'Sun' && timeless(S.view) ? '<button class="act" data-go="view solar">Zoom in to the solar system</button>' : '') + (way ? story(b, way, S.info) : '') + shots(S, b),
   after: `<p class="more">${SURPRISE}</p>` + SOURCE(b) });
 }
 /** How a probe got where it is. */
 const story = (b, way, info) => `<h3>The way it came</h3>${journey(way, b, info)}` + (way.stops.length ? facts(stops(way).map(s => [`Passed ${s.what}`, s.text])) : '');
-const wide = km => { const mi = km * .621371; return mi < 1 ? `${num(Math.round(mi * 528) * 10)} feet` : `${num(mi < 100 ? mi : mi < 1000 ? Math.round(mi / 10) * 10 : Math.round(mi / 100) * 100)} miles${km > 25512 ? `, ${num(km / 12756)} Earths\u00a0across` : ''}`; };
+export const wide = km => { const mi = km * .621371; return mi < 1 ? `${num(Math.round(mi * 528) * 10)} feet` : `${num(mi < 100 ? mi : mi < 1000 ? Math.round(mi / 10) * 10 : Math.round(mi / 100) * 100)} miles${km > 25512 ? `, ${num(km / 12756)} Earths\u00a0across` : ''}`; };
 /** A length of time in days, in words. */
 const span = days => days < 2 ? `${(days * 24).toFixed(days * 24 < 10 ? 1 : 0)} hours` : days < 700 ? `${days < 10 ? days.toFixed(1) : num(days)} days` : days < 3650 ? `${(days / 365.25).toFixed(1)} years` : `${num(days / 365.25)} years`;
-const CARDS = { sat: satCard, body: bodyCard, star: farCard, galaxy: farCard, figure: figureCard, balloon: (S, d, b) => S.air.card(S, d, b) };
+const CARDS = { sat: satCard, body: bodyCard, star: farCard, galaxy: farCard, figure: figureCard, spot: spotCard, balloon: (S, d, b) => S.air.card(S, d, b) };
 export function render(S, d) { const x = S.sel; if (S.view === 'balloons') S.air.name(S); if (!x && !S.choosing) S.row = []; return S.choosing ? choosePlace(S) : x ? CARDS[typeOf(x)](S, d, x) : views[S.view](S, d); }

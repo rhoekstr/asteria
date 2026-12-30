@@ -146,3 +146,9 @@ test('something from the solar system opens there, wherever it was found', async
   await b.press('body Saturn'); await b.browser(-1); assert.equal(b.title(), 'Titan'); assert.equal(location.hash, '#solar//body:Titan');
 });
 test('nothing drawn along the way had a bad number', () => assert.deepEqual(b.bad.slice(0, 3), []));
+test('a place on another world opens from its card, steps, goes back to the world, and leaves by zooming out', async () => {
+  await b.view('solar'); await b.press('group planet'); for (let i = 0; i < 3 && !/Pause/.test(b.words('play')); i++) b.fire('play', 'click');   // the first press may only stop the turning
+  assert.match(b.words('play'), /Pause/); await b.press('body Mars'); b.frames(80); await b.press('spot Olympus Mons'); b.frames(80); assert.equal(b.title(), 'Olympus Mons'); assert.equal(location.hash, '#solar//spot:Olympus%20Mons'); assert.ok(document.getElementById('time').hidden);
+  await b.press('step 1'); b.frames(20); assert.equal(b.title(), 'Jezero Crater'); b.tap(400, 300); b.frames(5); assert.equal(b.title(), 'Jezero Crater', 'a tap on the ball closes nothing');
+  await b.press('back'); b.frames(20); assert.equal(b.title(), 'Mars'); assert.ok(!document.getElementById('time').hidden); assert.match(b.words('play'), /Pause/, 'time that was playing carries on'); b.fire('play', 'click'); await b.press('spot Jezero Crater'); b.frames(40); for (let i = 0; i < 4 && b.title() === 'Jezero Crater'; i++) { b.fire('out', 'click'); b.frames(80); } assert.equal(b.title(), 'The solar system'); b.frames(5); assert.ok(!document.getElementById('time').hidden);
+});

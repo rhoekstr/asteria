@@ -8,8 +8,8 @@ import { timeless } from './motion.js';
 import { groupOf } from './system.js';
 import { around, eyes } from './far.js';
 
-const HOMES = { sat: ['globe', 'sky', 'ride'], balloon: ['balloons'], body: ['solar'], figure: ['sky'], star: ['stars'], galaxy: ['galaxies'] };
-export const typeOf = x => x.mm ? 'sat' : x.figure ? 'figure' : x.galaxy ? 'galaxy' : x.ly ? 'star' : 'alt' in x ? 'balloon' : 'body';
+const HOMES = { sat: ['globe', 'sky', 'ride'], balloon: ['balloons'], body: ['solar'], figure: ['sky'], star: ['stars'], galaxy: ['galaxies'], spot: ['solar'] };
+export const typeOf = x => x.spot ? 'spot' : x.mm ? 'sat' : x.figure ? 'figure' : x.galaxy ? 'galaxy' : x.ly ? 'star' : 'alt' in x ? 'balloon' : 'body';
 export const nameOf = x => x.title || x.name || 'Balloon';
 /** The key a button carries for this thing, such as "sat 25544" or "body Titan". */
 export const keyOf = x => !x ? '' : `${typeOf(x)} ${x.name && !x.mm ? x.name : x.id}`;
@@ -23,7 +23,7 @@ export const homeOf = x => HOMES[typeOf(x)][0];
 export function find(S, key) {
   const [type, ...rest] = key.split(' '), id = rest.join(' ');
   if (type === 'sat') return S.sats.find(s => s.id === +id) || S.crowd?.find(s => s.id === +id);
-  const named = { body: S.bodies, star: S.stars, galaxy: S.galaxies, figure: S.figures }[type]; return named ? named.find(b => b.name === id) : S.balloons?.balloons.find(b => b.id === id);
+  const named = { body: S.bodies, star: S.stars, galaxy: S.galaxies, figure: S.figures, spot: S.spots }[type]; return named ? named.find(b => b.name === id) : S.balloons?.balloons.find(b => b.id === id);
 }
 /** The mark under a finger or a pointer: the one whose edge is nearest, within reach. Where two overlap, the smaller one, so a moon in front of its planet can be tapped. */
 export function pick(marks, x, y, reach = 22) {
@@ -38,15 +38,16 @@ const ALSO = {
 };
 const ZODIAC = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpius', 'Sagittarius', 'Capricornus', 'Aquarius', 'Pisces'];
 /** What a thing is, in a word, for the results of a search. */
-export const sort = x => x.figure ? 'constellation' : x.mm ? 'satellite' : x.galaxy ? 'galaxy' : x.cluster ? 'star cluster' : x.cloud ? 'cloud of gas' : x.ly ? 'star' : { planet: 'planet', dwarf: 'dwarf planet', small: 'small world', moon: 'moon', probe: 'space probe', belt: 'belt' }[x.group] || '';
+export const sort = x => x.spot ? `${x.kind}, ${x.world}` : x.figure ? 'constellation' : x.mm ? 'satellite' : x.galaxy ? 'galaxy' : x.cluster ? 'star cluster' : x.cloud ? 'cloud of gas' : x.ly ? 'star' : { planet: 'planet', dwarf: 'dwarf planet', small: 'small world', moon: 'moon', probe: 'space probe', belt: 'belt' }[x.group] || '';
 /** Anything whose name has these letters in it, an exact match first, then ones that start with them. Balloons only have serial numbers. */
 export function search(S, typed) {
-  const bare = t => t.toLowerCase().replace(/['’]/g, ''), q = bare(typed), also = x => x.figure ? [ALSO[x.name], 'constellation', ZODIAC.includes(x.name) && 'zodiac'].filter(Boolean).join(', ') : ALSO[x.mm ? x.id : x.name];       // a phone types a curly apostrophe
-  const has = x => bare(nameOf(x)).includes(q) || x.mm && bare(x.name).includes(q) || also(x)?.includes(q), first = x => bare(nameOf(x)) === q ? -1 : bare(nameOf(x)).startsWith(q) || also(x)?.startsWith(q) ? 0 : 1;
-  return [...S.bodies, ...S.figures, ...S.far, ...S.crowd || S.sats].filter(has).sort((a, b) => first(a) - first(b));
+  const bare = t => t.toLowerCase().replace(/['’]/g, ''), q = bare(typed), also = x => x.also ? x.also : x.figure ? [ALSO[x.name], 'constellation', ZODIAC.includes(x.name) && 'zodiac'].filter(Boolean).join(', ') : ALSO[x.mm ? x.id : x.name];       // a phone types a curly apostrophe
+  const has = x => bare(nameOf(x)).includes(q) || x.mm && bare(x.name).includes(q) || bare(also(x) || '').includes(q), first = x => bare(nameOf(x)) === q ? -1 : bare(nameOf(x)).startsWith(q) || bare(also(x) || '').startsWith(q) ? 0 : 1;
+  return [...S.bodies, ...S.spots || [], ...S.figures, ...S.far, ...S.crowd || S.sats].filter(has).sort((a, b) => first(a) - first(b));
 }
 /** Where to go from here: a few others, each with the reason. `why` takes the time, because distances change. */
 export function next(S, x, d, mine) {
+  if (x.spot) return [{ item: S.bodies.find(b => b.name === x.world), why: () => 'the whole of it' }, ...S.spots.filter(o => o.world === x.world && o !== x).slice(0, 3).map(item => ({ item, why: () => item.kind }))];
   if (typeOf(x) === 'sat') return onward(S.sats, x, d, S.seen, mine);
   if (x.figure) {
     const [, ...near] = [...S.figures].sort((a, b) => dot(b.dir, x.dir) - dot(a.dir, x.dir));
@@ -65,6 +66,6 @@ export function next(S, x, d, mine) {
 }
 /** One with a story, for people who want to be led. From the solar system outward it is something in that view. */
 export function surprise(S, random = Math.random) {
-  const all = timeless(S.view) ? S[S.view].filter(b => b !== S.sel) : S.view === 'solar' ? S.bodies.filter(b => b.text && b !== S.sel) : S.sats.filter(s => s.text), fresh = all.filter(x => !S.seen.has(x.id ?? x.name)), from = fresh.length ? fresh : all;
+  const all = timeless(S.view) ? S[S.view].filter(b => b !== S.sel) : S.view === 'solar' ? [...S.bodies, ...S.spots || []].filter(b => b.text && b !== S.sel) : S.sats.filter(s => s.text), fresh = all.filter(x => !S.seen.has(x.id ?? x.name)), from = fresh.length ? fresh : all;
   return from[Math.floor(random() * from.length)];
 }

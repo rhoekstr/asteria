@@ -11,7 +11,7 @@ import * as route from './route.js';
 import { declination } from './north.js';
 import { ride as drawRide } from './draw-ride.js';
 import { start as sunStart } from './camera.js';
-import * as solar from './draw-solar.js';
+import * as solar from './draw-solar.js'; import { drag, onBall, visit } from './draw-visit.js';
 import * as starry from './draw-stars.js';
 import * as galaxy from './draw-galaxies.js';
 import { LAYERS, figures, overlay } from './layers.js'; import { paths } from './paths.js'; import { TYPES, everything, flip, makeRoom, sunFor } from './shown.js';
@@ -59,7 +59,7 @@ function show(focus = false) {
   const h2 = panel.querySelector('h2'), home = S.view === 'globe' && !S.topic && !S.sel && !S.choosing; document.title = home || !h2 ? TITLE : `${h2.textContent} | Asteria`;
   if (!focus) { panel.scrollTop = top; if (was && !was.isConnected) ([...panel.querySelectorAll('[data-go],a')].find(b => go ? b.dataset.go === go : href && b.getAttribute('href') === href) || $(was.id) || h2)?.focus({ preventScroll: true }); return; }
   panel.scrollTop = 0; h2?.focus({ preventScroll: true });
-  const y = h2?.getBoundingClientRect().top; if (y < 60 || y > innerHeight - 60) { scrollTo(0, 0); h2.scrollIntoView({ block: 'nearest' }); }   // on a phone, show the picture and the name together
+  const y = h2?.getBoundingClientRect().top; if (y < 60 || y > innerHeight - 60 || S.sel?.spot) { scrollTo(0, 0); h2.scrollIntoView({ block: 'nearest' }); }   // on a phone, show the picture and the name together, always for a place, because its picture is the point
 }
 function note() {
   const since = Date.now() - Date.parse(S.updated.orbits), days = Math.floor(since / 864e5), age = !(days >= 0) ? 'of unknown age' : days < 2 ? `updated ${ago(since)}` : `${days} days old`;
@@ -67,7 +67,7 @@ function note() {
   return `Orbits from CelesTrak, ${age}${days > 6 ? '. Low satellites will be out of place' : ''}. Probe positions from NASA/JPL Horizons${probes}. Map from Natural Earth.`;
 }
 /** Clear whatever is open on top of a view or a list. */
-function closeAll() { stopFollowing(); S.sel = S.from = null; S.all = S.allStars = S.allFigures = false; S.choosing = false; S.locating = S.finding = null; S.held = false; }
+function closeAll() { stopFollowing(); S.sel = S.from = null; S.all = S.allStars = S.allFigures = S.allSpots = false; S.choosing = false; S.locating = S.finding = null; S.held = false; }
 function goTo(p) { S.touched = -1e9; S.cam.lon = p.lon; S.cam.lat = Math.max(-60, Math.min(60, p.lat)); }
 
 const TOPICAL = ['globe', 'sky'];                                              // the kind and the filters carry over between these
@@ -78,7 +78,7 @@ function setView(name, focus = true, zoomed = false) {
   if (name === 'balloons' && !S.feeds.balloons) name = 'globe';
   const far = name === 'solar', map = name === 'balloons', still = timeless(name), r = $('slide'), from = S.opened ? S.view : null, way = scale.way(from, name), mapped = way && !faraway(from) && from !== 'sky' && !faraway(name) && !S.calm;
   if (way) keepPicture(way); closeAll(); stopPointing(); if (!TOPICAL.includes(name) && !map) { S.topic = null; S.filter.who = ''; }   // the kind survives a look at the balloons on the way
-  S.view = name; if (route.GROUPS[name]) S.group = route.groupIn(name, S.group); S.turned = S.level = false; S.hold = S.calm; S.still ||= S.calm; S.over = null; canvas.setAttribute('aria-label', name === 'ride' ? LABELS[name] : `${LABELS[name]} ${name === 'galaxies' ? LAST : ON}`); S.stopped = null;
+  S.view = name; if (route.GROUPS[name]) S.group = route.groupIn(name, S.group); S.turned = S.level = false; S.hold = S.calm; S.still ||= S.calm; S.over = null; canvas.setAttribute('aria-label', label()); S.stopped = null;
   const timed = !map && !still && name !== 'ride', going = S.playing || S.resume;   // time that is playing carries on in the next view, and waits through the ones that have no time to play
   if (!timed || !zoomed && !going || Math.abs(S.offset) > (far ? 525600 : 720)) S.offset = 0; S.playing = timed && going; S.resume = !timed && going;
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.view === name);
@@ -141,13 +141,14 @@ function rest() {
 const fit = s => Math.min(.8, Math.max(.12, .8 * 6378 / s.a));                // a zoom that shows the whole orbit
 /** Send the camera to what is chosen, or back to where it rests. Balloons stay where the map is. */
 function settle() {
-  S.held = false; if (S.sel && S.view !== 'balloons') S.fly = null; if (S.view === 'globe') S.zoomTo = S.sel ? fit(S.sel) : rest(); if (faraway(S.view)) S.sun.to = FAR[S.view].near(S.sel);
+  S.held = false; if (S.sel && S.view !== 'balloons') S.fly = null; if (S.view === 'globe') S.zoomTo = S.sel ? fit(S.sel) : rest(); if (faraway(S.view)) S.sun.to = FAR[S.view].near(S.sel); if (S.sel?.spot || S.visiting) S.turned = false;
 }
 /** Choose a thing. The same for everything there is: open a view that can show it, find its place in the list, show its card, and turn the camera to it. */
 function select(item, stepping = false, lined = false) {
   if (!item) return; split.need('panel'); if (!fits(S.view, item)) quietly(() => setView(homeOf(item), false));
-  const from = S.sel, key = keyOf(item); stopFollowing(); S.choosing = false; S.over = null; if (!stepping && !(from && S.lined && lined)) S.lined = lined && !from;
-  if (!S.row.includes(key) && !from) { S.sel = null; if (S.view === 'solar') S.group = groupOf(item); if (S.view === 'stars' && item.in && !item.in.includes(S.group)) S.group = item.in[0]; render(S, time()); }     // opened from the picture or a link, so work out the list it sits in
+  const from = S.sel, key = keyOf(item), world = item.spot && find(S, `body ${item.world}`); stopFollowing(); S.choosing = false; S.over = null; if (!stepping && !(from && S.lined && lined)) S.lined = lined && !from;
+  if (world) { S.group = groupOf(world); S.row = S.spots.filter(x => x.world === item.world).map(keyOf); }    // the arrows go through the places on the same world
+  else if (!S.row.includes(key) && (!from || from.spot)) { S.sel = null; if (S.view === 'solar') S.group = groupOf(item); if (S.view === 'stars' && item.in && !item.in.includes(S.group)) S.group = item.in[0]; render(S, time()); }     // opened from the picture or a link, so work out the list it sits in
   if (S.row.includes(key)) S.at = S.row.indexOf(key); else if (!from) S.at = -1;
   if (!stepping) S.from = from && from !== item && typeOf(from) === typeOf(item) ? from : null;
   S.seen.add(item.id ?? item.name); S.sel = item; S.next = next(S, item, time(), typeOf(item) === 'sat' && TOPICAL.includes(S.view) && (S.topic || narrowed(S.filter)) ? chosen(S, time()) : []); settle();
@@ -163,6 +164,7 @@ function step(by) {
 function goBack() {
   if (S.choosing) { if (history.state?.choosing) history.back(); else stopChoosing(); return; }
   const was = keyOf(S.sel), line = () => [...panel.querySelectorAll('[data-go]')].find(b => b.dataset.go === was); stopFollowing();
+  if (S.sel?.spot) { const world = find(S, `body ${S.sel.world}`); S.sel = null; S.allSpots = true; select(world); line()?.focus({ preventScroll: true }); line()?.scrollIntoView({ block: 'nearest' }); return; }      // a place goes back to its world
   S.sel = S.from = null; settle();
   show(true); mark(); if (!line() && S.lined && S.row.includes(was)) { S.all = S.allStars = S.allFigures = true; show(true); } line()?.focus({ preventScroll: true }); if (S.lined) line()?.scrollIntoView({ block: 'nearest' });
 }
@@ -195,6 +197,11 @@ for (const [on, what] of [[panel, 'pointermove'], [panel, 'pointerdown'], [panel
 const needCrowd = () => S.crowdJob ||= loadCrowd().then(c => { S.crowd = [...S.sats, ...c]; S.crowdFailed = false; }).catch(() => { S.crowdJob = null; S.crowdFailed = true; });
 
 const needJourneys = () => S.journeyJob ||= loadJourneys().then(j => { S.journeys = j; show(); }).catch(() => { S.journeyJob = null; });
+/** What the picture is, for people who cannot see it. */
+function label() {
+  if (S.sel?.spot) return `${S.sel.world === 'Moon' ? 'The Moon' : S.sel.world} close up, turned to ${S.sel.name}. Drag or use the arrow keys to turn it. ${ZOOM} ${LISTED} Zooming out past the end leads back to the solar system.`;
+  return S.view === 'ride' ? LABELS.ride : `${LABELS[S.view]} ${S.view === 'galaxies' ? LAST : ON}`;
+}
 /** The list of pictures of planets, moons and galaxies. Only the addresses: the pictures wait for a yes. */
 const needGallery = () => { S.galleryFailed = false; return S.galleryJob ||= loadGallery().then(g => { S.gallery = g; }).catch(() => { S.galleryJob = null; S.galleryFailed = true; }); };
 const needBelt = () => S.beltJob ||= loadBelt().then(b => { S.belt = b; }).catch(() => { S.beltJob = null; });
@@ -281,7 +288,7 @@ const ACTIONS = {
     const r = canvas.getBoundingClientRect(); if (S.layer && r.bottom - Math.max(0, r.top) < r.height * .7) canvas.scrollIntoView({ block: 'start', behavior: S.calm ? 'auto' : 'smooth' });      // on a phone, bring back the picture that just changed
   },
   pictures: async go => {
-    if (go === 'see') S.lost.clear(); S.shots = pictures.press(store, S.sel, go, S.shots); const x = S.sel, turned = /^(more|day)/.test(go), list = S.shots.at === 'open' && !x.id && !S.gallery && needGallery(); show();
+    if (go === 'see') S.lost.clear(); S.shots = pictures.press(store, S.sel, go, S.shots); const x = S.sel, turned = /^(more|day)/.test(go), list = S.shots.at === 'open' && !x.id && !x.picture && !S.gallery && needGallery(); show();
     const to = () => go === 'area' && $('area') || turned && panel.querySelector(`[data-go="pictures ${go}"]`) || $('shots')?.querySelector('[tabindex]') || $('shots')?.querySelector('button'); to()?.focus({ preventScroll: go !== 'off' }); if (go === 'see') $('shots')?.scrollIntoView({ block: 'nearest' }); if (go === 'area') $('area')?.scrollIntoView({ block: 'nearest' });
     if (turned) say(go === 'more' ? 'Other images are showing.' : 'The map has changed.'); if (go === 'area') say('Your area is showing.');
     if (list) { await list; if (S.sel === x) { show(); say(S.galleryFailed ? 'The list of images did not load.' : 'The images are here.'); } }
@@ -350,6 +357,7 @@ function pan(x, y) {
   touch(); S.held = S.turned = true; S.fly = S.level = null;
   if (S.view === 'sky') { if (!S.listening) S.face = (S.face - x * .35 + 720) % 360; }
   else if (S.view === 'ride') { const k = 60 / Math.min(v.W, v.H) / S.eye.zoom * 1.6; S.eye.yaw = (S.eye.yaw - x * k + 540) % 360 - 180; S.eye.pitch = between(-89, S.eye.pitch + y * k, ride.highest(ride.seat(S.ride, time()))); }
+  else if (S.sel?.spot) drag(S, x, y);
   else if (faraway(S.view)) { S.sun.yaw += x * .006; S.sun.tilt = between(-90, S.sun.tilt + y * .3, 90); }
   else { const R = Math.max(.8, Math.min(v.W, v.H - v.foot - v.head) / 2 * S.cam.zoom * RAD); S.cam.lon -= x / R / Math.max(.3, Math.cos(S.cam.lat * RAD)); S.cam.lat = between(-80, S.cam.lat + y / R, 80); }
   tick();
@@ -366,7 +374,7 @@ canvas.addEventListener('contextmenu', () => { fingers.clear(); S.gripped = fals
 canvas.addEventListener('click', e => {
   if (moved > 5 || pinched) return;
   const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = pick(v.marks, x, y, tapped === 'mouse' ? 10 : 22);
-  if (best) select(best); else if (S.sel || S.choosing) goBack();
+  if (best) select(best); else if (S.choosing || S.sel && !(S.sel.spot && onBall(S, x, y))) goBack();
 });
 canvas.addEventListener('pointerleave', () => { S.over = null; });
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.deltaMode ? 20 : e.ctrlKey ? 6 : 1) * .0015)); }, { passive: false });
@@ -401,7 +409,7 @@ const PICTURES = {
     const P = draw.projector(v, S.cam), B = S.balloons; draw.earth(v, P, d, { borders: true, night: false }); draw.here(v, P, S.place);
     S.air.draw(v, P, B?.balloons || [], { sel: S.sel, path: S.landing?.path, place: S.place, cities: S.places, B });
   },
-  solar(d) { moveBodies(S, d); solar.solar(v, S, d); }, stars() { starry.starField(v, S); }, galaxies() { galaxy.galaxyField(v, S); },
+  solar(d) { if (S.sel?.spot) { visit(v, S); return; } moveBodies(S, d); solar.solar(v, S, d); }, stars() { starry.starField(v, S); }, galaxies() { galaxy.galaxyField(v, S); },
 };
 /** For the three views from far away: how close to come to a thing, and what to keep in the middle. */
 const FAR = { solar: { near: b => solar.closeness(S, b), aim: solar.aim }, stars: { near: starry.reach, aim: starry.aim }, galaxies: { near: galaxy.reach, aim: galaxy.aim } };
@@ -437,11 +445,18 @@ function frame(now) {
   if (S.level) S.level = !motion.straighten(S, ease, S.view === 'ride' && ride.opening(ride.seat(S.ride, time()))); S.cam.zoom *= (S.zoomTo / S.cam.zoom) ** ease; FAR[S.view]?.aim(S, ease);
   if (S.playing) { if (S.offset >= +$('slide').max) toNow(); else { $('slide').value = S.offset; tick(); if (now - played > 1000) { played = now; if (S.sel || !handling()) show(); } } }
   if (S.view === 'ride') { if (now - S.looked > 1000) { S.looked = now; lookAround(); } turnHead(time(), dt); }
-  paint(now); gauge(); peek(now);
+  arriving(); paint(now); gauge(); peek(now);
+}
+/** Going to another world, and coming back from one, look like going from view to view. Nothing there changes with time, so the clock steps aside. */
+function arriving() {
+  const at = S.sel?.spot ? S.sel.world : '', was = S.visiting || '', gone = !!at || S.view === 'balloons', text = label();
+  if (at !== was) { S.visiting = at; if (S.view === 'solar' && S.painted === 'solar') keepPicture(at ? 1 : -1); if (!at && S.resume && S.view === 'solar') { S.playing = true; S.resume = false; tick(); } }
+  if (at && S.playing) { S.playing = false; S.resume = true; }                 // time that was playing carries on afterwards
+  if ($('time').hidden !== gone) { $('time').hidden = gone; measure(); } if (canvas.getAttribute('aria-label') !== text) canvas.setAttribute('aria-label', text);
 }
 const tiny = () => v.W < 80 || v.H - v.foot - v.head < 80;
 function paint(now) {
-  if (tiny()) return; draw.begin(v); v.taken.push([0, 0, v.corner, 52]); if (!$('point').hidden) v.taken.push([v.W - 170, 0, 170, 52]); const tall = S.turned ? 156 : 104; v.taken.push([v.W - 64, v.H - v.foot - tall, 64, tall]); v.over = S.over; PICTURES[S.view](time()); draw.finish(v); fadeOut(now);
+  if (tiny()) return; draw.begin(v); v.taken.push([0, 0, v.corner, 52]); if (!$('point').hidden) v.taken.push([v.W - 170, 0, 170, 52]); const tall = S.turned ? 156 : 104; v.taken.push([v.W - 64, v.H - v.foot - tall, 64, tall]); v.over = S.over; PICTURES[S.view](time()); S.painted = S.view; draw.finish(v); fadeOut(now);
 }
 async function start() {
   let D; try { D = await loadCore(); } catch (e) { console.error(e); panel.innerHTML = '<h2>The data did not load</h2><p>Reload the page to try again.</p>'; return; }

@@ -20,6 +20,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 | Stars with planets | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html) | The same file, once | When a planet count on a card changes | Free. Asks for its own sentence of credit, which is in the README, and to have Christiansen and others, 2025, cited |
 | Galaxies | The pages each card links to | `web/data/galaxies.json`, by hand | Never | Facts only |
 | The arms of the Milky Way | [Reid and others, 2019](https://arxiv.org/abs/1910.03357), table 2 | Written into `web/src/draw-galaxies.js` | Never | Published measurements |
+| Places on other worlds | [USGS Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/) for where and how wide, and the pages each card links to | `web/data/spots.json`, by hand | When a claim changes | Public domain, and facts only |
 | Mountains, forests, deserts, ice, rivers, the sea floor and city lights | Placed by hand for this page | `web/data/terrain.json` | Never | Ours |
 | Coastlines, borders, lakes | [Natural Earth](https://www.naturalearthdata.com/) | `web/data/map.json` | Never | Public domain |
 
@@ -30,7 +31,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - A push never asks CelesTrak for anything. It uses the newest data already collected, or the files in the repository if those are newer.
 
 ## Claims
-- Every claim in `stories.json`, `bodies.json`, `stars.json`, `galaxies.json` and `constellations.json` has a `source`, which the cards link to. If it can go out of date, it also has a `checked` date. Read the source again before you change that date.
+- Every claim in `stories.json`, `bodies.json`, `stars.json`, `galaxies.json`, `constellations.json` and `spots.json` has a `source`, which the cards link to. If it can go out of date, it also has a `checked` date. Read the source again before you change that date.
 - Drawings of satellites, probes and moons are cartoons after published pictures. Satellites of one kind share a drawing. A moon or dwarf planet gets a portrait only if a spacecraft has seen it close up. Haumea is the exception: its long shape and ring were measured as it passed in front of a star.
 
 ## Recent pictures
@@ -46,6 +47,12 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - To refresh it: `python3 scripts/update_gallery.py`, which takes about three minutes and asks one question at a time. **Look at every new picture before you push**, because the labels are not always right.
 - Screen readers read our own words for the famous one, in `ICON`. For the others they read the first sentences of NASA's description, or only the world's name where NASA wrote no more than a title.
 - Dwarf planets and asteroids that no spacecraft has reached say so instead. When one is visited, add it to `ICON` and to `SEEN` in `web/src/pictures.js`.
+
+## Places on other worlds
+- `web/data/spots.json` holds each place: its world, a word for its kind, where it is, how wide, a few words, a source and, for most, one NASA picture that waits for a yes like all the others.
+- Positions and widths are from the [USGS Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/), which is in the public domain. All longitudes here run east, from -180 to 180. The gazetteer counts west on some worlds, so check before you copy one.
+- Jupiter's Great Red Spot drifts, so its longitude is only where our painting has it.
+- The maps in `web/src/worlds.js` are painted by hand, in the shapes and places published maps give. Small craters are scattered for looks and are not real ones.
 
 ## Maps of Earth for one day
 - NASA draws a map of the whole Earth for each day from Aqua, NOAA-21, PACE, GPM and SMAP. `DAILY` in `web/src/pictures.js` names them. A day still being made is nearly empty, so the daily job weighs small copies and keeps the newest whole day in `pictures.json`. It asks only about days it does not know yet, usually one for each map. If a map does not move for ten days, the run prints a warning: the satellite may have stopped.
@@ -107,6 +114,7 @@ Run `npm test` after any of these.
 - **A satellite's story:** add it to `satellites` in `web/data/stories.json` with a name, year, story, source and, if it can go out of date, `checked`. `scripts/groups.py` reads the list from there, so it shows up at the next refresh. To make it one of the named ones, add its number to `highlights` in the same file, with an entry in `useful` if it needs something to do, and take another out, because 12 is the limit. It needs a drawing in `web/src/craft-near.js` too.
 - **A probe:** add it to `web/data/bodies.json`, to `scripts/update_probes.py` and to `scripts/update_journeys.py`, run both scripts, and give it a drawing in `web/src/craft.js`.
 - **A moon, dwarf planet or asteroid:** add it to `web/data/bodies.json` and to `scripts/update_solar.py`, and run that script. If a spacecraft has seen it close up, draw it in `web/src/portrait.js`.
+- **A place on another world:** add it to `web/data/spots.json`. Its world needs a map in `web/src/worlds.js`, with something painted at that spot. Nine places on one world is the limit.
 - **A mountain range, a forest, a desert, a river or a ridge on the sea floor:** add a line to `web/data/terrain.json`: a name for us, `wide` (degrees from the middle to the edge, not for a river) and `line` (longitude and latitude, in turn). `low` is for ranges without snow. `cities` holds longitude and latitude in turn. It is all a sketch, good to about a degree. Single peaks, trees, dunes and waves are made up from these, and peaks are drawn far taller than they are. The tests check that it lies on land and that the whole thing stays small.
 - **A constellation:** add it to `web/data/constellations.json`, with `is` (what it means), `text`, `source`, `stars` (the ones in it that have cards, by the official boundaries), `lines` (each a row of places in degrees) and `dots` (place and brightness). Draw the lines yourself. The tests check that every corner has a star.
 - **A star or galaxy:** add it to `web/data/stars.json` or `web/data/galaxies.json`, with its place in degrees, its distance in light-years, some words and a source. A star needs `in`, the letters of the lists it belongs to, which are in `web/src/far.js`. If it is also one of the quiet dots, take that dot out.
