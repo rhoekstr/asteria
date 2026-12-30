@@ -4,6 +4,7 @@ import { from, outward, seat } from './ride.js';
 import { num } from './words.js';
 import { colorOf } from './browse.js';
 import { chosenOne, INK, SOFT, GOLD, disc, ring, say, room, ground, put } from './draw.js';
+import { ICE, terrain } from './terrain.js';
 const SEA = '#241e4a', LAND = '#463e7a', EDGE = '#8d83cf', HALF = 50;       // half the narrow side of the picture, in degrees
 /** Lines every 10 degrees, so that the ground can be seen to move even over open sea. */
 const GRID = [], along = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i));
@@ -41,7 +42,8 @@ function earth(v, at, E, d) {
   for (const [wide, alpha] of [[14, .07], [7, .12], [2, .5]]) { g.strokeStyle = EDGE; g.globalAlpha = alpha; g.lineWidth = wide; g.beginPath(); g.arc(E.x, E.y, E.r + wide / 2, 0, TAU); g.stroke(); } g.globalAlpha = 1;
   disc(g, E.x, E.y, E.r, SEA);
   const lon = Math.atan2(at.up[1], at.up[0]) / RAD * 10, lat = Math.asin(at.up[2]) / RAD * 10;
-  for (const [list, color, raw] of [[shapes.land, LAND, v.map.land], [shapes.lakes, SEA]]) { g.fillStyle = color; list.forEach((l, i) => { g.beginPath(); let seen = false; for (const q of l) seen = path(q) || seen; if (seen) g.fill(); else if (raw && inside(raw[i], lon, lat)) disc(g, E.x, E.y, E.r, color); }); }   // far inland no coast is in view, and it is land all round
+  const fill = (l, color, raw) => { g.fillStyle = color; g.beginPath(); let seen = false; for (const q of l) seen = path(q) || seen; if (seen) g.fill(); else if (raw && inside(raw, lon, lat)) disc(g, E.x, E.y, E.r, color); };   // far inland no coast is in view, and it is land all round
+  shapes.land.forEach((l, i) => fill(l, shapes.cold[i] ? ICE : LAND, v.map.land[i])); for (const x of terrain(v.terrain)) fill(x.points, x.color); shapes.lakes.forEach(l => fill(l, SEA));
   g.strokeStyle = 'rgba(141,131,207,.2)'; g.lineWidth = 1; g.beginPath();
   for (const l of GRID) { let pen = false; for (const q of l) { if (dot(q, at.up) < RE / at.r) { pen = false; continue; } const p = E.spot(q); pen ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); pen = true; } } g.stroke();
   // Night: the half of Earth facing away from the Sun, in four soft steps

@@ -424,7 +424,7 @@ function paint(now) {
 }
 async function start() {
   let D; try { D = await loadCore(); } catch (e) { console.error(e); panel.innerHTML = '<h2>The data did not load</h2><p>Reload the page to try again.</p>'; return; }
-  Object.assign(S, D, { bodies: people(D.info), stars: stars(D.sky?.stars), galaxies: galaxies(D.galaxies), dots: dots(D.sky) }); S.figures = figures(D.constellations); S.far = [...S.stars, ...S.galaxies]; v.map = D.map;
+  Object.assign(S, D, { bodies: people(D.info), stars: stars(D.sky?.stars), galaxies: galaxies(D.galaxies), dots: dots(D.sky) }); S.figures = figures(D.constellations); S.far = [...S.stars, ...S.galaxies]; v.map = D.map; v.terrain = D.terrain;
   split.start(store); setPlace(place.opening(store, D.places, Intl.DateTimeFormat().resolvedOptions().timeZone), false);
   if (S.feeds.balloons) S.air = await import('./balloon-view.js').catch(() => { S.feeds.balloons = false; });   // a page without that view never downloads it
   if (!S.feeds.balloons) for (const k of ['balloons heard', 'balloons wait']) store.set(k, null);   // what balloons.js saved before it was switched off

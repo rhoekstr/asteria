@@ -4,6 +4,7 @@ import { colorOf } from './browse.js';
 import { nameOf, inSky } from './things.js';
 import { eyes, night, over } from './far.js';
 import { craftOf, sketch } from './craft.js';
+import { ICE, frozen, terrain } from './terrain.js';
 export const INK = '#f6f2ff', SOFT = '#c3bae3', GOLD = '#ffd36b', DUSK = '#1b1636', LINE = '#6a61a3';
 const SEA = '#241e4a', LAND = '#463e7a';
 const FACE = '"Alegreya Sans", system-ui, sans-serif';
@@ -55,7 +56,7 @@ export function projector(v, cam) {
 }
 let shapes = null;
 /** The map as points on the globe, worked out once. */
-export const ground = map => shapes ||= { land: solid(map.land), lakes: solid(map.lakes), borders: solid(map.borders) };
+export const ground = map => shapes ||= { land: solid(map.land), lakes: solid(map.lakes), borders: solid(map.borders), cold: map.land.map(frozen) };
 /** Map lines as points on the globe. Long edges get points along the way, or a border like the 49th parallel would cut a straight chord. */
 const solid = list => list.map(l => {
   const out = [];
@@ -86,7 +87,7 @@ export function earth(v, P, d, { borders = false, night = true } = {}) {
       if (near) g.fill();
     }
   };
-  fill(shapes.land, LAND); fill(shapes.lakes, SEA);
+  fill(shapes.land.filter((_, i) => !shapes.cold[i]), LAND); fill(shapes.land.filter((_, i) => shapes.cold[i]), ICE); for (const x of terrain(v.terrain)) fill([x.points], x.color); fill(shapes.lakes, SEA);
   if (borders) { g.strokeStyle = SEA; g.lineWidth = 1.2; g.beginPath(); for (const l of shapes.borders) { let pen = false; for (const q of l) { const p = at(q); if (p[2] < .2) { pen = false; continue; } pen ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); pen = true; } } g.stroke(); }
   if (night) { const s = at(toGround(sun(d), turn(d))); shade(g, X, Y, R, [(s[0] - X) / R, (s[1] - Y) / R, s[2]]); }
   g.restore(); g.strokeStyle = LINE; g.lineWidth = 1; g.beginPath(); g.arc(X, Y, R, 0, TAU); g.stroke();

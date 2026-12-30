@@ -16,6 +16,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 | Stars with planets | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html) | The same file, once | When a planet count on a card changes | Free. Asks for its own sentence of credit, which is in the README, and to have Christiansen and others, 2025, cited |
 | Galaxies | The pages each card links to | `web/data/galaxies.json`, by hand | Never | Facts only |
 | The arms of the Milky Way | [Reid and others, 2019](https://arxiv.org/abs/1910.03357), table 2 | Written into `web/src/draw-galaxies.js` | Never | Published measurements |
+| Mountains, deserts, ice | Drawn by hand for this page | `web/data/terrain.json` | Never | Ours |
 | Coastlines, borders, lakes | [Natural Earth](https://www.naturalearthdata.com/) | `web/data/map.json` | Never | Public domain |
 
 ## CelesTrak
@@ -80,6 +81,7 @@ Run `npm test` after any of these.
 - **A satellite's story:** add it to `satellites` in `web/data/stories.json` with a name, year, story, source and, if it can go out of date, `checked`. Add its catalog number to `STORIES` in `scripts/groups.py`. To make it one of the named ones, add it to `highlights` and `useful` in the same file and to `HIGHLIGHTS` in `groups.py`, and take another out, because 12 is the limit. It needs a drawing in `web/src/craft-near.js` too.
 - **A probe:** add it to `web/data/bodies.json`, to `scripts/update_probes.py` and to `scripts/update_journeys.py`, run both scripts, and give it a drawing in `web/src/craft.js`.
 - **A moon, dwarf planet or asteroid:** add it to `web/data/bodies.json` and to `scripts/update_solar.py`, and run that script. If a spacecraft has seen it close up, draw it in `web/src/portrait.js`.
+- **A mountain range, a desert or ice:** add a line to `web/data/terrain.json`: a name for us, `wide` (degrees from the middle to the edge) and `line` (longitude and latitude, in turn). It is a sketch, good to about a degree. The tests check that it lies on land and that the whole thing stays small.
 - **A constellation:** add it to `web/data/constellations.json`, with `is` (what it means), `text`, `source`, `stars` (the ones in it that have cards), `lines` (each a row of places in degrees) and `dots` (place and brightness). Draw the lines yourself. The tests check that every corner has a star.
 - **A star or galaxy:** add it to `web/data/stars.json` or `web/data/galaxies.json`, with its place in degrees, its distance in light-years, some words and a source. A star needs `in`, the letters of the lists it belongs to, which are in `web/src/far.js`. If it is also one of the quiet dots, take that dot out.
 - **Balloons:** ask Robert first. Set `balloons` to `true` in `web/data/feeds.json`, let the page reach SondeHub by adding two addresses to `connect-src` in `web/index.html` (`https://api.v2.sondehub.org`, and the `wss://` one it hands out at `/sondes/websocket`), and update `tests/off.test.js`.
