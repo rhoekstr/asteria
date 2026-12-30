@@ -11,7 +11,7 @@ Follow the steps in the PRD. Step 0, checking the live sources from a real brows
 - **Calm first.** No more than 12 large named things on the first screen, plus small quiet dots, and never the full crowd unless someone asks. If a change makes a view busier, take something else out.
 - **One thing at a time in the panel:** a list, a topic or a card.
 - Gold means you, or the thing you chose. Do not use it for anything else on the picture.
-- **No outside packages and no build step.** Plain modules in `web/src`. The fonts are in `web/fonts`, so nothing is loaded from elsewhere except balloon readings, and those are switched off for now.
+- **No outside packages and no build step.** Plain modules in `web/src`. The fonts are in `web/fonts`, so nothing is loaded from elsewhere except two things: balloon readings, which are switched off for now, and recent satellite pictures, which load from NASA and NOAA only after someone presses the button and accepts the notice.
 - **No server.** A scheduled job refreshes files. Everything else runs in the page.
 - **SondeHub is run by volunteers who pay for the traffic, and AI-written apps have been hurting them.** One request when the balloon view opens, kept for 10 minutes. Live feed for one followed balloon only. Never poll. Never call `/predictions`. The tests enforce this, so do not loosen them.
 - Never store or show the names or positions of SondeHub volunteers or chase cars.
