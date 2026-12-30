@@ -32,7 +32,7 @@ function range(x) {
 const each = (list, f) => (list || []).flatMap(f), patches = (info, step) => [...each(info?.forest, x => patch(x, COLOR.forest, step)), ...each(info?.desert, x => patch(x, COLOR.desert, step)), ...each(info?.ice, x => patch(x, COLOR.ice, step))];
 let far = null, near = null;
 /** Every shape as it looks from afar, in the order to draw them. Worked out once. */
-export const terrain = info => far ||= [...patches(info), ...each(info?.mountains, range)];
+export const terrain = info => !info ? [] : far ||= [...patches(info), ...each(info?.mountains, range)];
 
 /** Single things spread over a patch, every `gap` degrees or so. `wide` and `size` are in degrees on the ground. */
 function scatter({ line, wide }, gap, shape, make) {
@@ -47,7 +47,8 @@ function plain(map) {
   return { waves, hills };
 }
 /** Everything as it looks from close by, worked out the first time someone rides along. Peaks are tallest along the middle of a range. */
-export const landscape = (info, map) => near ||= {
+export const landscape = (info, map) => near && near.of === info ? near : near = {
+  of: info,
   floor: each(info?.seafloor, x => [foot(x, COLOR.floor, 1.6), foot(x, COLOR.crest, .45)]), patches: [...patches(info, .8), ...each(info?.mountains, x => foot(x, COLOR.foot))],
   peaks: each(info?.mountains, x => scatter(x, Math.max(.55, x.wide * .5), taper, (at, out, r) => { const size = (.34 + x.wide * .16) * (1.15 - .6 * out) * (.75 + .5 * r); return { at, size, high: size * (x.low ? .3 : .52), snow: !x.low && out < .6 }; })),
   trees: each(info?.forest, x => scatter(x, 1.05, swell, (at, _, r) => ({ at, size: .16 + .14 * r }))),

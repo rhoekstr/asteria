@@ -84,7 +84,7 @@ function setView(name, focus = true, zoomed = false) {
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.view === name);
   r.min = far ? -525600 : -720; r.max = far ? 525600 : 720; r.step = far ? 1440 : 1; r.value = S.offset; r.setAttribute('aria-label', far ? 'Move time, one year either way' : 'Move time, 12 hours either way');
   $('time').hidden = map; $('time').classList.toggle('timeless', still); $('clock').hidden = $('slide').hidden = still; $('point').hidden = name !== 'sky' || !S.canPoint; measure(); scale.arrive(S, from, FAR[name]?.near() ?? rest(), zoomed);
-  const home = { lon: S.place.lon, lat: Math.max(-60, Math.min(60, S.place.lat)) - (name === 'globe' ? 12 * Math.sign(S.place.lat) : 0) }; S.fly = mapped ? home : null; if (!mapped) Object.assign(S.cam, home);
+  const home = { lon: S.place.lon, lat: Math.max(-60, Math.min(60, S.place.lat)) - (name === 'globe' ? 12 * Math.sign(S.place.lat) : 0) }; S.fly = mapped ? home : null; if (!mapped) Object.assign(S.cam, home); S.touched = -1e9;
   if (map) getBalloons(focus ? 0 : 1200); if (far) { needBelt(); needJourneys(); }
   if (name === 'ride') board(S.ride || S.sats.find(s => s.id === 25544) || S.sats[0]);
   tick(); show(focus); mark(zoomed && S.zoomed); S.zoomed = zoomed; if (zoomed) { panel.scrollTop = 0; say(scale.announce(name, panel.querySelector('h2')?.textContent || '')); }
@@ -410,7 +410,7 @@ function peek(now) {
   const box = $('peek'), s = S.sel; if (!box || !s?.mm) return;
   if (w.s !== s || w.offset !== S.offset || !S.still) { w.d = time(); w.offset = S.offset; }
   if (w.s !== s || now - w.looked > 2000) { w.looked = now; w.near = ride.around(S.crowd || S.sats, s, w.d, 40).near; }
-  w.s = s; w.map = S.map; w.g = box.getContext('2d'); const at = ride.seat(s, w.d);
+  w.s = s; w.map = S.map; w.terrain = S.terrain; w.g = box.getContext('2d'); const at = ride.seat(s, w.d);
   draw.begin(w); drawRide(w, { d: w.d, at, eye: ride.glance(at), near: w.near, bodies: lights(at, w.d), small: true });
 }
 /** The point on the ground below the chosen satellite, for the camera to follow. */

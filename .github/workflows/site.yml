@@ -75,7 +75,7 @@ jobs:
         id: test
         run: |
           if npm test; then echo "good=true" >> "$GITHUB_OUTPUT"; exit; fi
-          if ! cmp -s web/data/pictures.json "$RUNNER_TEMP/before/pictures.json"; then   # one odd article must not cost a day of fresh orbits
+          if [ -f "$RUNNER_TEMP/before/pictures.json" ] && ! cmp -s web/data/pictures.json "$RUNNER_TEMP/before/pictures.json"; then   # one odd article must not cost a day of fresh orbits
             echo "::warning::The data failed the tests. Trying the older list of pictures."
             cp "$RUNNER_TEMP/before/pictures.json" web/data/pictures.json
             if npm test; then echo "good=true" >> "$GITHUB_OUTPUT"; exit; fi

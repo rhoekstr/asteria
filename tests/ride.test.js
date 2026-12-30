@@ -30,5 +30,6 @@ test('the small window on a card can be drawn from every satellite', () => {
 test('a ride can skip ahead to mountains or a desert in daylight, soonest first', () => {
   const info = JSON.parse(text('web/data/terrain.json')); let some = 0;
   for (let k = 0; k < 8; k++) { const day = d + k / 9, list = ahead(info, iss, day); some += list.length; assert.deepEqual(list.map(x => x.t), list.map(x => x.t).sort((a, b) => a - b)); assert.equal(new Set(list.map(x => x.name)).size, list.length); for (const x of list) assert.ok(x.t > day && x.t < day + .25); }
+  const [first] = ahead(info, iss, d), then = ahead(info, iss, first.t); assert.ok(!then.some(x => x.name === first.name && x.t - first.t < 10 / 1440), 'the one just skipped to is not offered again');
   assert.ok(some > 16, `${some} sights`); const high = sats.find(s => ride.seat(s, d).edge < 20); assert.deepEqual(ahead(info, high, d), []); assert.deepEqual(ahead(undefined, iss, d), []);
 });

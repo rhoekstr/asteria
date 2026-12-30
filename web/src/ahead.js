@@ -8,10 +8,9 @@ const places = info => ['mountains', 'desert', 'ice'].flatMap(k => info[k] || []
 /** The next few sights that come up in front in daylight: name and time in days, soonest first. None from high up, where all of Earth is in view anyway. */
 export function ahead(info, s, d, most = 3, long = LONG) {
   if (!info || seat(s, d).edge < LOW) return []; const all = places(info), out = [];
-  for (let m = 2; m < long && out.length < most; m++) {
-    const at = seat(s, d + m / 1440), light = toGround(sun(at.d), at.G);
-    for (const x of all) if (out.length < most && !out.some(o => o.name === x.name) && x.points.some(p => { const c = dot(p, at.up); return c > NEAR && c < OVER && dot(p, at.ahead) > .9 * Math.sqrt(1 - c * c) && dot(p, light) > .17; })) out.push({ name: x.name, t: at.d });
-  }
+  const inFront = m => { const at = seat(s, d + m / 1440), light = toGround(sun(at.d), at.G); return all.filter(x => x.points.some(p => { const c = dot(p, at.up); return c > NEAR && c < OVER && dot(p, at.ahead) > .9 * Math.sqrt(1 - c * c) && dot(p, light) > .17; })); };
+  const here = [...inFront(0), ...inFront(2)];                              // already in the picture, so not something to skip to until the next time round
+  for (let m = 2; m < long && out.length < most; m += .5) for (const x of inFront(m)) if (out.length < most && !out.some(o => o.name === x.name) && !(m < 15 && here.includes(x))) out.push({ name: x.name, t: d + m / 1440 });
   return out;
 }
 let kept = {};

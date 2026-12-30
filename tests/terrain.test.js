@@ -26,3 +26,7 @@ test('the sea stays sea from every side, also where a coast goes around the back
     for (const s of [[-40, -140], [20, -150], [0, -120], [40, -170], [-10, -20], [35, -45], [-30, 75], [-50, 120], [15, 165]]) { const p = P.at(unit(...s)); if (p[2] > .3) assert.ok(wet(p[0], p[1]), `the sea at ${s} is land, seen from ${lat}, ${lon}`); }
   }
 });
+test('a picture drawn before the terrain has arrived does not leave the ground bare for good', async () => {
+  const fresh = await import('../web/src/terrain.js?fresh'); assert.deepEqual(fresh.terrain(undefined), []); assert.equal(fresh.landscape(undefined, map).peaks.length, 0);
+  assert.ok(fresh.terrain(info).length > 100); assert.ok(fresh.landscape(info, map).peaks.length > 1000); assert.equal(fresh.landscape(info, map), fresh.landscape(info, map));
+});
