@@ -1,6 +1,7 @@
 /* A pretend browser, just big enough to run the real main.js: pages, clicks, history and a canvas that notices bad numbers. Nothing goes over the network. */
 import { text, json } from './helpers.js';
-const found = {}, on = {}, listed = new Map(); let waiting = [], clock = 0;
+const found = {}, on = {}, listed = new Map(); let waiting = [], ahead = 0;
+const since = performance.now.bind(performance); performance.now = () => since() + ahead;   // one clock for the page and its frames, however slow the computer is
 export const asked = [], bad = [], gate = { crowd: null }, flags = { balloons: true };   // flags stand in for data/feeds.json
 let round = 0, marks = '';
 const canvas = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => {
@@ -40,7 +41,7 @@ export const place = () => /<span>([^<]*)<\/span><button data-go="step/.exec(htm
 export const count = () => /id="count">([^<]*)/.exec(html())?.[1];
 export const depth = () => step;                                            // how many steps the browser's Back could take
 /** Draw some frames, and give back the size of the largest circle drawn, which on a globe is Earth. */
-export const frames = (n = 1) => { for (let i = 0; i < n; i++) { round = 0; marks = ''; clock += 50; const now = waiting; waiting = []; now.forEach(f => f(clock)); } return round; };
+export const frames = (n = 1) => { for (let i = 0; i < n; i++) { round = 0; marks = ''; ahead += 50; const now = waiting; waiting = []; now.forEach(f => f(performance.now())); } return round; };
 /** Where the last frame put its circles, to tell whether the picture moved. */
 export const drawn = () => marks;
 export const fire = (id, name, e = {}) => { listed.get(name)?.forEach(f => f(e)); at(id).heard[name].forEach(f => f({ preventDefault() {}, ...e })); };

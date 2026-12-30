@@ -15,5 +15,5 @@ export function read(hash) {
   let p; try { p = hash.replace(/^#/, '').split('/').map(decodeURIComponent); } catch { p = []; }
   if (p[0] === 'probes') p[0] = 'solar';                                     // its name until December 26, 2026
   const view = VIEWS.includes(p[0]) ? p[0] : 'globe', [, kind, id] = /^(sat|body|star|galaxy):(.+)$/.exec(p[2] || '') || [];
-  return { view, group: groupIn(view, p[1]), topic: (view === 'globe' || view === 'sky') && /^[wgphfa]$/.test(p[1] || '') ? p[1] : null, ride: view === 'ride' && /^\d+$/.test(p[1] || '') ? +p[1] : null, kind, id };
+  return { view, group: groupIn(view, p[1]), topic: (view === 'globe' || view === 'sky') && /^[dwgphfa]$/.test(p[1] || '') ? p[1] : null, ride: view === 'ride' && /^\d+$/.test(p[1] || '') ? +p[1] : null, kind, id };
 }

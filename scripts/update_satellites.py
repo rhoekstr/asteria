@@ -109,7 +109,7 @@ def main():
     catalog = {int(r["NORAD_CAT_ID"]): r for r in csv.DictReader(io.StringIO(fetch("/pub/satcat.csv")))}
     enough("catalog entries", len(catalog))
     before, kept, refused = old_rows(), [], False
-    for num in sorted((groups.STORIES | groups.HIGHLIGHTS) - set(active)):  # silent satellites are not in the active list
+    for num in sorted((groups.STORIES | groups.HIGHLIGHTS | groups.OPEN) - set(active)):  # silent satellites are not in the active list
         try:
             if refused:
                 raise OSError("CelesTrak has already turned us away")

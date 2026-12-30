@@ -74,6 +74,7 @@ Its [access page](https://github.com/projecthorus/sondehub-infra/wiki/3rd-party-
 ## Changing what the page shows
 Run `npm test` after any of these.
 
+- **A satellite that shares its pictures or data:** add it to `useful` in `web/data/stories.json` with a name, `text`, source, `checked`, a few words in `gives` for the list, and a way there: `do` and `link` for the main button, and `links` for others. That puts it in the "Pictures & data" kind at the next refresh. Prefer the pages of the people who run it, and check that they are free to use.
 - **A satellite's story:** add it to `satellites` in `web/data/stories.json` with a name, year, story, source and, if it can go out of date, `checked`. Add its catalog number to `STORIES` in `scripts/groups.py`. To make it one of the named ones, add it to `highlights` and `useful` in the same file and to `HIGHLIGHTS` in `groups.py`, and take another out, because 12 is the limit. It needs a drawing in `web/src/craft-near.js` too.
 - **A probe:** add it to `web/data/bodies.json`, to `scripts/update_probes.py` and to `scripts/update_journeys.py`, run both scripts, and give it a drawing in `web/src/craft.js`.
 - **A moon, dwarf planet or asteroid:** add it to `web/data/bodies.json` and to `scripts/update_solar.py`, and run that script. If a spacecraft has seen it close up, draw it in `web/src/portrait.js`.

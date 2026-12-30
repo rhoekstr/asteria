@@ -7,6 +7,7 @@ WEB = pathlib.Path(__file__).resolve().parent.parent / "web" / "data"
 _TEXT = json.loads((WEB / "stories.json").read_text())
 STORIES = {int(k) for k in _TEXT["satellites"]}
 HIGHLIGHTS = set(_TEXT["highlights"])
+OPEN = {int(k) for k, u in _TEXT["useful"].items() if u.get("gives")}  # their pictures or data are there for anyone
 STATIONS = {25544, 48274}
 WEATHER = re.compile(r"(GOES \d|NOAA \d|METOP|METEOSAT|MTG|HIMAWARI|METEOR-M|FENGYUN|ELEKTRO|ARKTIKA|INSAT-3D|GEO-KOMPSAT-2A|DMSP|SUOMI|EWS)")
 PART_OF_STATION = re.compile(r"(ISS|CSS)\b")
@@ -29,6 +30,8 @@ def topics(num, name, mean_motion, eccentricity, ndot, launched, recent, gps, vi
         out += "f"
     if num in STORIES:
         out += "h"
+    if num in OPEN:
+        out += "d"
     return out
 
 

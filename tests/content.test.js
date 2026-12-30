@@ -2,6 +2,10 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import { json, text } from './helpers.js'; import { rows } from '../web/src/data.js'; import { TOPICS } from '../web/src/browse.js';
 const stories = json('web/data/stories.json'), core = rows(text('web/data/core.csv')), bodies = json('web/data/bodies.json'), { stars } = json('web/data/stars.json'), galaxies = json('web/data/galaxies.json');
 test('every highlight and story has a satellite and some words', () => { const ids = new Set(core.map(s => s.id)); for (const id of stories.highlights) { assert.ok(ids.has(id), `highlight ${id} is missing from the data`); assert.ok(stories.satellites[id]?.story || stories.useful[id]?.text); } for (const id in stories.satellites) assert.ok(ids.has(+id), `story ${id} has no satellite`); });
+test('every satellite that shares its pictures or data is in that group, says what it shares, and has a way there', () => {
+  const open = Object.keys(stories.useful).filter(id => stories.useful[id].gives); assert.deepEqual(core.filter(s => s.topics.includes('d')).map(s => `${s.id}`).sort(), open.sort());
+  for (const id of open) { const u = stories.useful[id], to = [u.link, ...(u.links || []).map(l => l.url)].filter(Boolean); assert.ok(to.length, id); for (const a of to) assert.match(a, /^https:/); assert.ok(u.gives.length < 26, id); for (const l of u.links || []) assert.ok(l.text, id); }
+});
 test('everything in the solar system has a real position, and nothing has a position but no card', () => {
   const p = json('web/data/probes.json').probes, { moons, worlds } = json('web/data/solar.json'), group = g => Object.keys(bodies).filter(n => g.includes(bodies[n].group)).sort();
   for (const n in bodies) { if (bodies[n].group === 'probe') assert.equal(p[n]?.length, 6, n); if (bodies[n].of) assert.ok(bodies[bodies[n].of], n); for (const to in bodies[n].see || {}) assert.ok(bodies[to], `${n} leads to ${to}`); }

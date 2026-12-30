@@ -5,6 +5,7 @@ import { owner } from './onward.js';
 
 /** `short` goes on the button, `color` on the button and the dots. The first one, with no letter, is what the page opens with. */
 export const TOPICS = {
+  d: { short: 'Pictures & data', color: '#f6f2ff', title: 'What shares what it sees', text: 'The pictures or measurements from each of these are free for anyone to look through. Open one to find them.', zoom: .5 },
   w: { short: 'Weather', color: '#7fd6e8', title: 'What watches the weather', text: 'Some hang over one spot and watch storms grow. Others circle the poles and see everywhere twice a day.', zoom: .14, source: 'https://www.nesdis.noaa.gov/our-satellites/currently-flying/joint-polar-satellite-system' },
   g: { short: 'GPS', color: '#9be7a0', title: 'What finds your phone', text: 'Each GPS satellite broadcasts the exact time. Your phone hears several at once and works out where it is from the tiny differences.', zoom: .21, source: ['https://spaceplace.nasa.gov/gps/en/', 'https://www.gps.gov/gps-and-telling-time'] },
   p: { short: 'Phone SOS', color: '#ff9fc0', title: 'What answers with no signal', text: 'Globalstar carries emergency texts and messages for recent iPhones when there is no cell tower. That is why the phone asks you to point it at the sky.', zoom: .62, source: ['https://en.wikipedia.org/wiki/Globalstar', 'https://support.apple.com/en-us/101573'] },
@@ -23,11 +24,11 @@ const elevation = (S, s, d, G = turn(d)) => look(S.place, toGround(position(s, d
 /** Everything of the chosen kind, before narrowing. */
 export function kind(S) {
   if (S.topic === 'a') return S.crowd || [];
-  return S.sats.filter(s => S.topic ? s.topics.includes(S.topic) : /[lhwgp]/.test(s.topics));
+  return S.sats.filter(s => S.topic ? s.topics.includes(S.topic) : /[ldhwgp]/.test(s.topics));
 }
 /** The best known first, with those in your sky at the top, then ones with a story, then the rest by kind. */
-const rank = s => 'lhwgp'.indexOf([...'lhwgp'].find(k => s.topics.includes(k)));
-const ORDER = { h: (a, b) => a.year - b.year, f: (a, b) => a.low - b.low };
+const rank = s => 'ldhwgp'.indexOf([...'ldhwgp'].find(k => s.topics.includes(k)));
+const ORDER = { d: (a, b) => b.topics.includes('l') - a.topics.includes('l'), h: (a, b) => a.year - b.year, f: (a, b) => a.low - b.low };
 /** In Sky, only what is up counts. */
 const upOnly = S => S.filter.up || S.view === 'sky';
 /** What is chosen, in the order the list shows it. Kept for up to a minute of sky time, because the full list is long. */
@@ -50,7 +51,7 @@ function groups(S) {
 const menu = (id, label, any, options, now) => `<select id="${id}" data-filter="${id}" aria-label="${label}"${now ? ' class="on"' : ''}><option value="">${any}</option>${options.map(([k, t]) => `<option value="${esc(k)}"${k === now ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 
 /** The row of kinds. It doubles as the key to the colors in the picture. */
-export const kinds = S => `<div class="chips kinds" role="group" aria-label="Kinds of satellite">${[['', { short: 'A mix' }], ...Object.entries(TOPICS)].map(([k, t]) => `<button data-go="topic ${k}" aria-pressed="${(S.topic || '') === k}">${t.color && k !== 'h' ? `<i style="--dot:${t.color}"></i>` : ''}${t.short}</button>`).join('')}</div>`;
+export const kinds = S => `<div class="chips kinds" role="group" aria-label="Kinds of satellite">${[['', { short: 'A mix' }], ...Object.entries(TOPICS)].map(([k, t]) => `<button data-go="topic ${k}" aria-pressed="${(S.topic || '') === k}">${t.color && !'dh'.includes(k) ? `<i style="--dot:${t.color}"></i>` : ''}${t.short}</button>`).join('')}</div>`;
 export function sift(S, d) {
   const f = S.filter, who = groups(S), n = chosen(S, d).length, of = kind(S).length;
   return `<div class="sift" role="group" aria-label="Narrow it down">${S.view === 'sky' ? '' : `<button data-go="up" aria-pressed="${f.up}">In my sky now</button>`}${menu('high', 'Height', 'Any height', Object.entries(HEIGHTS).map(([k, h]) => [k, h[0]]), f.high)}${who.length > 1 ? menu('who', S.topic === 'a' ? 'Name' : 'Who runs it', S.topic === 'a' ? 'Any name' : 'Run by anyone', who, f.who) : ''}</div>`

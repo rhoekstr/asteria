@@ -86,7 +86,7 @@ function later(S, d) {
 }
 const views = {
   globe(S, d) {
-    const T = TOPICS[S.topic], many = S.crowd?.length, note = S.topic === 'h' ? s => s.year : S.topic === 'f' ? s => `${num(s.low * .621371)} miles` : s => whereabouts(where(S, s, d));
+    const T = TOPICS[S.topic], many = S.crowd?.length, note = S.topic === 'd' ? s => s.gives : S.topic === 'h' ? s => s.year : S.topic === 'f' ? s => `${num(s.low * .621371)} miles` : s => whereabouts(where(S, s, d));
     const top = T ? kinds(S) + head(T.title) + about(S, d, T)
       : firstSight(S, d) + GUESSED(S) + `<h3>On the globe</h3>` + kinds(S);
     if (S.topic === 'a' && !many) return top;
@@ -166,7 +166,7 @@ function satCard(S, d, s) {
     !ps.eyes && l.el < 0 && ps.first && ['Next pass', cap(when(ps.first.start))],
     ['Height', `${num(Math.round(up / 10) * 10 || up)} miles`],
     s.launched && ['Launched', `${s.launched.slice(0, 4)}${owner(s.owner) ? ', ' + owner(s.owner) : ''}`],
-  ], act: s.link ? `<a class="act" href="${esc(s.link)}">${esc(s.do)}</a>` : s.do ? `<p>${esc(s.do)}</p>` : '',
+  ], act: (s.link ? `<a class="act" href="${esc(s.link)}">${esc(s.do)}</a>` : s.do ? `<p>${esc(s.do)}</p>` : '') + (s.links ? `<p class="more">${s.links.map(l => `<a class="link" href="${esc(l.url)}">${esc(l.text)}</a>`).join('')}</p>` : ''),
   also: home && S.view === 'globe' ? [['topic ' + home, TOPICS[home].title, 'the whole group']] : [],
   after: (riding ? '' : `<p class="more">${SURPRISE}</p>`) + SOURCE(s.text ? s : topics.includes('f') ? null : s.kind === 's' ? STARLINK : TOPICS[[...topics].find(k => TOPICS[k]?.source)]) });
 }
