@@ -49,10 +49,8 @@ function shuffled(name, all) {
   if (!orders.has(name)) { const rest = all.slice(1); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } orders.set(name, [all[0], ...rest]); }
   return orders.get(name);
 }
-/** Three at a time, and round again after the last. */
-export function some(name, all, turn = 0) {
-  const l = shuffled(name, all); return l.length <= AT_ONCE ? l : Array.from({ length: AT_ONCE }, (_, i) => l[(turn * AT_ONCE + i) % l.length]);
-}
+/** Three at a time. The last turn may have fewer, and after it they start again. */
+export function some(name, all, turn = 0) { const from = turn % Math.ceil(all.length / AT_ONCE) * AT_ONCE; return shuffled(name, all).slice(from, from + AT_ONCE); }
 const world = p => ({ ...p, src: `https://images-assets.nasa.gov/image/${p.id}/${p.file}`, page: `https://images.nasa.gov/details/${p.id}` });
 
 const known = p => SOURCES[new URL(p.src).host], recent = (S, s) => (LIVE[s.id] || S.pictures?.of?.[s.id] || []).filter(known);
@@ -64,20 +62,23 @@ const figure = (S, p, more = '') => `<figure>${S.lost.has(p.src) ? LOST
 /** NASA's map of one day, the way to other days and, where it is sharp enough, the person's own area. */
 function daily(S, s, { back = 0, area }) {
   const newest = S.pictures?.days?.[s.id]; if (!newest || !DAILY[s.id]) return ''; const day = iso(newest, back), turn = `<p class="more">${back < BACK ? button('day 1', 'The day before', 'link') : ''}${back ? button('day -1', 'The day after', 'link') : ''}</p>`;
-  const offer = !DAILY[s.id].near || !daylight(S.place, day) ? '' : area ? figure(S, map(s.id, day, areaOf(S.place))) : `<div class="near"><p>It can show your area too. That tells NASA roughly where you are, to about 70 miles.</p>${button('area', 'Show my area', 'act quiet')}</div>`;
+  const offer = !DAILY[s.id].near || !daylight(S.place, day) ? '' : area ? `<div id="area" tabindex="-1">${figure(S, map(s.id, day, areaOf(S.place)))}</div>` : `<div class="near"><p>It can show your area too. That tells NASA roughly where you are, to about 70 miles.</p>${button('area', 'Show my area', 'act quiet')}</div>`;
   return figure(S, map(s.id, day), turn) + offer;
 }
 function gallery(S, b, { turn }) {
   const all = S.gallery?.of[b.name]; if (!all) return `<p class="soft">${S.galleryFailed ? `The list of images did not load. ${button('see', 'Try again', 'link')}` : 'Loading the images.'}</p>`;
   return some(b.name, all, turn).map(p => figure(S, world(p))).join('');
 }
-/** The little button that brings the next three. It sits by the heading, so that it stays put while the pictures change below it. */
-const AGAIN = button('more', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5"/></svg>${AT_ONCE} more`, 'again', `Show ${AT_ONCE} more images`);
+/** The little button that brings the next ones. It sits by the heading, so that it stays put while the pictures change below it. */
+function again(name, all, turn = 0) {
+  if (!(all?.length > AT_ONCE)) return ''; const n = some(name, all, turn + 1).length;
+  return button('more', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5"/></svg>${n} more`, 'again', `${n} more images`);
+}
 /** The part of a card about pictures: a button, then the warning the first time, then the pictures. Nothing at all where there are none. */
 export function shots(S, x) {
   const far = isFar(x); if (far ? !SEEN.has(x.name) : !recent(S, x).length && !(DAILY[x.id] && S.pictures?.days?.[x.id])) return far && ['dwarf', 'small'].includes(x.group) && !x.comet ? '<p class="soft">No spacecraft has been there yet, so there are no close images of it.</p>' : '';
   const now = S.shots?.id === idOf(x) ? S.shots : { at: '' }, what = far ? 'images' : 'recent images';
-  const body = now.at === 'open' ? `<div class="top"><h3 tabindex="-1">${far ? 'Images' : 'Recent images'}</h3>${far && S.gallery?.of[x.name]?.length > AT_ONCE ? AGAIN : ''}</div>${far ? gallery(S, x, now) : daily(S, x, now) + recent(S, x).map(p => figure(S, p)).join('')}<p class="more">${button('off', 'Turn off images', 'link')}</p>`
+  const body = now.at === 'open' ? `<div class="top"><h3 tabindex="-1" id="images">${far ? 'Images' : 'Recent images'}</h3>${far ? again(x.name, S.gallery?.of[x.name], now.turn) : ''}</div>${far ? gallery(S, x, now) : daily(S, x, now) + recent(S, x).map(p => figure(S, p)).join('')}<p class="more">${button('off', 'Turn off images', 'link')}</p>`
     : now.at === 'asking' ? `<p tabindex="-1">These images come straight from ${WHO}. Asteria doesn\u2019t track you, but those sites will see your internet address and may collect data of their own.</p><p class="more">${button('yes', 'Show images', 'act')}${button('no', 'Not now', 'act quiet')}</p>`
     : button('see', `See ${what}`, 'act quiet');
   return `<div class="shots" id="shots">${body}</div>`;

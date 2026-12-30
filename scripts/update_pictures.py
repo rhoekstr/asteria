@@ -10,6 +10,7 @@ import http.client
 import json
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -53,19 +54,23 @@ def fetch(name):
 def weigh(layer, day):
     """How large one day's map is, in bytes."""
     req = urllib.request.Request(MAPS.format(day, layer), headers={"User-Agent": "Asteria (asteria.awrylabs.com)"})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=15) as r:
         return len(r.read(5_000_000))
 
 
 def whole_day(layer, today, known):
-    """The newest day with a whole map, from yesterday back. It stops at the day already known, so it asks for as little as it can."""
-    for back in range(1, 11):
+    """The newest day with a whole map, from yesterday back. It stops at the day already known, so it asks for as little as it can.
+    One that has not moved for ten days may have stopped for good, so it is asked less."""
+    stuck = known and known < (today - dt.timedelta(days=10)).isoformat()
+    for back in range(1, 5 if stuck else 11):
         day = (today - dt.timedelta(days=back)).isoformat()
         if day <= known:
             break
         if weigh(layer, day) >= FULL:
             return day
         time.sleep(1)
+    if stuck:
+        print(f"::warning::The newest whole map from {layer} is from {known}. The satellite may have stopped.")
     return known
 
 
@@ -147,11 +152,13 @@ def main():
             days[str(num)] = whole_day(layer, now.date(), days.get(str(num), ""))
         except (OSError, http.client.HTTPException) as e:
             print(f"::warning::No newer map from {layer}: {e}")
+            if not isinstance(e, urllib.error.HTTPError):  # nobody answers there, so do not wait for the others as well
+                break
     days = {num: day for num, day in days.items() if day}
-    if not fresh:
+    if not fresh and days == old.get("days", {}):
         raise SystemExit("No feed had pictures. Keeping the old file.")
     spare = FILE.with_suffix(".tmp")
-    spare.write_text(json.dumps({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "days": days, "of": of}, ensure_ascii=False, indent=1) + "\n")
+    spare.write_text(json.dumps({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ") if fresh else old["updated"], "days": days, "of": of}, ensure_ascii=False, indent=1) + "\n")
     spare.replace(FILE)
     print(f"Pictures for {len(of)} satellites, {fresh} of them fresh")
 

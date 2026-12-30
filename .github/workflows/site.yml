@@ -54,6 +54,14 @@ jobs:
           when() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["orbits"])' "$1/updated.json"; }
           if [[ "$(when "$RUNNER_TEMP/repo")" > "$(when web/data)" ]]; then rm -r web/data && cp -r "$RUNNER_TEMP/repo" web/data; fi
           echo "Orbits from $(when web/data)"
+          # A kept file from before a map was added knows no day for it. Take that from the repo.
+          python3 - "$RUNNER_TEMP/repo/pictures.json" <<'END'
+          import json, pathlib, sys
+          file = pathlib.Path("web/data/pictures.json")
+          kept, repo = json.loads(file.read_text()), json.loads(pathlib.Path(sys.argv[1]).read_text())
+          kept["days"] = {**repo["days"], **kept.get("days", {})}
+          file.write_text(json.dumps(kept, ensure_ascii=False, indent=1) + "\n")
+          END
           cp -r web/data "$RUNNER_TEMP/before"
       # If a source is down the site still deploys with the last good data, and the page says how old it is.
       - name: Satellites

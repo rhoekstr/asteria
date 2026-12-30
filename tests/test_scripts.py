@@ -140,8 +140,8 @@ class Pictures(Copy):
         for args, more in ((("", self.ours), {}), (("T", self.ours), {"alt": "Stars"}), (("T", self.ours), {"day": "some day"}), (("T", self.ours), {"credit": "NASA " * 40 + "; Radio: LOFAR"})):
             self.assertEqual(self.pick(*args, **more), [], (args, more))
 
-    def run_it(self, fetch):
-        with mock.patch.object(pics, "FILE", self.dir / "pictures.json"), mock.patch.object(pics, "fetch", fetch), mock.patch.object(pics, "weigh", mock.Mock(side_effect=OSError)), mock.patch.object(pics.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
+    def run_it(self, fetch, weigh=mock.Mock(side_effect=OSError)):
+        with mock.patch.object(pics, "FILE", self.dir / "pictures.json"), mock.patch.object(pics, "fetch", fetch), mock.patch.object(pics, "weigh", weigh), mock.patch.object(pics.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
             pics.main()
 
     def test_one_lost_feed_keeps_its_old_pictures(self):
@@ -164,6 +164,27 @@ class Pictures(Copy):
             self.assertEqual(pics.whole_day("x", today, "2026-12-28"), "2026-12-28", "never goes back")
             self.assertEqual(asked, ["2026-12-29"], "asks only for days it does not know")
 
+    def test_new_days_are_kept_even_without_feeds(self):
+        file, lost = self.dir / "pictures.json", mock.Mock(side_effect=OSError)
+        file.write_text(json.dumps({"updated": "2026-01-01T00:00:00Z", "of": {}}))
+        self.run_it(lost, lambda layer, day: 20_000)
+        now = json.loads(file.read_text())
+        self.assertEqual(set(now["days"]), {str(n) for n in pics.LAYERS})
+        self.assertEqual(now["updated"], "2026-01-01T00:00:00Z", "the feeds are asked again next time")
+
+    def test_a_map_service_that_hangs_is_asked_once(self):
+        file, lost = self.dir / "pictures.json", mock.Mock(side_effect=TimeoutError)
+        file.write_text(json.dumps({"updated": "2026-01-01T00:00:00Z", "of": {}}))
+        self.run_it(lambda name: article("New", self.ours), lost)
+        self.assertEqual(lost.call_count, 1)
+
+    def test_a_map_that_stopped_is_asked_less(self):
+        weigh = mock.Mock(return_value=771)
+        with mock.patch.object(pics, "weigh", weigh), mock.patch.object(pics.time, "sleep"), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(pics.whole_day("x", dt.date(2026, 12, 30), "2026-12-01"), "2026-12-01")
+        self.assertEqual(weigh.call_count, 4)
+        self.assertIn("may have stopped", out.getvalue())
+
     def test_no_feeds_changes_nothing(self):
         file = self.dir / "pictures.json"
         file.write_text(json.dumps({"updated": "2026-01-01T00:00:00Z", "of": {}}))
@@ -182,11 +203,19 @@ class Gallery(unittest.TestCase):
         self.assertEqual(gallery.entry(self.item(), "Io")["file"], "PIA1~small.jpg")
 
     def test_leaves_out_what_it_should(self):
-        for more in ({"secondary_creator": "NASA/JPL/Someone Else"}, {"secondary_creator": "ESA/DLR"}, {"secondary_creator": ""}, {"title": "Io, artist's concept"}, {"title": "Map of Io"}, {"title": "Europa", "description": "Europa up close."}):
+        for more in ({"secondary_creator": "NASA/JPL/Someone Else"}, {"secondary_creator": "ESA/DLR"}, {"secondary_creator": ""}, {"title": "Io, artist's concept"}, {"title": "Map of Io"}, {"title": "Europa", "description": "Europa up close."}, {"description": "Io. " * 200 + "Copyright Someone."}, {"photographer": "A Person"}):
             self.assertIsNone(gallery.entry(self.item(**more), "Io"), more)
         small = self.item()
         small["links"] = [{"href": f"{gallery.HOME}PIA1/PIA1~orig.jpg", "width": 200, "height": 200}]
         self.assertIsNone(gallery.entry(small, "Io"))
+
+
+class Saying(unittest.TestCase):
+    def test_words_for_people_who_cannot_see_it(self):
+        self.assertEqual(gallery.saying("Io in color http://photojournal.jpl.nasa.gov/catalog/PIA1", "Io in color", "Io"), "A picture of Io.")
+        self.assertEqual(gallery.saying("The Sun https://x.gov/a", "The Sun", "Sun"), "A picture of the Sun.")
+        long = "This picture of Io was taken on Nov. 6, 1996 by a probe. " + "It shows volcanoes and " * 20
+        self.assertEqual(gallery.saying(long, "Io", "Io"), "This picture of Io was taken on Nov. 6, 1996 by a probe.")
 
 
 class Probes(Copy):

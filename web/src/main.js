@@ -227,6 +227,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.f
 
 // ── Place ──
 function setPlace(pl, remember = true) {
+  if (S.shots) S.shots = { ...S.shots, area: false };                          // a yes to showing one area is not a yes to showing another
   S.place = pl; setZone(pl.zone); if (remember) place.save(store, pl);
   $('place').innerHTML = `${pl.mine ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 3.500 11l7 2.500L13 20.500Z"/></svg>' : ''}Above <b>${esc(pl.name)}</b>`;
   $('place').setAttribute('aria-label', pl.mine ? 'Above you, using your location. Change place' : `Above ${pl.name}. Change place`);
@@ -279,9 +280,10 @@ const ACTIONS = {
     const r = canvas.getBoundingClientRect(); if (S.layer && r.bottom - Math.max(0, r.top) < r.height * .7) canvas.scrollIntoView({ block: 'start', behavior: S.calm ? 'auto' : 'smooth' });      // on a phone, bring back the picture that just changed
   },
   pictures: async go => {
-    if (go === 'see') S.lost.clear(); S.shots = pictures.press(store, S.sel, go, S.shots); const open = S.shots.at === 'open', turned = /^(more|day)/.test(go); show();
-    const to = () => turned && panel.querySelector(`[data-go="pictures ${go}"]`) || $('shots')?.querySelector('[tabindex]') || $('shots')?.querySelector('button'); to()?.focus({ preventScroll: go !== 'off' }); if (go === 'see') $('shots')?.scrollIntoView({ block: 'nearest' }); if (turned) say(go === 'more' ? 'Three other images.' : 'The map has changed.');
-    if (open && !S.sel.id && !S.gallery) { const x = S.sel; await needGallery(); if (S.sel === x) show(); }
+    if (go === 'see') S.lost.clear(); S.shots = pictures.press(store, S.sel, go, S.shots); const x = S.sel, turned = /^(more|day)/.test(go), list = S.shots.at === 'open' && !x.id && !S.gallery && needGallery(); show();
+    const to = () => go === 'area' && $('area') || turned && panel.querySelector(`[data-go="pictures ${go}"]`) || $('shots')?.querySelector('[tabindex]') || $('shots')?.querySelector('button'); to()?.focus({ preventScroll: go !== 'off' }); if (go === 'see') $('shots')?.scrollIntoView({ block: 'nearest' }); if (go === 'area') $('area')?.scrollIntoView({ block: 'nearest' });
+    if (turned) say(go === 'more' ? 'Other images are showing.' : 'The map has changed.'); if (go === 'area') say('Your area is showing.');
+    if (list) { await list; if (S.sel === x) { show(); say(S.galleryFailed ? 'The list of images did not load.' : 'The images are here.'); } }
   },
   topic: setTopic, view: name => setView(name),
   group: k => { S.group = k; S.all = false; show(); mark(); say(panel.querySelector('[data-go^=group][aria-pressed=true]')?.textContent || ''); },

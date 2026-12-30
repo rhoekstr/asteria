@@ -34,7 +34,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - Drawings of satellites, probes and moons are cartoons after published pictures. Satellites of one kind share a drawing. A moon or dwarf planet gets a portrait only if a spacecraft has seen it close up. Haumea is the exception: its long shape and ring were measured as it passed in front of a star.
 
 ## Recent pictures
-- The repository never holds a picture. The daily job keeps addresses, titles, descriptions and credits in `web/data/pictures.json`, and the visitor's browser asks NASA or NOAA for the picture itself, only after a yes. No cookies are sent where the site allows that. The browser never sends the address of the card, but NASA's picture site and NOAA can see that the request came from asteria.awrylabs.com.
+- The repository never holds a picture. The daily job keeps addresses, titles, descriptions and credits in `web/data/pictures.json`, and the visitor's browser asks NASA or NOAA for the picture itself, only after a yes. No cookies are sent where the site allows that. The browser never sends the address of the card, but NASA's picture site, its map service and NOAA can see that the request came from asteria.awrylabs.com.
 - Only pictures from articles about that satellite. For the Earth satellites, the camera's code in the file name says which one took it, and one taken more than about 14 months before its article is left out. Hubble and Chandra file names rarely give a date, so their pictures may be older than the article, and some Chandra pictures include light seen by other NASA telescopes. The date under a picture is the day its article came out. Drawings are left out, and so is any picture with a part from outside NASA, because its owner may not allow this.
 - Terms read on December 29, 2026: [NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/), [SDO](https://sdo.gsfc.nasa.gov/data/rules.php), [Chandra](https://chandra.si.edu/photo/image_use.html), [NOAA](https://www.nesdis.noaa.gov/content/satellite-maps-frequently-asked-questions). None of them mentions showing a picture straight from its own address, neither for nor against. If one ever objects, take its line out of `SOURCES`.
 - ESA's own Hubble feed was left out: its newest picture was a year old.
@@ -44,13 +44,13 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - The famous ones are chosen by hand, in `ICON`. The rest are whatever NASA's library labels with that world's name, minus drawings, charts and maps, spread evenly over the list. We looked at every one on December 30, 2026, and `LEFT_OUT` holds the ones that did not fit.
 - Only pictures whose credit names nobody but the teams in `TEAMS`. Others, such as ESA or people who worked on Juno's pictures at home, may have rules of their own.
 - To refresh it: `python3 scripts/update_gallery.py`, which takes about three minutes and asks one question at a time. **Look at every new picture before you push**, because the labels are not always right.
-- The words that read a picture aloud are the start of NASA's own description.
+- Screen readers read our own words for the famous one, in `ICON`. For the others they read the first sentences of NASA's description, or only the world's name where NASA wrote no more than a title.
 - Dwarf planets and asteroids that no spacecraft has reached say so instead. When one is visited, add it to `ICON` and to `SEEN` in `web/src/pictures.js`.
 
 ## Maps of Earth for one day
-- NASA draws a map of the whole Earth for each day from Aqua, NOAA-21, PACE, GPM and SMAP. `DAILY` in `web/src/pictures.js` names them. A day still being made is nearly empty, so the daily job weighs small copies and keeps the newest whole day in `pictures.json`. It asks only about days it does not know yet, usually one for each map.
+- NASA draws a map of the whole Earth for each day from Aqua, NOAA-21, PACE, GPM and SMAP. `DAILY` in `web/src/pictures.js` names them. A day still being made is nearly empty, so the daily job weighs small copies and keeps the newest whole day in `pictures.json`. It asks only about days it does not know yet, usually one for each map. If a map does not move for ten days, the run prints a warning: the satellite may have stopped.
 - People can step back 30 days. NASA sometimes lacks a day, and then that map is black.
-- **Your area:** NOAA-21's map is sharp enough for one. It has its own button, which says that it tells NASA roughly where the person is. The request holds whole degrees only, for an area about 400 miles across. It is not offered on days without daylight there.
+- **Your area:** NOAA-21's map is sharp enough for one. It has its own button, which says that it tells NASA roughly where the person is. The request holds whole degrees only, for an area about 400 miles across, and choosing another place takes the picture away until the button is pressed again. It is not offered on days without daylight there.
 - Landsat and Sentinel-2 were tried for this on December 30, 2026. They cover a place every few days, so most days were black.
 - Terra stopped in December 2026, and its maps with it, so it was left out.
 
