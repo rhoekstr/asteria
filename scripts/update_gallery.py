@@ -29,11 +29,42 @@ ICON = {
 }
 # Worlds with so many pictures that the first 300 are a poor sample. These find the good ones.
 MORE = {
-    "Mars": [{"title": t, "keywords": "Mars"} for t in ("Mars Hubble", "Valles Marineris", "Olympus Mons", "dunes", "polar cap", "Gale Crater", "sunset", "avalanche", "dust devil", "Victoria Crater", "Mars Viking")],
+    "Mars": [{"title": t, "keywords": "Mars"} for t in ("Mars Hubble", "Valles Marineris", "Olympus Mons", "dunes", "polar cap", "Gale Crater", "sunset", "avalanche", "dust devil", "Victoria Crater", "Mars Viking", "Mount Sharp", "Jezero", "Meridiani", "Endeavour Crater", "clouds", "frost", "gullies")],
     "Earth": [{"title": "Earth", "keywords": "Galileo"}, {"title": "Earthrise"}, {"title": "Pale Blue Dot"}, {"title": "Earth and Moon"}, {"title": "Earth from", "center": "JPL"}, {"title": "Earth horizon", "center": "JSC"}],
     "Jupiter": [{"title": "Jupiter", "keywords": k} for k in ("Juno", "Voyager", "Hubble Space Telescope", "Cassini-Huygens")] + [{"title": "Great Red Spot"}],
 }
-LEFT_OUT = set()  # looked at, and not what the label says
+# Looked at on December 30, 2026, and left out: charts, before-and-after panels, nearly empty frames, and pictures of something else.
+LEFT_OUT = {
+    "PIA00450", "PIA19876", "PIA12310",  # Sun
+    "PIA11404", "PIA10611", "PIA14358", "PIA10384",  # Mercury
+    "PIA00205", "PIA10123", "PIA15820", "PIA12443",  # Venus
+    "PIA00405", "PIA00121", "PIA00432", "PIA13474", "art002e015231",  # Earth
+    "PIA01250", "PIA01545", "PIA00992", "PIA08782", "PIA18960",  # Mars
+    "PIA22963", "PIA01257", "PIA01261", "PIA06546", "PIA22177",  # Jupiter
+    "PIA02284", "PIA03560",  # Saturn
+    "PIA00369",  # Uranus
+    "PIA01993", "PIA02200", "PIA01996", "PIA01982", "PIA00047", "PIA01999", "PIA01286",  # Neptune
+    "PIA04327", "PIA00129", "PIA00077", "PIA02322", "PIA12228", "PIA12233", "PIA13517", "PIA13642",  # Moon
+    "PIA00997", "PIA03612",  # Phobos
+    "PIA00996",  # Deimos
+    "PIA03888", "PIA02556", "PIA03534", "PIA00321", "PIA01110", "PIA00713", "PIA02254", "PIA01663", "PIA01540",  # Io
+    "PIA01664", "PIA00542", "PIA00746", "PIA00597", "PIA17658",  # Europa
+    "PIA02571", "PIA03214", "PIA02281",  # Ganymede
+    "PIA00549", "PIA01632", "PIA01630", "PIA01648",  # Callisto
+    "PIA11113", "PIA07759", "PIA07801", "PIA10350", "PIA06246", "PIA08408",  # Enceladus
+    "PIA06150",  # Dione
+    "PIA07756",  # Rhea
+    "PIA06180", "PIA09032", "PIA09115", "PIA09035", "PIA07965", "PIA06138", "PIA07785",  # Titan
+    "PIA10012", "PIA06165", "PIA06145", "PIA09970", "PIA06168", "PIA06466",  # Iapetus
+    "PIA01994", "PIA02203", "PIA02221", "PIA14449",  # Triton
+    "PIA19713", "PIA19704", "PIA19690", "PIA20036", "PIA19693",  # Charon
+    "PIA19173", "PIA20126",  # Ceres
+    "PIA19718", "PIA20589", "PIA20477", "PIA20033", "PIA19641",  # Pluto
+    "PIA15146", "PIA14961", "PIA19170", "PIA14284", "PIA15224", "PIA15384", "PIA16182",  # Vesta
+    "PIA20061",  # Andromeda
+    "PIA06340",  # Pleiades
+    "PIA20699", "PIA13021", "PIA24576", "iss071e256593", "PIA16213",  # Milky Way
+}
 FAR = {"Andromeda", "Triangulum", "Large Magellanic Cloud", "Small Magellanic Cloud", "Orion Nebula", "Pleiades", "Milky Way"}  # the library has few of these, so they are found by title
 # Better words where the library's own title is a number, or lost some.
 TITLES = {"PIA01492": "Neptune and its Great Dark Spot", "PIA12570": "Mimas and its giant crater", "PIA00104": "Venus by radar, through its clouds", "as17-148-22727": "The Blue Marble, from Apollo 17"}
@@ -47,8 +78,9 @@ TEAMS = {
 }
 # Not a picture of the world itself: drawings, charts, maps, and pairs made for colored glasses.
 NOT = re.compile(r"artist|artwork|concept|illustrat|diagram|chart|graph\b|graphic|plot\b|animat|movie|video|simulat|model|\bmaps?\b|mosaic map|atlas|anaglyph|stereo|3-?D|spectr|infographic|poster|logo|globes|"
-                 r"interior of|cutaway|montage|\bNIMS\b|navigation|test (photo|image)|planned|flyby (path|geometry)|wavelengths|sibling|brother|comparison|compared|annotated|labeled|timeline|orbits? of|trajectory|landing site|rover|helicopter|lander|spacecraft in|engineer|clean ?room|launch|quadrangle|topograph|elevation|gravity|temperature|quiz|"
+                 r"interior of|cutaway|montage|\bNIMS\b|navigation|test (photo|image)|planned|flyby (path|geometry)|wavelengths|sibling|brother|comparison|compared|annotated|labeled|timeline|orbits? of|trajectory|landing site|spacecraft in|engineer|clean ?room|launch|quadrangle|topograph|elevation|gravity|temperature|quiz|"
                  r"©|copyright|creative commons|\bCC\b", re.I)
+MACHINE = re.compile(r"rover|helicopter|lander", re.I)  # the machine is often the subject. On Mars it usually took the picture, so there only the title counts
 
 
 def ask(**q):
@@ -83,7 +115,7 @@ def entry(item, world, chosen=False):
     if not (title and found):
         return None
     src, w, h = found
-    if not chosen and (not free(credit) or NOT.search(title) or NOT.search(text[:400]) or world.lower() not in (title + text[:300]).lower()):
+    if not chosen and (not free(credit) or NOT.search(title) or NOT.search(text[:400]) or MACHINE.search(title if world == "Mars" else title + text[:400]) or world != "Mars" and world.lower() not in (title + text[:300]).lower()):
         return None
     alt = words(re.sub(r"^(Click (on|here)[^.]*\.|Figure \d[^.]*\.|Full[- ]resolution[^.]*\.)\s*", "", text), 220)
     if len(alt) < 25:

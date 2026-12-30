@@ -1,6 +1,7 @@
 /* Recent pictures: nothing may come from outside until someone has read the warning and said yes. */
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as b from './browser.js'; import { json, text } from './helpers.js';
+import { makePlace } from '../web/src/orbit.js';
 import { DAILY, LIVE, SEEN, SOURCES, WHO, allow, allowed, areaOf, press, shots, some } from '../web/src/pictures.js';
 const { of, days } = json('web/data/pictures.json'), gallery = json('web/data/gallery.json').of, hosts = Object.keys(SOURCES), images = () => b.html().match(/<img [^>]+>/g) || [];
 await b.open('#globe/d/sat:20580');
@@ -18,10 +19,10 @@ test('a world shows its famous picture first and two others, then three more at 
   localStorage.clear(); await b.view('solar'); b.frames(2); await b.press('body Jupiter'); assert.ok(!b.asked.includes('data/gallery.json'), 'the list waits too'); await b.press('pictures see'); assert.equal(images().length, 0); await b.press('pictures yes'); await b.wait(20);
   const shown = () => images().map(i => i.match(/image\/([^/]+)\//)[1]), first = shown(); assert.equal(first.length, 3); assert.equal(first[0], gallery.Jupiter[0].id); assert.match(b.html(), /Credit: NASA/);
   await b.press('pictures more'); const next = shown(); assert.equal(next.length, 3); assert.ok(next.every(x => !first.includes(x)), 'no repeats until all have been seen');
-  await b.press('back'); await b.press('body Jupiter'); await b.press('pictures see'); assert.deepEqual(shown(), first, 'the same start until the page is opened again');
+  await b.press('back'); await b.press('body Jupiter'); assert.deepEqual(shown(), next, 'coming back to it finds the same pictures');
 });
 test('going through the pictures of a world shows every one, three at a time', () => {
-  for (const [name, all] of Object.entries(gallery)) { const seen = new Set(); for (let t = 0; t < Math.ceil(all.length / 3); t++) { const l = some(name, all, t); assert.equal(new Set(l).size, Math.min(3, all.length)); l.forEach(p => seen.add(p)); } assert.equal(seen.size, all.length, name); assert.equal(some(name, all)[0], all[0]); }
+  for (const [name, all] of Object.entries(gallery)) { const seen = new Set(); for (let t = 0; t < Math.ceil(all.length / 3); t++) { const l = some(name, all, t); assert.equal(new Set(l).size, Math.min(3, all.length)); l.forEach(p => seen.add(p)); } assert.equal(seen.size, all.length, name); assert.deepEqual(some(name, all)[0], all[0]); }
 });
 test('every world in the list has a card, and every picture says what it is and whose it is', () => {
   assert.deepEqual(Object.keys(gallery).sort(), [...SEEN].sort()); const cards = { ...json('web/data/bodies.json'), ...json('web/data/stars.json').stars, ...json('web/data/galaxies.json') };
@@ -30,11 +31,11 @@ test('every world in the list has a card, and every picture says what it is and 
 });
 test('the list of pictures can fail, and says so', () => { const page = { lost: new Set(), shots: { id: 'Io', at: 'open' } }; assert.match(shots(page, { name: 'Io' }), /Loading/); const h = shots({ ...page, galleryFailed: true }, { name: 'Io' }); assert.match(h, /did not load/); assert.match(h, /data-go="pictures see"/); });
 test('the daily maps can be turned back a day at a time, and an area is only shown after its own button', () => {
-  const store = { get: () => [...hosts].sort().join(' '), set() {} }, page = { lost: new Set(), pictures: { of, days }, place: { lat: 40.71, lon: -74.01 } }, s = { id: 54234 }, src = () => [...shots(page, s).matchAll(/src="([^"]+)"/g)].map(m => m[1]);
+  const store = { get: () => [...hosts].sort().join(' '), set() {} }, page = { lost: new Set(), pictures: { of, days }, place: makePlace(40.71, -74.01, 'x') }, s = { id: 54234 }, src = () => [...shots(page, s).matchAll(/src="([^"]+)"/g)].map(m => m[1]);
   page.shots = press(store, s, 'see'); assert.equal(src().length, 1); assert.ok(src()[0].includes(`TIME=${days[54234]}`)); assert.ok(src()[0].includes('BBOX=-90,-180,90,180')); assert.match(shots(page, s), /tells NASA roughly where you are/);
   page.shots = press(store, s, 'area', page.shots); assert.equal(src().length, 2); assert.ok(src()[1].includes('BBOX=38,-78,44,-70')); assert.ok(!/40\.7|74\.0/.test(shots(page, s)));
   page.shots = press(store, s, 'day 1', page.shots); assert.ok(!src()[0].includes(days[54234])); assert.ok(src().every(a => a.includes('TIME=') && a.match(/TIME=[\d-]+/)[0] === src()[0].match(/TIME=[\d-]+/)[0])); page.shots = press(store, s, 'day -1', page.shots); assert.ok(src()[0].includes(days[54234])); assert.ok(!shots(page, s).includes('pictures day -1'));
-  assert.equal(press(store, { id: 27424 }, 'see', page.shots).area, undefined, 'another card starts over'); page.place = { lat: 85, lon: 0 }; page.shots = press(store, s, 'see'); assert.ok(!shots(page, s).includes('pictures area'), 'no daylight, no picture');
+  assert.equal(press(store, { id: 27424 }, 'see', page.shots).area, undefined, 'another card starts over'); page.place = makePlace(days[54234].slice(5) < '03-21' || days[54234].slice(5) > '09-23' ? 85 : -85, 0, 'x'); page.shots = press(store, s, 'see'); assert.ok(!shots(page, s).includes('pictures area'), 'no daylight, no picture');
 });
 test('an area is whole degrees and stays on the map', () => { for (const [lat, lon] of [[0, 0], [40.71, -74.01], [-36.85, 174.76], [-18.1, -179.9], [78.2, 15.6], [-90, 180]]) { const [s, w, n, e] = areaOf({ lat, lon }); for (const x of [s, w, n, e]) assert.ok(Number.isInteger(x)); assert.ok(s >= -90 && n <= 90 && w >= -180 && e <= 180 && s < n && w < e, `${lat} ${lon}`); if (Math.abs(lat) < 80) assert.ok(s < lat && lat < n && w <= lon && lon <= e, `${lat} ${lon}`); } });
 test('a new source asks everyone again', () => { const kept = {}, store = { get: k => kept[k] ?? null, set: (k, x) => { kept[k] = x; } }; allow(store, true); assert.ok(allowed(store)); kept['asteria pictures'] = hosts.slice(1).sort().join(' '); assert.ok(!allowed(store)); });
