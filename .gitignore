@@ -2,3 +2,9 @@ node_modules
 __pycache__
 .DS_Store
 *.tmp
+
+# Notes for our own coding agents. CONTRIBUTING.md has what everyone needs
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/

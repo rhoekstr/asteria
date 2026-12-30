@@ -128,7 +128,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 
 ## 8. Order of work
 
-**Step 0. Prove the live sources.** Done December 26, 2026. CelesTrak and Horizons answer GitHub's machines, and SondeHub answered the page before Balloons was switched off. If CelesTrak ever refuses GitHub, run the scripts on the Mac mini and push the files. Robert decided not to email SondeHub's volunteers. The page credits them wherever their readings appear, and so does the README.
+**Step 0. Prove the live sources.** Done December 26, 2026. CelesTrak and Horizons answer GitHub's machines, and SondeHub answered the page before Balloons was switched off. If CelesTrak ever refuses GitHub, run the scripts on another computer and push the files. Robert decided not to email SondeHub's volunteers. The page credits them wherever their readings appear, and so does the README.
 
 **Step 1. The phone in your hand.**
 1. A "Use my location" button beside the city list. It first asks when tapped. Later visits check again if the browser still allows it. The position stays in the browser. Done December 26, 2026.
@@ -158,8 +158,3 @@ Satellites that are about to fall drift faster, so their positions are good for 
 | GitHub pauses scheduled jobs after 60 quiet days in a public repository | GitHub may email first. The page also shows the age of its data |
 | A highlighted satellite dies or falls | The script warns when one is missing, and says so if it has come down. Check statuses monthly |
 | Someone gets hurt chasing a balloon | Keep the safety note on the balloon view, not behind a link |
-
-## 11. Open questions for Robert
-
-1. Is the list of 10 highlights right? They are the Space Station, Tiangong, Hubble, BlueBird 6, GOES-19, Sentinel-2C, Landsat 9, NOAA-21, AO-7 and Vanguard 1.
-2. Should Starlink get its own topic?

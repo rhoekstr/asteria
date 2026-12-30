@@ -76,7 +76,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `.github/workflows/site.yml`: tests, refreshes and publishes
 - [docs/PRD.md](docs/PRD.md): what to build and in what order
 - [docs/DATA.md](docs/DATA.md): every data source, its rules and its quirks
-- `CLAUDE.md`: working rules
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to help, and what we hold to
 
 ## Thank you, SondeHub
 The balloon view is switched off while we look for a way to use less of SondeHub's service. It exists because of [SondeHub](https://sondehub.org/). Volunteers around the world put up radio receivers, listen for weather balloons, and pay to share what they hear. If you enjoy it, please support them: [give a little](https://sondehub.org/go/donate), or [build a receiver](https://github.com/projecthorus/radiosonde_auto_rx/wiki) and add your own patch of sky.
