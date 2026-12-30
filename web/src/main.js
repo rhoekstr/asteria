@@ -14,6 +14,7 @@ import { start as sunStart } from './camera.js';
 import * as solar from './draw-solar.js';
 import * as starry from './draw-stars.js';
 import * as galaxy from './draw-galaxies.js';
+import { LAYERS, figures, overlay } from './layers.js';
 import { dots, galaxies, rise, stars } from './far.js';
 import { people, move as moveBodies, groupOf, moonsOf, round } from './system.js';
 import * as scale from './scale.js';
@@ -35,7 +36,7 @@ const S = {
   view: 'globe', topic: null, sel: null, from: null, row: [], filter: noFilter(), next: [], seen: new Set(), all: false,
   ride: null, around: { near: [], beside: [] }, show: 'all', eye: { yaw: 0, pitch: -10, zoom: 1 }, hold: calm, stopped: null, near: [], handled: -1e9, at: -1, canPoint: compass.able(), aim: null, pointing: '', choosing: false, locating: null,
   offset: 0, playing: false, still: calm || store.get('asteria still') === 'yes', calm, touched: -1e9, gripped: false, zoomedAt: -1e9, held: false, speed: 0,
-  face: 180, sun: sunStart(), group: 'planet', belt: null, over: null, fly: null, cam: { lat: 20, lon: 0, zoom: WIDE }, zoomTo: WIDE, balloons: null, crowd: null, crowdFailed: false, bodies: [],
+  face: 180, sun: sunStart(), group: 'planet', belt: null, over: null, fly: null, cam: { lat: 20, lon: 0, zoom: WIDE }, zoomTo: WIDE, balloons: null, crowd: null, crowdFailed: false, bodies: [], layer: null, figures: [],
 };
 const v = { g: canvas.getContext('2d'), W: 0, H: 0, dpr: 1, foot: 0, head: 0, marks: [], labels: [] };
 /** The moment on show. Riding moves fast enough to notice, so there the pause button holds it still, and lets it go again. */
@@ -65,7 +66,7 @@ function note() {
   return `Orbits from CelesTrak, ${age}${days > 6 ? '. Low satellites will be out of place' : ''}. Probe positions from NASA/JPL Horizons${probes}. Map from Natural Earth.`;
 }
 /** Clear whatever is open on top of a view or a list. */
-function closeAll() { stopFollowing(); S.sel = S.from = null; S.all = S.allStars = false; S.choosing = false; S.locating = S.finding = null; S.held = false; }
+function closeAll() { stopFollowing(); S.sel = S.from = null; S.all = S.allStars = S.allFigures = false; S.choosing = false; S.locating = S.finding = null; S.held = false; }
 function goTo(p) { S.cam.lon = p.lon; S.cam.lat = Math.max(-60, Math.min(60, p.lat)); }
 
 const TOPICAL = ['globe', 'sky'];                                              // the kind and the filters carry over between these
@@ -162,7 +163,7 @@ function goBack() {
   if (S.choosing) { if (history.state?.choosing) history.back(); else stopChoosing(); return; }
   const was = keyOf(S.sel), line = () => [...panel.querySelectorAll('[data-go]')].find(b => b.dataset.go === was); stopFollowing();
   S.sel = S.from = null; settle();
-  show(true); mark(); if (!line() && S.lined && S.row.includes(was)) { S.all = S.allStars = true; show(true); } line()?.focus({ preventScroll: true }); if (S.lined) line()?.scrollIntoView({ block: 'nearest' });
+  show(true); mark(); if (!line() && S.lined && S.row.includes(was)) { S.all = S.allStars = S.allFigures = true; show(true); } line()?.focus({ preventScroll: true }); if (S.lined) line()?.scrollIntoView({ block: 'nearest' });
 }
 async function setTopic(k) {
   const own = S.sel ? null : document.activeElement?.closest?.('.kinds button'), y = own?.getBoundingClientRect().top;
@@ -265,6 +266,7 @@ const ACTIONS = {
   all: which => { const rows = () => [...panel.querySelectorAll('li button')], had = rows().map(b => b.dataset.go); S[which || 'all'] = true; if ($('towns')) $('towns').innerHTML = towns(S, $('town').value); else show(); rows().find((b, i) => b.dataset.go !== had[i])?.focus(); },
   where: () => $('place').click(),
   place: async name => { await leaveChoosing(); setPlace(place.fromCity(S.places.find(p => p.name === name))); setView(S.view); },
+  layer: k => { S.layer = S.layer === k ? null : k; S.allFigures = false; show(); mark(); say(S.layer ? LAYERS[k].text : 'Nothing extra is drawn.'); },
   topic: setTopic, view: name => setView(name),
   group: k => { S.group = k; S.all = false; show(); mark(); say(panel.querySelector('[data-go^=group][aria-pressed=true]')?.textContent || ''); },
   later: key => { const b = find(S, key), at = evening(S, b, time()).found; if (!at) return; split.need('picture'); quietly(() => setView('sky')); S.playing = false; S.offset = $('slide').value = Math.ceil((at.t - toDays(Date.now())) * 1440) + 1; select(b); S.face = b.az; tick(); },
@@ -371,8 +373,8 @@ const PICTURES = {
     drawRide(v, { d, at, eye: S.eye, near, sel: S.sel, place: S.place, cities: S.places, bodies: lights(at, d) });
   },
   sky(d) {
-    moveBodies(S, d); rise(S, d); const list = chosen(S, d);
-    draw.skyDome(v, { d, face: S.face, place: S.place, sats: S.sel?.mm && !list.includes(S.sel) ? [...list, S.sel] : list, bodies: S.bodies, stars: S.stars, galaxies: S.galaxies, dots: S.dots.bright, sel: S.sel, sunEl: sunHeight(S.place, d), aim: S.aim }); caption();
+    moveBodies(S, d); rise(S, d); const list = S.layer === 'c' ? [] : chosen(S, d);      // the figures take the place of the satellites, so the picture stays calm
+    draw.skyDome(v, { d, face: S.face, place: S.place, sats: S.sel?.mm && !list.includes(S.sel) ? [...list, S.sel] : list, bodies: S.bodies, stars: S.stars, galaxies: S.galaxies, dots: S.dots.bright, sel: S.sel, sunEl: sunHeight(S.place, d), aim: S.aim, quiet: S.layer === 'c', overlay: how => overlay(v, { ...how, layer: S.layer, figures: S.figures, sel: S.sel, place: S.place, d }) }); caption();
   },
   balloons(d) {
     const P = draw.projector(v, S.cam), B = S.balloons; draw.earth(v, P, d, { borders: true, night: false }); draw.here(v, P, S.place);
@@ -422,7 +424,7 @@ function paint(now) {
 }
 async function start() {
   let D; try { D = await loadCore(); } catch (e) { console.error(e); panel.innerHTML = '<h2>The data did not load</h2><p>Reload the page to try again.</p>'; return; }
-  Object.assign(S, D, { bodies: people(D.info), stars: stars(D.sky?.stars), galaxies: galaxies(D.galaxies), dots: dots(D.sky) }); S.far = [...S.stars, ...S.galaxies]; v.map = D.map;
+  Object.assign(S, D, { bodies: people(D.info), stars: stars(D.sky?.stars), galaxies: galaxies(D.galaxies), dots: dots(D.sky) }); S.figures = figures(D.constellations); S.far = [...S.stars, ...S.galaxies]; v.map = D.map;
   split.start(store); setPlace(place.opening(store, D.places, Intl.DateTimeFormat().resolvedOptions().timeZone), false);
   if (S.feeds.balloons) S.air = await import('./balloon-view.js').catch(() => { S.feeds.balloons = false; });   // a page without that view never downloads it
   if (!S.feeds.balloons) for (const k of ['balloons heard', 'balloons wait']) store.set(k, null);   // what balloons.js saved before it was switched off

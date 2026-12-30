@@ -7,6 +7,9 @@ const level = ([x, y, z]) => [x, y * Math.cos(OB) + z * Math.sin(OB), z * Math.c
 /** From the sky's own axes to the Milky Way's: toward its middle, the way it turns, and up. */
 const DISK = [[-.0548755604, -.8734370902, -.4838350155], [.4941094279, -.4448296300, .7469822445], [-.8676661490, -.1980763734, .4559837762]];
 export const galactic = p => DISK.map(r => r[0] * p[0] + r[1] * p[1] + r[2] * p[2]);
+/** The other way: a point all around the middle line of the Milky Way, and one all around the plane the planets keep to. */
+export const spread = a => [0, 1, 2].map(i => DISK[0][i] * Math.cos(a) + DISK[1][i] * Math.sin(a));
+export const tilted = a => [Math.cos(a), Math.sin(a) * Math.cos(OB), Math.sin(a) * Math.sin(OB)];
 /** From the Sun to the middle of the Milky Way, in light-years. */
 export const MIDDLE = 27000;
 
@@ -19,7 +22,7 @@ export const dots = file => ({ bright: (file?.bright || []).map(([ra, dec, mag])
 /** Where one is in the sky over a place. */
 export const over = (place, dir, d) => look(place, toGround(dir.map(x => x * SKY), turn(d)));
 /** Move them all across the sky. */
-export function rise(S, d) { for (const x of S.far) Object.assign(x, over(S.place, x.dir, d)); }
+export function rise(S, d) { for (const x of [...S.far, ...S.figures]) Object.assign(x, over(S.place, x.dir, d)); }
 
 /** How much light a star really gives off, from how bright it looks and how far it is. A bigger number is more light. */
 export const light = s => 6 - (s.mag - 5 * Math.log10(s.ly / 32.6)) * .34;

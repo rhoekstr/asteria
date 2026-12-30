@@ -4,6 +4,7 @@ import { big, cap, dir, esc, lightYears, num, when, whereabouts } from './words.
 import { keyOf } from './things.js';
 import { picture } from './craft.js';
 import { farFace } from './far-portrait.js';
+import { homeOf } from './sky-panel.js';
 import { FIND, SOURCE, SURPRISE, card, evening, head, keep, list, toSky } from './panel.js';
 
 const PACE = 3.5 / 63241;                                                   // Voyager 1's speed, in light-years a year: 3.5 AU, says NASA
@@ -13,7 +14,7 @@ const left = ly => ly < 1000 ? `around ${Math.floor((1970 + Date.now() / 3155695
 const ARCHIVE = { source: 'https://exoplanetarchive.ipac.caltech.edu/' };                 // where the quiet dots come from
 const YOU = ['body Sun', 'Sun', 'you are here'];
 /** Why there is no time to look for it: it never comes up here, or never far, or not in this season. */
-function never(S, b, dark) {
+export function never(S, b, dark) {
   const top = 90 - Math.abs(S.place.lat - b.dec), here = esc(S.place.name); return top <= 0 ? `Never rises over ${here}` : top <= 10 ? `Never more than low over ${here}` : dark ? 'Not tonight. Try another time of year.' : 'The sky does not get dark enough today';
 }
 
@@ -35,5 +36,5 @@ export function farCard(S, d, b) {
     !home && ['Its light', `left ${left(b.ly)}`], !b.galaxy && ['At Voyager\u00a01’s speed', `${big(b.ly / PACE)} years`], b.planets && ['Known planets', num(b.planets)],
     !b.inside && ['See it', help(b)], seen && [S.offset ? 'At this time' : 'Right now', cap(whereabouts(b, true))],
     seen && ['Look for it', ev ? ev.t - d < .01 ? 'Now' : `${cap(when(ev.t))}, ${dir(ev.az)}` : never(S, b, dark)],
-  ], act: toSky(S, d, b, ev), after: `<p class="more">${SURPRISE}</p>` + SOURCE(b) });
+  ], act: toSky(S, d, b, ev), also: homeOf(S, b), after: `<p class="more">${SURPRISE}</p>` + SOURCE(b) });
 }

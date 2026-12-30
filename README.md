@@ -1,6 +1,6 @@
 # Asteria
 
-What is above you right now, and what you can do with it. It is one long zoom: your own sky, the satellites around Earth, then the planets, moons and probes, the nearest and brightest stars, and our own galaxy among its neighbors. Point your phone at the sky to see what is there, or ride along on a satellite and watch the others go by. Free, with no account and no tracking.
+What is above you right now, and what you can do with it. It is one long zoom: your own sky, the satellites around Earth, then the planets, moons and probes, the nearest and brightest stars, and our own galaxy among its neighbors. Draw the constellations over your sky, point your phone at it to see what is there, or ride along on a satellite and watch the others go by. Free, with no account and no tracking.
 
 **Open it: https://asteria.awrylabs.com**
 
@@ -23,6 +23,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `main.js`: starts the page, listens for taps and keys, and draws each frame
 - `panel.js`: writes the lists and cards beside the picture
 - `far-panel.js`: the lists and cards for stars and galaxies
+- `sky-panel.js`: the buttons for what is drawn on your sky, and the card for a constellation
 - `things.js`: anything that can be tapped, in any view, and search
 - `browse.js`: sorts and narrows the satellites
 - `onward.js`: picks where to go next at the end of a card
@@ -34,6 +35,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 
 **Drawing**
 - `draw.js`: Globe and Sky, and the labels everywhere
+- `layers.js`: the constellations, the Milky Way and the path of the planets, drawn over Sky when someone asks
 - `draw-ride.js`: the view from a satellite
 - `draw-solar.js`: the solar system
 - `draw-stars.js`: the Sun among the stars

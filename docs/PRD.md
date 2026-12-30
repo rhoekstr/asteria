@@ -97,6 +97,7 @@ Robert asked on December 26, 2026 whether the zoom could go all the way out.
 - A bigger dot gives off more light, which is why the nearest stars are small and Deneb is large.
 - Every star's card says how long Voyager 1 would take to get there at its speed.
 - In Sky, each star comes out when it is dark enough for it, and faint or hazy things need real darkness. The four brightest that are up have names. By day the panel lists the brightest ones of the night to come. "Show me where to look" on a card moves the sky to that moment. Satellites there are small diamonds, so that none passes for a star.
+- Sky has three layers: the constellations, the Milky Way, and the path the planets keep to. All are off until someone asks, and only one shows at a time. While the constellations are on, the satellites are put away, so the picture stays calm. A constellation has a card with what it means, its story, and when and where to look for it.
 - A star that never rises over a place says so, and one that is only out of season says that.
 - Nobody has seen the Milky Way from outside, and its card says so. The arms follow measured distances where there are any, and the same curves carried on where there are none.
 - Every star in Stars fits in the small gold ring around "You are here".

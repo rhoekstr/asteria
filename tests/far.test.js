@@ -31,7 +31,7 @@ test('the quiet dots are real places, and none hides a named star', () => {
   for (const q of dots.bright) for (const s of stars) assert.ok(q.dir.reduce((t, x, i) => t + x * s.dir[i], 0) < Math.cos(.1 * Math.PI / 180), s.name);
 });
 test('where to look for a star is worked out for the hour, not for now', () => {
-  const at = (n, lat, lon, t) => { const b = named(n), S = { place: makePlace(lat, lon, 'x'), far: [b] }; return { S, b, ...evening(S, b, toDays(Date.parse(t))) }; };
+  const at = (n, lat, lon, t) => { const b = named(n), S = { place: makePlace(lat, lon, 'x'), far: [b], figures: [] }; return { S, b, ...evening(S, b, toDays(Date.parse(t))) }; };
   const s = at('Sirius', 40.71, -74.01, '2026-12-26T17:00:00Z'); near(s.found.el, 10, 1, 'Sirius just well up'); assert.ok(s.found.az > 105 && s.found.az < 125, `rises southeast, not ${s.found.az}`);
   far.rise(s.S, s.found.t); near(s.b.el, s.found.el, .01, 'the picture and the card agree'); far.rise(s.S, s.found.t + .25); assert.ok(s.b.el > 25);
   assert.equal(at('Canopus', 40.71, -74.01, '2026-12-26T17:00:00Z').found, null); assert.equal(at('Vega', 59.33, 18.07, '2026-06-21T12:00:00Z').dark, true); assert.equal(at('Andromeda', 59.33, 18.07, '2026-06-21T12:00:00Z').dark, false);
@@ -48,7 +48,7 @@ test('a galaxy seen from the side never shrinks to a line', () => {
   }
 });
 test('people find things by the names they use', () => {
-  const S = { bodies: [{ name: 'Miranda' }], far: [...stars, ...galaxies], sats: [] }, top = q => search(S, q)[0]?.name;
+  const S = { bodies: [{ name: 'Miranda' }], far: [...stars, ...galaxies], figures: [], sats: [] }, top = q => search(S, q)[0]?.name;
   for (const [q, n] of [['north star', 'Polaris'], ['seven sisters', 'Pleiades'], ['m31', 'Andromeda'], ['big dipper', 'Mizar and Alcor'], ['barnard’s star', "Barnard's Star"], ['mira', 'Mira']]) assert.equal(top(q), n, q);
 });
 test('distances in plain words', () => { assert.equal(lightYears(4.25), '4.3 light-years'); assert.equal(lightYears(860), '860 light-years'); assert.equal(lightYears(2500000), '2.5 million light-years'); assert.equal(big(76789), '77,000'); });

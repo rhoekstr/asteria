@@ -13,6 +13,7 @@ import { inSky, keyOf, nameOf, typeOf } from './things.js';
 import { far as apart, groupOf, moonsOf, round } from './system.js';
 import * as ride from './ride.js';
 import { farCard, galaxyList, starList } from './far-panel.js';
+import { figureCard, layers } from './sky-panel.js';
 
 export const list = items => `<ul>${items.map(([key, name, note]) => `<li><button data-go="${esc(key)}">${esc(name)}<span>${esc(note ?? '')}</span></button></li>`).join('')}</ul>`;
 const facts = f => { const on = f.filter(Boolean); return on.length ? `<dl>${on.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : ''; };
@@ -107,7 +108,7 @@ const views = {
     const sun = sunHeight(S.place, d), dark = sun < -6, sights = nextSights(S, d), see = easy(S, d, dark), named = see.map(x => x[0]), far = dark ? shining(S, sun) : later(S, d);
     const also = S.bodies.filter(b => inSky(b) && b.name !== 'Neptune' && b.el > 0 && !named.includes(keyOf(b))).map(b => [keyOf(b), b.name, whereabouts(b)]);
     return head(sun > 0 ? 'The Sun is up' : sun > -14 ? 'Good light for spotting' : 'Your sky in the dark') + `<p>${sun > 0 ? 'The picture shows what is above you now, but the sky is too bright to see most of it.' : sun > -14 ? 'It is dim down here while satellites still catch the sun.' : `Low satellites are mostly in Earth’s shadow.${see.length ? ' The planets and bright stars are easier.' : ''}`} ${S.canPoint ? 'Tap Point my phone and it turns as you do, or drag it' : 'Drag the sky, or use the arrow keys,'} until it matches the way you are facing.</p>` + GUESSED(S)
-      + (see.length ? `<h3>${dark ? 'Easy to see' : 'Easy to see after dark'}</h3>` + list(keep(S, see)) : '')
+      + layers(S, d) + (see.length ? `<h3>${dark ? 'Easy to see' : 'Easy to see after dark'}</h3>` + list(keep(S, see)) : '')
       + (far.length ? `<h3>${!dark ? 'Bright stars after dark' : far.some(x => x[0].startsWith('galaxy')) ? 'Stars and galaxies up now' : 'Bright stars up now'}</h3>` + some(S, keep(S, far), FEW, 'allStars') : '')
       + (sights.length ? `<h3>Coming up</h3>` + list(keep(S, sights.map(x => ['sat ' + x.s.id, x.s.title, when(x.e.see)]))) : '')
       + (also.length ? `<h3>${see.length || sights.length ? 'Also up' : 'Up'} there now</h3>` + list(keep(S, also)) : '')
@@ -209,5 +210,5 @@ const story = (b, way, info) => `<h3>The way it came</h3>${journey(way, b, info)
 const wide = km => { const mi = km * .621371; return mi < 1 ? `${num(Math.round(mi * 528) * 10)} feet` : `${num(mi < 100 ? mi : mi < 1000 ? Math.round(mi / 10) * 10 : Math.round(mi / 100) * 100)} miles${km > 25512 ? `, ${num(km / 12756)} Earths\u00a0across` : ''}`; };
 /** A length of time in days, in words. */
 const span = days => days < 2 ? `${(days * 24).toFixed(days * 24 < 10 ? 1 : 0)} hours` : days < 700 ? `${days < 10 ? days.toFixed(1) : num(days)} days` : days < 3650 ? `${(days / 365.25).toFixed(1)} years` : `${num(days / 365.25)} years`;
-const CARDS = { sat: satCard, body: bodyCard, star: farCard, galaxy: farCard, balloon: (S, d, b) => S.air.card(S, d, b) };
+const CARDS = { sat: satCard, body: bodyCard, star: farCard, galaxy: farCard, figure: figureCard, balloon: (S, d, b) => S.air.card(S, d, b) };
 export function render(S, d) { const x = S.sel; if (S.view === 'balloons') S.air.name(S); if (!x && !S.choosing) S.row = []; return S.choosing ? choosePlace(S) : x ? CARDS[typeOf(x)](S, d, x) : views[S.view](S, d); }

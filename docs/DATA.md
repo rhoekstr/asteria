@@ -12,7 +12,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 | Planets, Moon, Jupiter's moons on its card | Worked out in `web/src/deep.js` | None needed | Never | Published formulas from JPL and Meeus |
 | Magnetic north | [IGRF-14](https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf14coeffs.txt), first six degrees | Written into `web/src/north.js` | Good until 2030, then replace the numbers | Published by the IAGA working group and hosted by NOAA |
 | Weather balloons | [SondeHub](https://sondehub.org/) | `web/src/balloons.js`, from the visitor's browser | Never, while Balloons is switched off. Otherwise when it opens, at most once per place per 10 minutes | CC BY-SA 2.0. Credit is on the page |
-| Stars that are named, and bright ones in Sky | [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing), checked against each star's own page | `web/data/stars.json`, once | Never | CC0 for the data, free for any use |
+| Stars that are named, and bright ones in Sky | [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing), checked against each star's own page | `web/data/stars.json` and `constellations.json`, once | Never | CC0 for the data, free for any use |
 | Stars with planets | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html) | The same file, once | When a planet count on a card changes | Free. Asks for its own sentence of credit, which is in the README, and to have Christiansen and others, 2025, cited |
 | Galaxies | The pages each card links to | `web/data/galaxies.json`, by hand | Never | Facts only |
 | The arms of the Milky Way | [Reid and others, 2019](https://arxiv.org/abs/1910.03357), table 2 | Written into `web/src/draw-galaxies.js` | Never | Published measurements |
@@ -25,7 +25,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - A push never asks CelesTrak for anything. It uses the newest data already collected, or the files in the repository if those are newer.
 
 ## Claims
-- Every claim in `stories.json`, `bodies.json`, `stars.json` and `galaxies.json` has a `source`, which the cards link to. If it can go out of date, it also has a `checked` date. Read the source again before you change that date.
+- Every claim in `stories.json`, `bodies.json`, `stars.json`, `galaxies.json` and `constellations.json` has a `source`, which the cards link to. If it can go out of date, it also has a `checked` date. Read the source again before you change that date.
 - Drawings of satellites, probes and moons are cartoons after published pictures. Satellites of one kind share a drawing. A moon or dwarf planet gets a portrait only if a spacecraft has seen it close up. Haumea is the exception: its long shape and ring were measured as it passed in front of a star.
 
 ## Horizons
@@ -45,6 +45,8 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - The planet archive places the 311 quiet dots in Stars. Its distance was wrong for a few of the nearest, by up to twice as far, so a measured parallax from Wikidata replaces it where there is one.
 - Planets around Tau Ceti and Pollux are in the archive, but astronomers doubt them, and their cards say so.
 - Star places are for the year 2000. The sky's slow wobble has moved them about a third of a degree since, too little to matter for finding one by eye.
+- **Constellations:** `web/data/constellations.json` holds 33 of the 88, the ones people know or can find. No set of lines is official, so we drew our own, star by star, and copied nobody's. The places of the stars come from Wikidata. Three brightness figures there were for the wrong star or color, and were corrected by hand. `dots` are the faint stars a figure needs that `stars.json` does not have. The stories were checked against the page each card links to on December 29, 2026.
+- The Milky Way in Sky is a plain soft band along its middle line. The real one is patchy.
 - The bar in the middle of the Milky Way is drawn 5 kiloparsecs long each way, at 30 degrees, after [Wegg, Gerhard and Portail, 2015](https://arxiv.org/abs/1504.01401). The arms on the far side are the same curves carried on, not measurements.
 - Andromeda and Triangulum lean the way they really do. If one is close to edge-on, it is drawn a little fuller, or it would shrink to a line. The smallest galaxies are drawn larger than they are.
 
@@ -78,6 +80,7 @@ Run `npm test` after any of these.
 - **A satellite's story:** add it to `satellites` in `web/data/stories.json` with a name, year, story, source and, if it can go out of date, `checked`. Add its catalog number to `STORIES` in `scripts/groups.py`. To make it one of the named ones, add it to `highlights` and `useful` in the same file and to `HIGHLIGHTS` in `groups.py`, and take another out, because 12 is the limit. It needs a drawing in `web/src/craft-near.js` too.
 - **A probe:** add it to `web/data/bodies.json`, to `scripts/update_probes.py` and to `scripts/update_journeys.py`, run both scripts, and give it a drawing in `web/src/craft.js`.
 - **A moon, dwarf planet or asteroid:** add it to `web/data/bodies.json` and to `scripts/update_solar.py`, and run that script. If a spacecraft has seen it close up, draw it in `web/src/portrait.js`.
+- **A constellation:** add it to `web/data/constellations.json`, with `is` (what it means), `text`, `source`, `stars` (the ones in it that have cards), `lines` (each a row of places in degrees) and `dots` (place and brightness). Draw the lines yourself. The tests check that every corner has a star.
 - **A star or galaxy:** add it to `web/data/stars.json` or `web/data/galaxies.json`, with its place in degrees, its distance in light-years, some words and a source. A star needs `in`, the letters of the lists it belongs to, which are in `web/src/far.js`. If it is also one of the quiet dots, take that dot out.
 - **Balloons:** ask Robert first. Set `balloons` to `true` in `web/data/feeds.json`, let the page reach SondeHub by adding two addresses to `connect-src` in `web/index.html` (`https://api.v2.sondehub.org`, and the `wss://` one it hands out at `/sondes/websocket`), and update `tests/off.test.js`.
 - **Anything loaded from elsewhere:** the browser refuses it until `web/index.html` allows it. That is on purpose.
