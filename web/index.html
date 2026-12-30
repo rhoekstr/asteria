@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <!-- The browser itself refuses anything from elsewhere, except pictures from the places in src/pictures.js, which wait for a yes. docs/DATA.md says when to loosen this. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' https://assets.science.nasa.gov https://cdn.star.nesdis.noaa.gov https://sdo.gsfc.nasa.gov; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' https://assets.science.nasa.gov https://cdn.star.nesdis.noaa.gov https://sdo.gsfc.nasa.gov https://images-assets.nasa.gov https://wvs.earthdata.nasa.gov; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Asteria: what is above you right now</title>
 <meta name="description" content="What is above you right now, and what you can do with it: satellites, planets, moons, deep-space probes, stars and galaxies.">
@@ -26,7 +26,7 @@
 <section id="panel" aria-label="Details"><p>Opening Asteria. If this stays here, wait ten minutes and reload, or try a newer browser.</p></section></main>
 <p class="sr" id="say" role="status"></p>
 <dialog id="about" aria-labelledby="made"><h2 id="made">Made by <i>awry</i><b>Labs</b></h2>
-<p>Asteria is free. No account, no ads, no tracking. Your exact location and your phone's motion readings stay in this browser. Recent pictures come from NASA and NOAA, and only if you ask for them. Those sites then see your internet address.</p>
+<p>Asteria is free. No account, no ads, no tracking. Your exact location and your phone's motion readings stay in this browser. Photos and daily maps come from NASA and NOAA, and only if you ask for them. Those sites then see your internet address. A picture of your area also tells NASA roughly where you are, to about 70 miles.</p>
 <p data-balloons hidden>When you open Balloons, or zoom in or out and stop there, your browser asks SondeHub about the nearest city on our list, or a very rough area if none is near.</p>
 <p data-balloons hidden>Weather balloon readings come from the volunteers of <a href="https://sondehub.org/">SondeHub</a>. <a href="https://sondehub.org/go/donate">Please support their work</a>.</p>
 <ul><li><a href="https://awrylabs.com/">awrylabs.com</a></li><li><a href="https://awrylabs.com/asteria/privacy/">Privacy policy</a></li><li><a href="https://github.com/rhoekstr/asteria">How it is made</a></li><li><a href="mailto:coffee@awrylabs.com?subject=Asteria">coffee@awrylabs.com</a></li></ul>

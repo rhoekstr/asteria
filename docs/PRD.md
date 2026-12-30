@@ -1,7 +1,7 @@
 # Asteria: product requirements
 
 **The name:** Asteria is the Greek Titaness of the stars. NASA also flew a small satellite called ASTERIA. No trademark search has been done.
-**Status:** online since December 26, 2026. Steps 0 and 3 are done. Step 1 is built and waits for Robert's test outside. Step 2 is not started. Step 4 still needs its page on awrylabs.com and the checks on phones and with VoiceOver
+**Status:** online since December 26, 2026. Steps 0 and 3 are done. Step 1 is built and waits for Robert's test outside. Step 2 is built. Step 4 still needs its page on awrylabs.com and the checks on phones and with VoiceOver
 **Owner:** Robert Hoekstra, Awry Labs
 **Lives at:** asteria.awrylabs.com
 
@@ -39,7 +39,7 @@ The field is crowded, and other trackers show more. Asteria wins by being calm, 
 
 The panel beside the picture shows one thing at a time: a list, a topic or a card. A Back button always leads to the list.
 
-**Finding your way.** On Globe and Sky, a row of kinds sits above the list, one tap apart. "In my sky now", height and who runs it narrow it further, and the picture shows exactly what the list does. One kind, "Pictures & data", gathers the satellites whose pictures or measurements anyone can look through, and each of their cards links straight to them. Where the agency's own pages list new pictures, the card also has a "See recent images" button. Nothing is asked of another site until someone presses it, reads who will see their internet address, and says yes. The browser remembers the yes, a new source asks again, and a link under the pictures turns them off. The choice carries over between Globe and Sky. Arrows on a card step through that list. Anything that can be tapped works the same way in every view: it says its name under the pointer, gets a gold ring when chosen, and opens the same kind of card. The browser's own Back button works, and every card has its own address, which never says where the person is. A balloon's name stays out of the address, because it would give away their region. Each card ends with "Where next": a few others and the reason for each, such as a close one, the next one higher, or a planet's moons. "Surprise me" picks one with a story, and search finds planets and probes as well as satellites.
+**Finding your way.** On Globe and Sky, a row of kinds sits above the list, one tap apart. "In my sky now", height and who runs it narrow it further, and the picture shows exactly what the list does. One kind, "Pictures & data", gathers the satellites whose pictures or measurements anyone can look through, and each of their cards links straight to them. Where the agency's own pages list new pictures, the card also has a "See recent images" button. Nothing is asked of another site until someone presses it, reads who will see their internet address, and says yes. The browser remembers the yes, a new source asks again, and a link under the pictures turns them off. Cards of planets, moons, galaxies and a few others have the same button: the famous picture first, two others picked at random, and three more at a time after that. Five satellites also show NASA's map of the whole Earth for the latest day, which can be turned back a day at a time. One of them can show the person's own area, after a button that says what it gives away. The choice carries over between Globe and Sky. Arrows on a card step through that list. Anything that can be tapped works the same way in every view: it says its name under the pointer, gets a gold ring when chosen, and opens the same kind of card. The browser's own Back button works, and every card has its own address, which never says where the person is. A balloon's name stays out of the address, because it would give away their region. Each card ends with "Where next": a few others and the reason for each, such as a close one, the next one higher, or a planet's moons. "Surprise me" picks one with a story, and search finds planets and probes as well as satellites.
 
 **Your place.** Asteria guesses a city from the time zone. The place button opens a search of the cities it knows, and "Use my location" for everyone else.
 
@@ -61,7 +61,7 @@ The page opens with the next thing they can see with their own eyes, such as "Lo
 | What answers with no signal | Globalstar, which carries iPhone emergency messages | Tells you which way to face |
 | What watches the weather | GOES, NOAA, Metop and others | Links to live pictures |
 | What is losing height | The lowest satellites still sinking, and what came down lately | Robert's firm ask |
-| What shares what it sees | 14 satellites whose pictures or measurements anyone can look through, with links to them | Something to open and explore |
+| What shares what it sees | 16 satellites whose pictures or measurements anyone can look through, with links to them | Something to open and explore |
 | What has a story | 21 historic satellites | Robert's ask |
 | Everything at once | All of them, a 549 KB download on December 26, 2026. Loaded only for this, for Ride and for search | One moment of awe, then back to calm |
 
@@ -136,7 +136,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 
 **Gate:** Robert stands outside with an iPhone, and the Moon or a planet is where the page says.
 
-**Step 2. Your picture from space.** Test whether the page can load a recent Sentinel-2 image of the area directly, with no server. If it can, show it on the Sentinel-2 card with its date. If not, keep the link.
+**Step 2. Your picture from space.** Built December 30, 2026, on NOAA-21's card, from NASA's daily maps. Sentinel-2 and Landsat were tried first, but they pass over a place only every few days, so most days had nothing to show. Sentinel-2's card keeps its link.
 
 **Step 3. Get the facts right.** Give every story and probe a source, fix what does not hold up, and pass `npm run release`. Done December 26, 2026. Claims that can change carry the day they were checked, and the release check fails after three months without another look.
 

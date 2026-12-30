@@ -205,7 +205,7 @@ function bodyCard(S, d, b) {
     (eye || b.name === 'Sun' || b.group === 'probe') && [S.offset ? 'At this time' : 'Right now', cap(whereabouts(b, true))], eye && ['Look for it', ev ? (ev.t - d < .01 ? 'Now' : cap(when(ev.t)) + `, ${dir(ev.az)}`) : dark ? 'Too near the Sun or the horizon today' : 'The sky does not get dark enough today'],
     b.width && ['Width', wide(b.width)], b.day && ['A day there', span(b.day / 24)],
     (b.group === 'planet' || world) && ['A year there', span(world ? 365.25 * world[0] ** 1.5 : 365.25 * deep.path(b.name, d)[0] ** 1.5)], b.moons && ['Known moons', num(b.moons)],
-  ], act: toSky(S, d, b, ev) + (S.view === 'solar' && moons?.length && b.name !== 'Earth' && !S.playing ? '<p class="soft">Press Play to watch its moons go round.</p>' : '') + (b.name === 'Earth' && S.view === 'solar' ? '<button class="act" data-go="view globe">Zoom in to the globe</button>' : '') + (b.name === 'Sun' && timeless(S.view) ? '<button class="act" data-go="view solar">Zoom in to the solar system</button>' : '') + (way ? story(b, way, S.info) : ''),
+  ], act: toSky(S, d, b, ev) + (S.view === 'solar' && moons?.length && b.name !== 'Earth' && !S.playing ? '<p class="soft">Press Play to watch its moons go round.</p>' : '') + (b.name === 'Earth' && S.view === 'solar' ? '<button class="act" data-go="view globe">Zoom in to the globe</button>' : '') + (b.name === 'Sun' && timeless(S.view) ? '<button class="act" data-go="view solar">Zoom in to the solar system</button>' : '') + (way ? story(b, way, S.info) : '') + shots(S, b),
   after: `<p class="more">${SURPRISE}</p>` + SOURCE(b) });
 }
 /** How a probe got where it is. */

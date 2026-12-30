@@ -1,4 +1,4 @@
-"""Refresh web/data/pictures.json: links to the newest pictures from a few satellites. Standard library only.
+"""Refresh web/data/pictures.json: links to the newest pictures from a few satellites, and the newest day of NASA's daily maps. Standard library only.
 
 It reads NASA's own news feeds, one for each satellite, once a day. It keeps addresses, titles and credits, never a picture.
 A feed that fails, or has nothing that fits, leaves that satellite as it was.
@@ -31,6 +31,16 @@ FROM = {
     58928: ("pace", r"_pace_\d{6}"),
     65053: ("nisar", r"_nisar_\d{8}"),
 }
+# The daily maps in web/src/pictures.js, by the part that comes from the satellite. A day still being made comes back as a small, nearly empty picture.
+MAPS = "https://wvs.earthdata.nasa.gov/api/v1/snapshot?REQUEST=GetSnapshot&TIME={}&BBOX=-90,-180,90,180&CRS=EPSG:4326&LAYERS={}&FORMAT=image/jpeg&WIDTH=400&HEIGHT=200"
+LAYERS = {
+    27424: "MODIS_Aqua_CorrectedReflectance_TrueColor",
+    54234: "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
+    58928: "OCI_PACE_Chlorophyll_a",
+    39574: "IMERG_Precipitation_Rate",
+    40376: "SMAP_L4_Analyzed_Surface_Soil_Moisture",
+}
+FULL = 17_000  # bytes. An empty map is under 1,000, half a day about 14,000 at most, and a whole one over 19,000
 DRAWN = re.compile(r"artist|artwork|illustration|concept|diagram|animation|©|copyright", re.I)  # not something the satellite saw, or not free to use
 
 
@@ -38,6 +48,25 @@ def fetch(name):
     req = urllib.request.Request(FEED.format(name), headers={"User-Agent": "Asteria (asteria.awrylabs.com)"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read(20_000_000).decode("utf-8", "replace")
+
+
+def weigh(layer, day):
+    """How large one day's map is, in bytes."""
+    req = urllib.request.Request(MAPS.format(day, layer), headers={"User-Agent": "Asteria (asteria.awrylabs.com)"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return len(r.read(5_000_000))
+
+
+def whole_day(layer, today, known):
+    """The newest day with a whole map, from yesterday back. It stops at the day already known, so it asks for as little as it can."""
+    for back in range(1, 11):
+        day = (today - dt.timedelta(days=back)).isoformat()
+        if day <= known:
+            break
+        if weigh(layer, day) >= FULL:
+            return day
+        time.sleep(1)
+    return known
 
 
 def words(text, most=300):
@@ -112,10 +141,17 @@ def main():
         if got:
             of[str(num)], fresh = got, fresh + 1
         time.sleep(1)
+    days = dict(old.get("days", {}))
+    for num, layer in LAYERS.items():
+        try:
+            days[str(num)] = whole_day(layer, now.date(), days.get(str(num), ""))
+        except (OSError, http.client.HTTPException) as e:
+            print(f"::warning::No newer map from {layer}: {e}")
+    days = {num: day for num, day in days.items() if day}
     if not fresh:
         raise SystemExit("No feed had pictures. Keeping the old file.")
     spare = FILE.with_suffix(".tmp")
-    spare.write_text(json.dumps({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "of": of}, ensure_ascii=False, indent=1) + "\n")
+    spare.write_text(json.dumps({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "days": days, "of": of}, ensure_ascii=False, indent=1) + "\n")
     spare.replace(FILE)
     print(f"Pictures for {len(of)} satellites, {fresh} of them fresh")
 

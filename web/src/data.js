@@ -7,7 +7,7 @@ async function get(file, kind = 'json', spare) {
   catch (e) { if (spare === undefined) throw e; console.warn('Carrying on without', file, e); return spare; }
 }
 const SPARE = {
-  stories: { highlights: [], satellites: {}, useful: {} }, bodies: {}, probes: { probes: {} }, solar: { moons: {}, worlds: {} }, updated: {}, fell: [], feeds: { balloons: false }, map: { land: [], lakes: [], borders: [] }, stars: { stars: {}, bright: [], planets: [] }, galaxies: {}, constellations: {}, terrain: {}, pictures: { of: {} },
+  stories: { highlights: [], satellites: {}, useful: {} }, bodies: {}, probes: { probes: {} }, solar: { moons: {}, worlds: {} }, updated: {}, fell: [], feeds: { balloons: false }, map: { land: [], lakes: [], borders: [] }, stars: { stars: {}, bright: [], planets: [] }, galaxies: {}, constellations: {}, terrain: {}, pictures: { of: {}, days: {} },
   places: [{ name: 'New York', lat: 40.71, lon: -74.01, zones: [], zone: 'America/New_York' }],
 };
 /** Catalog names shout. Names that are really initials stay as they are. */
@@ -39,6 +39,8 @@ export async function loadCore() {
   for (const [n, b] of Object.entries(bodies)) if (b.group === 'probe' && !probes.probes[n] || b.group === 'moon' && n !== 'Moon' && !solar.moons[n] || (b.group === 'dwarf' || b.group === 'small') && !solar.worlds[n]) delete bodies[n];   // nothing is shown without a real position
   return { sats, info: bodies, probes: probes.probes, probeDay: probeDays(probes), probesFrom: probes.epoch, solar, places, updated, fell, map, feeds, sky: stars, galaxies, constellations, terrain, pictures };
 }
+/** Addresses of pictures of planets, moons and galaxies, loaded when someone asks to see some. */
+export const loadGallery = () => get('gallery.json');
 export const loadCrowd = async () => rows(await get('crowd.csv', 'text'));
 /** The asteroid belts, loaded when someone first opens the solar system. Each row is a path for deep.js, and the belt it is in. */
 export const loadBelt = async () => (await get('belt.csv', 'text')).trim().split(/\r?\n/).slice(1).map(l => { const x = l.split(','); return { belt: x.pop(), row: x.map(Number) }; });

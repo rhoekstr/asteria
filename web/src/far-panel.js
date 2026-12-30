@@ -5,6 +5,7 @@ import { keyOf } from './things.js';
 import { picture } from './craft.js';
 import { farFace } from './far-portrait.js';
 import { homeOf } from './sky-panel.js';
+import { shots } from './pictures.js';
 import { FIND, SOURCE, SURPRISE, card, evening, head, keep, list, toSky } from './panel.js';
 
 const PACE = 3.5 / 63241;                                                   // Voyager 1's speed, in light-years a year: 3.5 AU, says NASA
@@ -36,5 +37,5 @@ export function farCard(S, d, b) {
     !home && ['Its light', `left ${left(b.ly)}`], !b.galaxy && ['At Voyager\u00a01’s speed', `${big(b.ly / PACE)} years`], b.planets && ['Known planets', num(b.planets)],
     !b.inside && ['See it', help(b)], seen && [S.offset ? 'At this time' : 'Right now', cap(whereabouts(b, true))],
     seen && ['Look for it', ev ? ev.t - d < .01 ? 'Now' : `${cap(when(ev.t))}, ${dir(ev.az)}` : never(S, b, dark)],
-  ], act: toSky(S, d, b, ev), also: homeOf(S, b), after: `<p class="more">${SURPRISE}</p>` + SOURCE(b) });
+  ], act: toSky(S, d, b, ev) + shots(S, b), also: homeOf(S, b), after: `<p class="more">${SURPRISE}</p>` + SOURCE(b) });
 }

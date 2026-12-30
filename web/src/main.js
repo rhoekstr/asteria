@@ -22,7 +22,7 @@ import * as split from './split.js';
 import { WIDE } from './scale.js';
 import { TOPICS, chosen, narrowed, noFilter } from './browse.js';
 import { find, fits, homeOf, inSky, keyOf, nameOf, next, pick, search, sort, surprise, typeOf } from './things.js';
-import { loadBelt, loadCore, loadCrowd, loadJourneys, loadSample } from './data.js';
+import { loadBelt, loadCore, loadCrowd, loadGallery, loadJourneys, loadSample } from './data.js';
 import { evening, render, towns } from './panel.js';
 import * as pictures from './pictures.js';
 import { ago, esc, num, dir, clock, inZone, setZone } from './words.js';
@@ -195,6 +195,8 @@ for (const [on, what] of [[panel, 'pointermove'], [panel, 'pointerdown'], [panel
 const needCrowd = () => S.crowdJob ||= loadCrowd().then(c => { S.crowd = [...S.sats, ...c]; S.crowdFailed = false; }).catch(() => { S.crowdJob = null; S.crowdFailed = true; });
 
 const needJourneys = () => S.journeyJob ||= loadJourneys().then(j => { S.journeys = j; show(); }).catch(() => { S.journeyJob = null; });
+/** The list of pictures of planets, moons and galaxies. Only the addresses: the pictures wait for a yes. */
+const needGallery = () => { S.galleryFailed = false; return S.galleryJob ||= loadGallery().then(g => { S.gallery = g; }).catch(() => { S.galleryJob = null; S.galleryFailed = true; }); };
 const needBelt = () => S.beltJob ||= loadBelt().then(b => { S.belt = b; }).catch(() => { S.beltJob = null; });
 
 // ── Balloons ──
@@ -276,7 +278,11 @@ const ACTIONS = {
     S.layer = S.layer === k ? null : k; makeRoom(S.dome, S.layer === 'c'); S.allFigures = false; if (S.layer) split.need('picture'); show(); mark(); say(S.layer ? LAYERS[k].text : 'Nothing extra is drawn.');
     const r = canvas.getBoundingClientRect(); if (S.layer && r.bottom - Math.max(0, r.top) < r.height * .7) canvas.scrollIntoView({ block: 'start', behavior: S.calm ? 'auto' : 'smooth' });      // on a phone, bring back the picture that just changed
   },
-  pictures: go => { if (go === 'see') S.lost.clear(); S.shots = { id: S.sel.id, at: pictures.press(store, go) }; show(); ($('shots')?.querySelector('[tabindex]') || $('shots')?.querySelector('button'))?.focus({ preventScroll: go !== 'off' }); if (go === 'see') $('shots')?.scrollIntoView({ block: 'nearest' }); },
+  pictures: async go => {
+    if (go === 'see') S.lost.clear(); S.shots = pictures.press(store, S.sel, go, S.shots); const open = S.shots.at === 'open', turned = /^(more|day)/.test(go); show();
+    const to = () => turned && panel.querySelector(`[data-go="pictures ${go}"]`) || $('shots')?.querySelector('[tabindex]') || $('shots')?.querySelector('button'); to()?.focus({ preventScroll: go !== 'off' }); if (go === 'see') $('shots')?.scrollIntoView({ block: 'nearest' }); if (turned) say(go === 'more' ? 'Three other images.' : 'The map has changed.');
+    if (open && !S.sel.id && !S.gallery) { const x = S.sel; await needGallery(); if (S.sel === x) show(); }
+  },
   topic: setTopic, view: name => setView(name),
   group: k => { S.group = k; S.all = false; show(); mark(); say(panel.querySelector('[data-go^=group][aria-pressed=true]')?.textContent || ''); },
   later: key => { const b = find(S, key), at = evening(S, b, time()).found; if (!at) return; split.need('picture'); quietly(() => setView('sky')); S.playing = false; S.offset = $('slide').value = Math.ceil((at.t - toDays(Date.now())) * 1440) + 1; select(b); S.face = b.az; tick(); },

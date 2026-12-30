@@ -23,7 +23,7 @@ The tests do not run by themselves on a pull request, so run both before you sen
 
 **The code**
 - No outside packages, no build step and no server. The page is plain modules in `web/src`, and a scheduled job refreshes the data files.
-- Nothing loads from elsewhere, fonts included. The one exception today is recent satellite pictures, which come from NASA and NOAA only after someone presses the button and accepts the notice.
+- Nothing loads from elsewhere, fonts included. The one exception today is pictures and daily maps, which come from NASA and NOAA only after someone presses the button and accepts the notice.
 - No tracking. A person's location stays in the page, and any request that needs a place carries whole degrees only.
 
 **The facts**

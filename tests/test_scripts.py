@@ -16,6 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.dont_write_bytecode = True
 import groups  # noqa: E402
+import update_gallery as gallery  # noqa: E402
 import update_pictures as pics  # noqa: E402
 import update_probes  # noqa: E402
 import update_satellites as sats  # noqa: E402
@@ -140,7 +141,7 @@ class Pictures(Copy):
             self.assertEqual(self.pick(*args, **more), [], (args, more))
 
     def run_it(self, fetch):
-        with mock.patch.object(pics, "FILE", self.dir / "pictures.json"), mock.patch.object(pics, "fetch", fetch), mock.patch.object(pics.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.object(pics, "FILE", self.dir / "pictures.json"), mock.patch.object(pics, "fetch", fetch), mock.patch.object(pics, "weigh", mock.Mock(side_effect=OSError)), mock.patch.object(pics.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
             pics.main()
 
     def test_one_lost_feed_keeps_its_old_pictures(self):
@@ -152,7 +153,16 @@ class Pictures(Copy):
         now = json.loads(file.read_text())["of"]
         self.assertEqual(now["20580"][0]["title"], "New")
         self.assertEqual(now["49260"], old["of"]["49260"])
+        self.assertEqual(json.loads(file.read_text())["days"], old["days"], "a lost map service keeps the days it knew")
         self.run_it(lambda name: self.fail("asked again too soon"))
+
+    def test_finds_the_newest_whole_day(self):
+        today, sizes, asked = dt.date(2026, 12, 30), {"2026-12-29": 771, "2026-12-28": 14_000, "2026-12-27": 21_000}, []
+        with mock.patch.object(pics, "weigh", lambda layer, day: asked.append(day) or sizes.get(day, 0)), mock.patch.object(pics.time, "sleep"):
+            self.assertEqual(pics.whole_day("x", today, ""), "2026-12-27")
+            asked.clear()
+            self.assertEqual(pics.whole_day("x", today, "2026-12-28"), "2026-12-28", "never goes back")
+            self.assertEqual(asked, ["2026-12-29"], "asks only for days it does not know")
 
     def test_no_feeds_changes_nothing(self):
         file = self.dir / "pictures.json"
@@ -161,6 +171,22 @@ class Pictures(Copy):
         with self.assertRaises(SystemExit):
             self.run_it(mock.Mock(side_effect=OSError))
         self.assertEqual(file.read_text(), was)
+
+
+class Gallery(unittest.TestCase):
+    def item(self, **more):
+        links = [{"href": f"{gallery.HOME}PIA1/PIA1~{k}.jpg", "width": w, "height": w} for k, w in (("small", 640), ("orig", 1200))]
+        return {"links": links, "data": [{"nasa_id": "PIA1", "title": "Io in color", "description": "A picture of Io taken by Galileo.", "date_created": "1997-01-01T00:00:00Z", "secondary_creator": "NASA/JPL", **more}]}
+
+    def test_keeps_a_good_picture(self):
+        self.assertEqual(gallery.entry(self.item(), "Io")["file"], "PIA1~small.jpg")
+
+    def test_leaves_out_what_it_should(self):
+        for more in ({"secondary_creator": "NASA/JPL/Someone Else"}, {"secondary_creator": "ESA/DLR"}, {"secondary_creator": ""}, {"title": "Io, artist's concept"}, {"title": "Map of Io"}, {"title": "Europa", "description": "Europa up close."}):
+            self.assertIsNone(gallery.entry(self.item(**more), "Io"), more)
+        small = self.item()
+        small["links"] = [{"href": f"{gallery.HOME}PIA1/PIA1~orig.jpg", "width": 200, "height": 200}]
+        self.assertIsNone(gallery.entry(small, "Io"))
 
 
 class Probes(Copy):

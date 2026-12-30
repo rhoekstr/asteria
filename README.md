@@ -27,7 +27,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `things.js`: anything that can be tapped, in any view, and search
 - `browse.js`: sorts and narrows the satellites
 - `onward.js`: picks where to go next at the end of a card
-- `pictures.js`: recent pictures on a card, and the yes they wait for
+- `pictures.js`: pictures on a card, from satellites, of Earth for one day, and of planets, moons and galaxies, and the yes they wait for
 - `split.js`: the line between the picture and the panel, which makes either one bigger
 - `scale.js`: zooms from one view to the next
 - `motion.js`: moves the picture and sets it straight again
@@ -72,7 +72,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 
 **Everything else**
 - `scripts/update_satellites.py`, `scripts/update_probes.py` and `scripts/update_pictures.py` run on the schedule. `scripts/groups.py` says which satellites belong to which kind
-- `scripts/update_solar.py` (moons and small worlds) and `scripts/update_journeys.py` (the paths of the probes) are run by hand
+- `scripts/update_solar.py` (moons and small worlds), `scripts/update_journeys.py` (the paths of the probes) and `scripts/update_gallery.py` (the list of pictures of each world) are run by hand
 - `.github/workflows/site.yml`: tests, refreshes and publishes
 - [docs/PRD.md](docs/PRD.md): what to build and in what order
 - [docs/DATA.md](docs/DATA.md): every data source, its rules and its quirks
@@ -89,5 +89,5 @@ The code is under the [MIT License](LICENSE). These parts keep their own terms:
 - Balloon data, including `web/data/balloons-sample.json`: SondeHub, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
 - Fonts in `web/fonts/`: Marcellus and Alegreya Sans, SIL Open Font License, with a copy beside each
 - Orbits from CelesTrak, probe and moon positions from NASA/JPL Horizons, dwarf planets and asteroids from JPL's Small-Body Database, the map from Natural Earth, and stars from Wikidata (CC0)
-- Recent pictures are not in this repository. They come straight from NASA, SDO and NOAA, and each carries its own credit
+- Pictures are not in this repository, only their addresses. They come straight from NASA, SDO and NOAA, and each carries its own credit. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Observing System Data and Information System (EOSDIS)
 - Stars with planets: this research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program
