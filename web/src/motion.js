@@ -29,10 +29,10 @@ export function step(S, now, dt, aim, pace = 0) {
   }
   S.cam.lon -= TURN * S.speed * dt;                                         // the way Earth turns, seen from outside
 }
-/** Turn back to how the view started: `home` for a ride, which starts somewhere different each time. Close to a planet, `aim` in draw-solar.js does it. Says when it is there. */
+/** Turn back to how the view started: `home` for a ride or another world's sky, which starts somewhere different each time. Close to a planet, `aim` in draw-solar.js does it. Says when it is there. */
 export function straighten(S, k, home) {
   const near = (o, key, to, lap = 1e9) => { const by = ((to - o[key]) % lap + lap * 1.5) % lap - lap / 2; o[key] += by * k; return Math.abs(by) < (lap < 7 ? .002 : .1); };
-  const there = faraway(S.view) ? S.view === 'solar' && S.sun.to > CLOSEUP ? [] : [near(S.sun, 'yaw', SOLAR.yaw, 2 * Math.PI)] : S.view === 'ride' ? [near(S.eye, 'yaw', home.yaw, 360), near(S.eye, 'pitch', home.pitch)] : S.view === 'sky' ? [near(S, 'face', 180, 360)] : [];
+  const there = faraway(S.view) ? S.view === 'solar' && S.sun.to > CLOSEUP ? [] : [near(S.sun, 'yaw', SOLAR.yaw, 2 * Math.PI)] : S.view === 'ride' || S.view === 'stand' ? [near(S.eye, 'yaw', home.yaw, 360), near(S.eye, 'pitch', home.pitch)] : S.view === 'sky' ? [near(S, 'face', 180, 360)] : [];
   return there.every(Boolean);
 }
 /** Move part of the way to a point, the short way round. Gives back how far off it still is, in degrees. */

@@ -8,7 +8,7 @@ import { timeless } from './motion.js';
 import { groupOf } from './system.js';
 import { around, eyes } from './far.js';
 
-const HOMES = { sat: ['globe', 'sky', 'ride'], balloon: ['balloons'], body: ['solar'], figure: ['sky'], star: ['stars'], galaxy: ['galaxies'], spot: ['solar'] };
+const HOMES = { sat: ['globe', 'sky', 'ride'], balloon: ['balloons'], body: ['solar', 'stand'], figure: ['sky'], star: ['stars'], galaxy: ['galaxies'], spot: ['solar'] };
 export const typeOf = x => x.spot ? 'spot' : x.mm ? 'sat' : x.figure ? 'figure' : x.galaxy ? 'galaxy' : x.ly ? 'star' : 'alt' in x ? 'balloon' : 'body';
 export const nameOf = x => x.title || x.name || 'Balloon';
 /** The key a button carries for this thing, such as "sat 25544" or "body Titan". */

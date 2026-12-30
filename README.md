@@ -25,6 +25,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `far-panel.js`: the lists and cards for stars and galaxies
 - `sky-panel.js`: the buttons for what is drawn on your sky, and the card for a constellation
 - `spot-panel.js`: the list of places on another world, and the card of one
+- `stand-panel.js`: the page for the sky of another world
 - `things.js`: anything that can be tapped, in any view, and search
 - `browse.js`: sorts and narrows the satellites
 - `onward.js`: picks where to go next at the end of a card
@@ -44,6 +45,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `ahead.js`: which mountains or desert a satellite flies over next in daylight
 - `draw-ground.js`: what stands on the ground when riding along, from peaks to city lights
 - `draw-ride.js`: the view from a satellite
+- `draw-stand.js`: the sky from another world, with its ground or clouds
 - `draw-solar.js`: the solar system
 - `draw-stars.js`: the Sun among the stars
 - `draw-galaxies.js`: the Milky Way and its neighbors
@@ -66,6 +68,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `phase.js`: how much of a moon is lit, seen from its planet
 - `system.js`: which things belong to the solar system, and how they are related
 - `ride.js`: what is near a satellite
+- `stand.js`: what is in the sky of another world, and what is coming
 - `place.js`: where you are
 - `compass.js`, `north.js`: where a phone points, and magnetic north
 
@@ -76,7 +79,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 
 **Everything else**
 - `scripts/update_satellites.py`, `scripts/update_probes.py` and `scripts/update_pictures.py` run on the schedule. `scripts/groups.py` says which satellites belong to which kind
-- `scripts/update_solar.py` (moons and small worlds), `scripts/update_journeys.py` (the paths of the probes) and `scripts/update_gallery.py` (the list of pictures of each world) are run by hand
+- `scripts/update_solar.py` (moons and small worlds), `scripts/update_journeys.py` (the paths of the probes), `scripts/update_gallery.py` (the list of pictures of each world), `scripts/update_spots.py` (the pictures of places) and `scripts/check_skies.py` (positions from NASA to test the skies of other worlds against) are run by hand
 - `.github/workflows/site.yml`: tests, refreshes and publishes
 - [docs/PRD.md](docs/PRD.md): what to build and in what order
 - [docs/DATA.md](docs/DATA.md): every data source, its rules and its quirks

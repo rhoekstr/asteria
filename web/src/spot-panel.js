@@ -3,6 +3,7 @@ import { SOURCE, SURPRISE, card, some, wide } from './panel.js';
 import { shots } from './pictures.js';
 import { cap } from './words.js';
 import { keyOf } from './things.js';
+import { lookUpFrom } from './stand-panel.js';
 import { spotsOf } from './draw-visit.js';
 
 const FEW = 4;
@@ -11,5 +12,5 @@ export function places(S, b) { const all = spotsOf(S, b.name); return all.length
 /** Where it is, the way a person would say it. */
 export function whereOn({ world, lat, lon }) { const n = Math.abs(lat), half = n < 3 ? 'on the equator' : n > 80 ? `at the ${lat > 0 ? 'north' : 'south'} pole` : `${n < 25 ? 'just ' : n > 60 ? 'far ' : ''}${lat > 0 ? 'north' : 'south'} of the equator`; return `${world === 'Moon' ? 'The Moon' : world}, ${half}${world === 'Moon' && n < 80 && Math.abs(lon) > 100 ? ', on the far side' : ''}`; }
 export function spotCard(S, d, x) {
-  return card(S, d, { title: x.name, text: x.text, rows: [['What it is', cap(x.kind)], ['Where', whereOn(x)], x.km && ['Width', wide(x.km)]], act: shots(S, x), after: (x.note ? `<p class="soft">${x.note}</p>` : '') + `<p class="more">${SURPRISE}</p>` + SOURCE(x) });
+  return card(S, d, { title: x.name, text: x.text, rows: [['What it is', cap(x.kind)], ['Where', whereOn(x)], x.km && ['Width', wide(x.km)]], act: lookUpFrom(S, x) + shots(S, x), after: (x.note ? `<p class="soft">${x.note}</p>` : '') + `<p class="more">${SURPRISE}</p>` + SOURCE(x) });
 }

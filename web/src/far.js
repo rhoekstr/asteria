@@ -3,7 +3,7 @@ import { RAD, look, toGround, turn, unit } from './orbit.js';
 
 const OB = 23.4393 * RAD, SKY = 1e13;                                       // how Earth leans, and a distance in km that is as good as endless
 /** From the sky's own axes to the solar system's, so that both views look at things from the same side. */
-const level = ([x, y, z]) => [x, y * Math.cos(OB) + z * Math.sin(OB), z * Math.cos(OB) - y * Math.sin(OB)];
+export const level = ([x, y, z]) => [x, y * Math.cos(OB) + z * Math.sin(OB), z * Math.cos(OB) - y * Math.sin(OB)];
 /** From the sky's own axes to the Milky Way's: toward its middle, the way it turns, and up. */
 const DISK = [[-.0548755604, -.8734370902, -.4838350155], [.4941094279, -.4448296300, .7469822445], [-.8676661490, -.1980763734, .4559837762]];
 export const galactic = p => DISK.map(r => r[0] * p[0] + r[1] * p[1] + r[2] * p[2]);

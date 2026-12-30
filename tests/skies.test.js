@@ -1,0 +1,40 @@
+/* The sky of other worlds: checked against NASA/JPL Horizons, and for every world that can be stood on. */
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { json } from './helpers.js'; import * as stand from '../web/src/stand.js'; import { people } from '../web/src/system.js'; import { dot, toDays } from '../web/src/orbit.js';
+import { FIRST, clear, looks } from '../web/src/stand-panel.js'; import { spotsOf } from '../web/src/draw-visit.js'; import { facing } from '../web/src/draw-stand.js'; import { lens } from '../web/src/draw-ride.js';
+const S = { bodies: people(json('web/data/bodies.json')), solar: json('web/data/solar.json'), skies: json('web/data/skies.json'), spots: json('web/data/spots.json').map(x => ({ ...x, spot: true })) }, R = Math.PI / 180;
+const named = n => S.bodies.find(b => b.name === n), over = (n, d, more = {}) => stand.skyFrom(S, { world: named(n), ...stand.usual(S, named(n)), ...more }, d), of = (sky, n) => sky.all.find(t => t.b.name === n), worlds = S.bodies.filter(b => clear(S, b));
+
+test('things stand where NASA says they do, and look as wide', () => {
+  const file = json('tests/fixtures/skies.json'), most = { Enceladus: 7, Triton: 3.5 }; let n = 0;
+  for (const [w, at] of Object.entries(file.from)) for (const [name, rows] of Object.entries(at.see)) rows.forEach(([az, el, wide], i) => {
+    const t = of(over(w, file.days[i], { lat: at.lat, lon: at.lon }), name), off = Math.acos(Math.min(1, Math.sin(el * R) * Math.sin(t.el * R) + Math.cos(el * R) * Math.cos(t.el * R) * Math.cos((az - t.az) * R))) / R; n++;
+    assert.ok(off < (most[w] || 2), `${name} from ${w} is ${off.toFixed(1)} degrees off on day ${file.days[i]}`); if (!['Phobos', 'Deimos'].includes(name)) assert.ok(Math.abs(t.half * 2 / wide - 1) < .05, `${name} from ${w} is ${(t.half * 2).toFixed(2)} degrees wide, not ${wide}`);
+  }); assert.ok(n > 120, `${n} compared`);
+});
+test('every planet but Earth and every moon here has a sky, with sound numbers and a usual place where its planet is up', () => {
+  assert.equal(worlds.length, 7 + 1 + S.bodies.filter(b => b.group === 'moon').length); assert.ok(FIRST.every(n => worlds.includes(named(n)))); assert.ok(!clear(S, named('Earth')) && !clear(S, named('Voyager 1')) && !clear(S, named('Asteroid belt')));
+  for (const b of worlds) for (const d of [0, 4.4, 300]) {
+    const sky = over(b.name, d), eye = facing(sky); for (const [x, y] of [[sky.up, sky.ahead], [sky.up, sky.right], [sky.ahead, sky.right]]) assert.ok(Math.abs(dot(x, y)) < 1e-9);
+    for (const t of sky.all) assert.ok([...t.dir, t.el, t.az, t.half, t.lit].every(Number.isFinite) && t.lit >= 0 && t.lit <= 1, `${t.b.name} from ${b.name}`); if (b.of) assert.ok(of(sky, b.of).el > 12, `${b.of} from ${b.name}`); assert.ok(eye.zoom >= 1 && eye.pitch > 0);
+  }
+});
+test('a planet stays put over its moon, Charon stays put over Pluto, and Phobos rises in the west', () => {
+  for (const [n, home, most] of [['Io', 'Jupiter', 1], ['Titan', 'Saturn', 1], ['Pluto', 'Charon', 1], ['Moon', 'Earth', 20]]) { const el = Array.from({ length: 60 }, (_, i) => of(over(n, i * .73), home)).map(t => t.el); assert.ok(Math.max(...el) - Math.min(...el) < most, `${home} from ${n}`); }
+  let was = null, west = 0, east = 0; for (let d = 0; d < 6; d += .01) { const t = of(over('Mars', d), 'Phobos'); if (was && was.el < 0 && t.el >= 0) t.az > 180 ? west++ : east++; was = t; } assert.ok(west >= 10 && !east, `${west} times in the west`);
+});
+test('Earth is new from the Moon when the Moon is full, and the Sun goes behind it in a lunar eclipse', () => {
+  const at = t => of(over('Moon', toDays(Date.parse(t))), 'Earth'), sun = t => of(over('Moon', toDays(Date.parse(t)), { lat: 0, lon: 0 }), 'Sun'); assert.ok(at('2026-12-24T01:28Z').lit < .01); assert.ok(at('2027-01-07T20:24Z').lit > .98); assert.equal(sun('2026-03-03T11:34Z').behind, 'Earth'); assert.equal(sun('2026-03-04T11:34Z').behind, undefined);
+});
+test('what is coming is true when it comes, soonest first', () => {
+  for (const n of [...FIRST, 'Enceladus', 'Mercury', 'Uranus']) { const at = { world: named(n), ...stand.usual(S, named(n)) }, list = stand.coming(S, at, 4.5); assert.deepEqual(list.map(x => x.t), list.map(x => x.t).sort((a, b) => a - b)); assert.ok(list.length <= 5 && (list.length || n === 'Pluto'), n);
+    for (const { t, text } of list) { assert.ok(t > 4.5); const sky = stand.skyFrom(S, at, t + 1e-4), before = stand.skyFrom(S, at, t - .002 * stand.cycle(S, at.world)), rises = /^(.+) rises$/.exec(text), over = /^(.+) crosses in front of (.+)$/.exec(text);
+      if (text === 'Sunrise') assert.ok(stand.risen(of(sky, 'Sun')) && !stand.risen(of(before, 'Sun')), n); if (rises) assert.ok(stand.risen(of(sky, rises[1])), text); if (over) assert.ok(stand.apart(of(sky, over[1]), of(sky, over[2])) < of(sky, over[2]).half + .05, `${text} from ${n}`); if (/behind/.test(text)) assert.equal(of(sky, 'Sun').behind, at.world.of); } }
+});
+test('time plays slowly enough to watch, and no world is stuck', () => { for (const b of worlds) { const p = stand.pace(S, b); assert.ok(p > 5 && p < 2e4, `${b.name} ${p}`); } });
+test('places with an open sky can be stood on, and ones under or on clouds cannot', () => { const far = spotsOf(S, 'Moon').find(x => x.name === 'Tsiolkovskiy'), can = S.spots.filter(x => clear(S, x)).map(x => x.world); assert.ok(can.includes('Moon') && can.includes('Mars') && can.includes('Io')); assert.ok(!can.some(w => ['Venus', 'Titan', 'Jupiter', 'Saturn'].includes(w))); assert.ok(!stand.risen(of(over('Moon', 3, { lat: far.lat, lon: far.lon }), 'Earth')), 'Earth never shows on the far side'); });
+test('the horizon is a straight line however far up the view tilts', () => { const sky = over('Io', 2), L = lens({ W: 800, H: 600 }, sky, { yaw: 40, pitch: 35, zoom: 1.4, flat: true }), y = [-70, -20, 40, 100].map(a => L.to(sky.ahead.map((x, i) => x * Math.cos(a * R) + sky.right[i] * Math.sin(a * R)))[1]); assert.ok(Math.max(...y) - Math.min(...y) < 1e-6); assert.ok(y[0] > 300); });
+test('the words for a world are short, sourced and dated, and widths read well', () => {
+  for (const [n, x] of Object.entries(S.skies)) { assert.ok(named(n), n); assert.ok((!x.text || x.text.length < 260 && !/[—–]/.test(x.text)) && x.source && x.checked, n); assert.ok(!x.day || /^#[0-9a-f]{6}$/.test(x.day)); }
+  assert.deepEqual(worlds.map(b => b.name).sort(), Object.keys(S.skies).sort(), 'every world has its source'); assert.equal(looks(1), '4 times as wide as the Moon does from Earth'); assert.equal(looks(.26), 'about as wide as the Moon does from Earth'); assert.equal(looks(.01), 'like a bright star');
+});

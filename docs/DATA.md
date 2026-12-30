@@ -31,7 +31,7 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - A push never asks CelesTrak for anything. It uses the newest data already collected, or the files in the repository if those are newer.
 
 ## Claims
-- Every claim in `stories.json`, `bodies.json`, `stars.json`, `galaxies.json`, `constellations.json` and `spots.json` has a `source`, which the cards link to. If it can go out of date, it also has a `checked` date. Read the source again before you change that date.
+- Every claim in `stories.json`, `bodies.json`, `stars.json`, `galaxies.json`, `constellations.json`, `spots.json` and `skies.json` has a `source`, which the cards link to. If it can go out of date, it also has a `checked` date. Read the source again before you change that date.
 - Drawings of satellites, probes and moons are cartoons after published pictures. Satellites of one kind share a drawing. A moon or dwarf planet gets a portrait only if a spacecraft has seen it close up. Haumea is the exception: its long shape and ring were measured as it passed in front of a star.
 
 ## Recent pictures
@@ -71,6 +71,12 @@ Checked December 25 and 26, 2026, unless a line says otherwise.
 - `web/data/belt.csv` holds 1,260 of the largest and brightest, by brightness at a standard distance: 900 in the main belt, 140 Jupiter Trojans and 220 beyond Neptune. The page loads it only when someone opens the solar system.
 - `web/data/journeys.json` holds the way each probe came since launch and the days it passed something, all from Horizons. The far part is thinned to a few points, good for a small map. Refresh it with `python3 scripts/update_journeys.py` after a flyby, or when a probe is added. It takes about a minute, one question at a time.
 - To refresh the moons and small worlds: `python3 scripts/update_solar.py`. It takes about a minute, asks Horizons one question at a time, and is not on a schedule.
+
+## The sky from other worlds
+- `web/data/skies.json` has a few words, the source for them, where to stand, and the color of the day, for each planet and moon. `"floor":"cloud"` means that the person floats above clouds.
+- How each planet is turned comes from the International Astronomical Union's 2009 report, as [NASA's navigators keep it](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00010.tpc). A moon keeps one side to its planet.
+- `python3 scripts/check_skies.py` asks Horizons where things stand in nine of these skies, and `tests/skies.test.js` compares. Most are within 1.5°, and the worst, from Enceladus, is within 7°. Times of rising and crossing can be some minutes off, and more for a small moon.
+- Published pages say that Phobos crosses the sky of Mars in 5.5 hours. Our own sums say about 4, so the page gives no number.
 
 ## Stars and galaxies
 - **Not used, because of their terms:** ESA's Gaia and Hipparcos catalogs are CC BY-NC 3.0 IGO, which is for non-commercial use. NASA's HEASARC page for the Yale Bright Star Catalogue limits it to scientific research. The HYG list is CC BY-SA 4.0. We copied none of these. Some single figures in Wikidata and the planet archive began there.
@@ -113,7 +119,7 @@ Run `npm test` after any of these.
 - **A place that pictures come from:** add it to `SOURCES` in `web/src/pictures.js` and to `img-src` in `web/index.html`. The warning names it by itself, and everyone is asked again. Tell whoever keeps the privacy page before it goes live. A picture with one address that always shows the latest goes in `LIVE` in the same file. Others come from a feed in `scripts/update_pictures.py`.
 - **A satellite's story:** add it to `satellites` in `web/data/stories.json` with a name, year, story, source and, if it can go out of date, `checked`. `scripts/groups.py` reads the list from there, so it shows up at the next refresh. To make it one of the named ones, add its number to `highlights` in the same file, with an entry in `useful` if it needs something to do, and take another out, because 12 is the limit. It needs a drawing in `web/src/craft-near.js` too.
 - **A probe:** add it to `web/data/bodies.json`, to `scripts/update_probes.py` and to `scripts/update_journeys.py`, run both scripts, and give it a drawing in `web/src/craft.js`.
-- **A moon, dwarf planet or asteroid:** add it to `web/data/bodies.json` and to `scripts/update_solar.py`, and run that script. If a spacecraft has seen it close up, draw it in `web/src/portrait.js`.
+- **A moon, dwarf planet or asteroid:** add it to `web/data/bodies.json` and to `scripts/update_solar.py`, and run that script. A moon also needs an entry in `web/data/skies.json`. If a spacecraft has seen it close up, draw it in `web/src/portrait.js`.
 - **A place on another world:** add it to `web/data/spots.json`. Its world needs a map in `web/src/worlds.js`, with something painted at that spot. Nine places on one world is the limit.
 - **A mountain range, a forest, a desert, a river or a ridge on the sea floor:** add a line to `web/data/terrain.json`: a name for us, `wide` (degrees from the middle to the edge, not for a river) and `line` (longitude and latitude, in turn). `low` is for ranges without snow. `cities` holds longitude and latitude in turn. It is all a sketch, good to about a degree. Single peaks, trees, dunes and waves are made up from these, and peaks are drawn far taller than they are. The tests check that it lies on land and that the whole thing stays small.
 - **A constellation:** add it to `web/data/constellations.json`, with `is` (what it means), `text`, `source`, `stars` (the ones in it that have cards, by the official boundaries), `lines` (each a row of places in degrees) and `dots` (place and brightness). Draw the lines yourself. The tests check that every corner has a star.

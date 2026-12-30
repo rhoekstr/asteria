@@ -12,6 +12,7 @@ import { declination } from './north.js';
 import { ride as drawRide } from './draw-ride.js';
 import { start as sunStart } from './camera.js';
 import * as solar from './draw-solar.js'; import { drag, onBall, visit } from './draw-visit.js';
+import * as sky from './draw-stand.js'; import * as land from './stand.js'; import { FIRST, clear, spotName } from './stand-panel.js'; import { looking } from './scale.js';
 import * as starry from './draw-stars.js';
 import * as galaxy from './draw-galaxies.js';
 import { LAYERS, figures, overlay } from './layers.js'; import { paths } from './paths.js'; import { TYPES, everything, flip, makeRoom, sunFor } from './shown.js';
@@ -35,7 +36,7 @@ const store = {
 const less = matchMedia('(prefers-reduced-motion: reduce)'), calm = less.matches;
 const S = {
   view: 'globe', topic: null, sel: null, from: null, row: [], filter: noFilter(), next: [], seen: new Set(), all: false,
-  ride: null, around: { near: [], beside: [] }, show: 'all', eye: { yaw: 0, pitch: -10, zoom: 1 }, hold: calm, stopped: null, near: [], handled: -1e9, at: -1, canPoint: compass.able(), aim: null, pointing: '', choosing: false, locating: null,
+  ride: null, stood: null, around: { near: [], beside: [] }, show: 'all', eye: { yaw: 0, pitch: -10, zoom: 1 }, hold: calm, stopped: null, near: [], handled: -1e9, at: -1, canPoint: compass.able(), aim: null, pointing: '', choosing: false, locating: null,
   offset: 0, playing: false, still: calm || store.get('asteria still') === 'yes', calm, touched: -1e9, gripped: false, zoomedAt: -1e9, held: false, speed: 0,
   face: 180, sun: sunStart(), group: 'planet', belt: null, over: null, fly: null, cam: { lat: 20, lon: 0, zoom: WIDE }, zoomTo: WIDE, balloons: null, crowd: null, crowdFailed: false, bodies: [], layer: null, dome: everything(), figures: [], shots: null, lost: new Set(),
 };
@@ -72,20 +73,23 @@ function goTo(p) { S.touched = -1e9; S.cam.lon = p.lon; S.cam.lat = Math.max(-60
 
 const TOPICAL = ['globe', 'sky'];                                              // the kind and the filters carry over between these
 const MOVE = 'Drag or use the arrow keys to move it.', SPIN = 'Drag or use the arrow keys to turn and tilt it.', ZOOM = 'Plus and minus zoom.', ON = 'Zooming past the end opens the next view.', LAST = 'Zooming all the way in opens the stars.', LISTED = 'Everything in it can also be reached from the panel.';
-const LABELS = { globe: `The globe, with satellites around it. ${MOVE} ${ZOOM} ${LISTED}`, sky: `The sky above you. ${MOVE} ${ZOOM} ${LISTED}`, ride: `The view from a satellite. Drag or use the arrow keys to look around. ${ZOOM} ${LISTED}`, balloons: `A map of weather balloons. ${MOVE} ${ZOOM} ${LISTED}`, solar: `The solar system. ${SPIN} ${ZOOM} ${LISTED}`, stars: `The Sun among the stars. ${SPIN} ${ZOOM} ${LISTED}`, galaxies: `Our galaxy and its neighbors. ${SPIN} ${ZOOM} ${LISTED}` };
+const LABELS = { globe: `The globe, with satellites around it. ${MOVE} ${ZOOM} ${LISTED}`, sky: `The sky above you. ${MOVE} ${ZOOM} ${LISTED}`, ride: `The view from a satellite. Drag or use the arrow keys to look around. ${ZOOM} ${LISTED}`, balloons: `A map of weather balloons. ${MOVE} ${ZOOM} ${LISTED}`, stand: `Drag or use the arrow keys to look around. ${ZOOM} ${LISTED}`, solar: `The solar system. ${SPIN} ${ZOOM} ${LISTED}`, stars: `The Sun among the stars. ${SPIN} ${ZOOM} ${LISTED}`, galaxies: `Our galaxy and its neighbors. ${SPIN} ${ZOOM} ${LISTED}` };
 /** Open a view. `zoomed` means someone got here by zooming, so nothing on the page may jump: the reader stays where they are. */
 function setView(name, focus = true, zoomed = false) {
-  if (name === 'balloons' && !S.feeds.balloons) name = 'globe';
+  if (name === 'balloons' && !S.feeds.balloons) name = 'globe'; if (name === 'stand' && !S.stood) S.stood = spotOf('Io') || spotOf('Moon');
+  if (S.auto) { S.auto = false; S.playing = S.resume = false; S.offset = 0; }     // time that the sky of another world started by itself ends with it
   const far = name === 'solar', map = name === 'balloons', still = timeless(name), r = $('slide'), from = S.opened ? S.view : null, way = scale.way(from, name), mapped = way && !faraway(from) && from !== 'sky' && !faraway(name) && !S.calm;
   if (way) keepPicture(way); closeAll(); stopPointing(); if (!TOPICAL.includes(name) && !map) { S.topic = null; S.filter.who = ''; }   // the kind survives a look at the balloons on the way
   S.view = name; if (route.GROUPS[name]) S.group = route.groupIn(name, S.group); S.turned = S.level = false; S.hold = S.calm; S.still ||= S.calm; S.over = null; canvas.setAttribute('aria-label', label()); S.stopped = null;
-  const timed = !map && !still && name !== 'ride', going = S.playing || S.resume;   // time that is playing carries on in the next view, and waits through the ones that have no time to play
-  if (!timed || !zoomed && !going || Math.abs(S.offset) > (far ? 525600 : 720)) S.offset = 0; S.playing = timed && going; S.resume = !timed && going;
-  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.view === name);
-  r.min = far ? -525600 : -720; r.max = far ? 525600 : 720; r.step = far ? 1440 : 1; r.value = S.offset; r.setAttribute('aria-label', far ? 'Move time, one year either way' : 'Move time, 12 hours either way');
+  const span = far ? 525600 : name === 'stand' ? Math.round(Math.min(525600, Math.max(1440, land.cycle(S, S.stood.world) * 2160))) : 720, timed = !map && !still && name !== 'ride', going = S.playing || S.resume;   // time that is playing carries on in the next view, and waits through the ones that have no time to play
+  if (!timed || !zoomed && !going || Math.abs(S.offset) > span) S.offset = 0; S.playing = timed && going; S.resume = !timed && going;
+  if (name === 'stand' && !going && !S.still && !S.calm) S.auto = S.playing = true;            // a sky like this is worth watching, and nothing in it moves fast enough to see
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.view === (name === 'stand' ? 'ride' : name));
+  r.min = -span; r.max = span; r.step = far ? 1440 : Math.max(1, Math.round(span / 720)); r.value = S.offset; r.setAttribute('aria-label', far ? 'Move time, one year either way' : name === 'stand' ? 'Move time' : 'Move time, 12 hours either way');
   $('time').hidden = map; $('time').classList.toggle('timeless', still); $('clock').hidden = $('slide').hidden = still; $('point').hidden = name !== 'sky' || !S.canPoint; measure(); scale.arrive(S, from, FAR[name]?.near() ?? rest(), zoomed);
   const home = { lon: S.place.lon, lat: Math.max(-60, Math.min(60, S.place.lat)) - (name === 'globe' ? 12 * Math.sign(S.place.lat) : 0) }; S.fly = mapped ? home : null; if (!mapped) Object.assign(S.cam, home); S.touched = -1e9;
   if (map) getBalloons(focus ? 0 : 1200); if (far) { needBelt(); needJourneys(); }
+  if (name === 'stand') { S.eye = sky.facing(land.skyFrom(S, S.stood, time())); S.seen.add(S.stood.world.name); }
   if (name === 'ride') board(S.ride || S.sats.find(s => s.id === 25544) || S.sats[0]);
   tick(); show(focus); mark(zoomed && S.zoomed); S.zoomed = zoomed; if (zoomed) { panel.scrollTop = 0; say(scale.announce(name, panel.querySelector('h2')?.textContent || '')); }
 }
@@ -111,7 +115,7 @@ async function returnTo(hash, focus = true) {
   const balloon = r.view === 'balloons' && history.state?.balloon, own = S.returning = {}, known = id => id === null || !!find(S, `sat ${id}`), one = r.kind === 'sat' ? r.id : null;
   const open = view => { if (view !== S.view || !S.opened) setView(view, false); else closeAll(); S.opened = true; };
   try {
-    if (known(r.ride)) { if (r.ride !== null && S.ride?.id !== r.ride) { S.ride = find(S, `sat ${r.ride}`); S.opened = false; } open(r.view); } else if (!S.opened) open('globe');
+    if (known(r.ride)) { if (r.ride !== null && S.ride?.id !== r.ride) { S.ride = find(S, `sat ${r.ride}`); S.opened = false; } if (r.view === 'stand') { const at = spotOf(r.stand); if (!at) r.view = 'solar'; else { if (S.stood?.world !== at.world || S.stood.name !== at.name) S.opened = false; S.stood = at; } } open(r.view); } else if (!S.opened) open('globe');
     if (TOPICAL.includes(r.view) && r.topic !== S.topic) setTopic(r.topic); if (route.GROUPS[r.view]) S.group = r.group;
     S.row = []; S.at = -1; S.wanted = balloon; moveBodies(S, time());
     if (!known(one) || !known(r.ride)) {
@@ -145,7 +149,7 @@ function settle() {
 }
 /** Choose a thing. The same for everything there is: open a view that can show it, find its place in the list, show its card, and turn the camera to it. */
 function select(item, stepping = false, lined = false) {
-  if (!item) return; split.need('panel'); if (!fits(S.view, item)) quietly(() => setView(homeOf(item), false));
+  if (!item) return; split.need('panel'); if (!fits(S.view, item) || S.view === 'stand' && !land.company(S, S.stood.world).includes(item)) quietly(() => setView(homeOf(item), false));
   const from = S.sel, key = keyOf(item), world = item.spot && find(S, `body ${item.world}`); stopFollowing(); S.choosing = false; S.over = null; if (!stepping && !(from && S.lined && lined)) S.lined = lined && !from;
   if (world) { S.group = groupOf(world); S.row = S.spots.filter(x => x.world === item.world).map(keyOf); }    // the arrows go through the places on the same world
   else if (!S.row.includes(key) && (!from || from.spot)) { S.sel = null; if (S.view === 'solar') S.group = groupOf(item); if (S.view === 'stars' && item.in && !item.in.includes(S.group)) S.group = item.in[0]; render(S, time()); }     // opened from the picture or a link, so work out the list it sits in
@@ -184,6 +188,13 @@ async function setTopic(k) {
 function bringBack() { if (S.view === 'sky' && S.dome.hidden.has('s')) flip(S.dome, 's'); }
 function sifted() { bringBack(); S.all = false; S.picked = null; if (!S.sel) S.zoomTo = rest(); if (!S.sel) { show(); say($('count')?.textContent || ''); } }
 
+// ── Standing on another world ──
+/** A place to stand, by the name of a world or of a place on one. Nothing if there is no sky to see there. */
+function spotOf(name) {
+  const x = find(S, `spot ${name}`) || find(S, `body ${name}`); if (!x || !clear(S, x)) return null;
+  return x.spot ? { world: find(S, `body ${x.world}`), name: x.name, lat: x.lat, lon: x.lon } : { world: x, ...land.usual(S, x) };
+}
+
 // ── Riding along ──
 function board(s) {
   S.ride = s; S.seen.add(s.id); S.sel = S.from = null; S.all = false; S.held = false; S.eye = { ...ride.opening(ride.seat(s, time())), zoom: 1 }; S.looked = 0; lookAround(); S.near = S.around.near;
@@ -199,6 +210,7 @@ const needCrowd = () => S.crowdJob ||= loadCrowd().then(c => { S.crowd = [...S.s
 const needJourneys = () => S.journeyJob ||= loadJourneys().then(j => { S.journeys = j; show(); }).catch(() => { S.journeyJob = null; });
 /** What the picture is, for people who cannot see it. */
 function label() {
+  if (S.view === 'stand') return `The sky from ${spotName(S.stood)}. ${LABELS.stand}`;
   if (S.sel?.spot) return `${S.sel.world === 'Moon' ? 'The Moon' : S.sel.world} close up, turned to ${S.sel.name}. Drag or use the arrow keys to turn it. ${ZOOM} ${LISTED} Zooming out past the end leads back to the solar system.`;
   return S.view === 'ride' ? LABELS.ride : `${LABELS[S.view]} ${S.view === 'galaxies' ? LAST : ON}`;
 }
@@ -277,6 +289,12 @@ const ACTIONS = {
   back: goBack, step: by => step(+by), locate, surprise: () => { if (S.view === 'sky') quietly(() => setView('globe', false)); select(surprise(S)); }, follow: followToggle,
   up: () => { S.filter.up = !S.filter.up; sifted(); }, clear: () => { S.filter = noFilter(); sifted(); panel.querySelector('.sift button')?.focus(); },
   show: k => { S.show = k; S.all = false; lookAround(); S.near = S.around.near; show(); say(`${S.near.length} nearest, ${ride.SHOWS[k].toLowerCase()}`); }, ride: id => { split.need('picture'); S.ride = id === 'any' ? surprise(S) : find(S, `sat ${id}`); if (S.view === 'ride') { board(S.ride); tick(); show(true); mark(); } else setView('ride'); },
+  stand: name => {
+    const others = S.bodies.filter(b => clear(S, b) && b !== S.stood?.world), fresh = others.filter(b => !S.seen.has(b.name)), from = fresh.length ? fresh : others; if (name === 'any') name = from[Math.floor(Math.random() * from.length)].name;
+    const at = spotOf(name); if (!at) return; split.need('picture'); S.stood = at; setView('stand');
+  },
+  leave: () => { const { world, name } = S.stood; quietly(() => setView('solar', false)); select(find(S, name ? `spot ${name}` : `body ${world.name}`)); },
+  wait: t => { S.playing = S.auto = false; S.offset = $('slide').value = (t - toDays(Date.now())) * 1440; S.sel = null; S.held = true; Object.assign(S.eye, sky.facing(land.skyFrom(S, S.stood, +t))); tick(); show(); say($('clock').textContent); if (canvas.getBoundingClientRect().top < 0) canvas.scrollIntoView({ block: 'start' }); },
   all: which => { const rows = () => [...panel.querySelectorAll('li button')], had = rows().map(b => b.dataset.go); S[which || 'all'] = true; if ($('towns')) $('towns').innerHTML = towns(S, $('town').value); else show(); rows().find((b, i) => b.dataset.go !== had[i])?.focus(); },
   where: () => $('place').click(),
   place: async name => { await leaveChoosing(); setPlace(place.fromCity(S.places.find(p => p.name === name))); setView(S.view); },
@@ -318,7 +336,7 @@ panel.addEventListener('input', async e => {
 // ── Time ──
 function tick() {
   const d = time(), far = S.view === 'solar', full = { dateStyle: 'short', timeStyle: 'short' }, away = inZone(d, full) !== toDate(d).toLocaleString([], full);
-  const text = far ? inZone(d, { month: 'short', day: 'numeric', year: 'numeric' }) : `${inZone(d, { weekday: 'short' })} ${clock(d)}${away ? ` in ${S.place.name}` : ''}${S.view === 'sky' ? `, facing ${dir(S.face)}` : ''}`;
+  const text = S.view === 'stand' ? inZone(d, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : far ? inZone(d, { month: 'short', day: 'numeric', year: 'numeric' }) : `${inZone(d, { weekday: 'short' })} ${clock(d)}${away ? ` in ${S.place.name}` : ''}${S.view === 'sky' ? `, facing ${dir(S.face)}` : ''}`;
   if ($('clock').textContent !== text) { $('clock').textContent = text; $('slide').setAttribute('aria-valuetext', S.offset ? text : `Now, ${text}`); }
   $('now').hidden = !S.offset; $('time').classList.toggle('moved', !!S.offset);
   const riding = S.view === 'ride', moving = riding ? !S.hold : S.playing || motion.drifts(S), does = riding ? S.hold ? 'Carry on' : 'Hold still' : S.playing ? 'Pause time' : moving ? 'Stop the picture turning' : timeless(S.view) ? 'Let the picture turn' : 'Play time forward';
@@ -357,6 +375,7 @@ function pan(x, y) {
   touch(); S.held = S.turned = true; S.fly = S.level = null;
   if (S.view === 'sky') { if (!S.listening) S.face = (S.face - x * .35 + 720) % 360; }
   else if (S.view === 'ride') { const k = 60 / Math.min(v.W, v.H) / S.eye.zoom * 1.6; S.eye.yaw = (S.eye.yaw - x * k + 540) % 360 - 180; S.eye.pitch = between(-89, S.eye.pitch + y * k, ride.highest(ride.seat(S.ride, time()))); }
+  else if (S.view === 'stand') { const k = 96 / Math.min(v.W, v.H) / S.eye.zoom; S.eye.yaw = (S.eye.yaw - x * k + 540) % 360 - 180; S.eye.pitch = between(sky.LOW, S.eye.pitch + y * k, sky.HIGH); }
   else if (S.sel?.spot) drag(S, x, y);
   else if (faraway(S.view)) { S.sun.yaw += x * .006; S.sun.tilt = between(-90, S.sun.tilt + y * .3, 90); }
   else { const R = Math.max(.8, Math.min(v.W, v.H - v.foot - v.head) / 2 * S.cam.zoom * RAD); S.cam.lon -= x / R / Math.max(.3, Math.cos(S.cam.lat * RAD)); S.cam.lat = between(-80, S.cam.lat + y / R, 80); }
@@ -405,6 +424,7 @@ const PICTURES = {
     moveBodies(S, d); rise(S, d); const { hidden } = S.dome, up = hidden.has('s') ? [] : chosen(S, d), sats = S.sel?.mm && !up.includes(S.sel) ? [...up, S.sel] : up;
     draw.skyDome(v, { d, face: S.face, place: S.place, sats, hidden, bodies: S.bodies, stars: S.stars, galaxies: S.galaxies, dots: S.dots.bright, sel: S.sel, sunEl: sunFor(S.dome, sunHeight(S.place, d)), aim: S.aim, quiet: S.layer === 'c', overlay: how => { overlay(v, { ...how, layer: S.layer, figures: S.figures, sel: S.sel, place: S.place, d }); if (S.dome.paths) paths(v, { ...how, place: S.place, d, sats: up.filter(s => s !== S.sel), bodies: S.bodies.filter(b => inSky(b) && b.name !== 'Neptune' && b.el > 0 && !hidden.has(b.name === 'Sun' || b.name === 'Moon' ? 'm' : 'p')) }); } }); caption();
   },
+  stand(d) { sky.stand(v, S, land.skyFrom(S, S.stood, d), S.eye); },
   balloons(d) {
     const P = draw.projector(v, S.cam), B = S.balloons; draw.earth(v, P, d, { borders: true, night: false }); draw.here(v, P, S.place);
     S.air.draw(v, P, B?.balloons || [], { sel: S.sel, path: S.landing?.path, place: S.place, cities: S.places, B });
@@ -415,6 +435,7 @@ const PICTURES = {
 const FAR = { solar: { near: b => solar.closeness(S, b), aim: solar.aim }, stars: { near: starry.reach, aim: starry.aim }, galaxies: { near: galaxy.reach, aim: galaxy.aim } };
 /** While riding, turn toward the chosen satellite until someone drags the picture. */
 function turnHead(d, dt) {
+  if (S.view === 'stand') { const t = S.sel && !S.held && land.skyFrom(S, S.stood, d).all.find(t => t.b === S.sel); if (!t) return; const k = S.calm ? 1 : 1 - Math.exp(-3 * dt); S.eye.yaw = (S.eye.yaw + ((t.az - S.eye.yaw + 540) % 360 - 180) * k + 540) % 360 - 180; S.eye.pitch += (between(sky.LOW, t.el - 8, sky.HIGH) - S.eye.pitch) * k; return; }
   if (!S.sel?.mm || S.held || S.sel === S.ride) return; const at = ride.seat(S.ride, d), f = ride.from(at, S.sel); if (f.miles < ride.BESIDE) return; const k = S.calm ? 1 : 1 - Math.exp(-3 * dt);
   S.eye.yaw = (S.eye.yaw + ((f.yaw - S.eye.yaw + 540) % 360 - 180) * k + 540) % 360 - 180; S.eye.pitch += (between(-89, f.pitch, ride.highest(at)) - S.eye.pitch) * k;
 }
@@ -426,25 +447,30 @@ function lights(at, d) {
 /** The little window on a satellite's card. It shows only satellites that are already loaded, so that opening a card stays light. Paused, it holds still. */
 const w = { W: 320, H: 160, dpr: 2 };
 function peek(now) {
-  const box = $('peek'), s = S.sel; if (!box || !s?.mm) return;
+  const box = $('peek'), s = S.sel; if (!box || !s) return; if (!s.mm) { lookUp(box, s, now); return; }
   if (w.s !== s || w.offset !== S.offset || !S.still) { w.d = time(); w.offset = S.offset; }
   if (w.s !== s || now - w.looked > 2000) { w.looked = now; w.near = ride.around(S.crowd || S.sats, s, w.d, 40).near; }
   w.s = s; w.map = S.map; w.terrain = S.terrain; w.g = box.getContext('2d'); const at = ride.seat(s, w.d);
   draw.begin(w); drawRide(w, { d: w.d, at, eye: ride.glance(at), near: w.near, bodies: lights(at, w.d), small: true });
 }
+/** The same window on the card of a world, with its sky. Drawn a few times a second, which is plenty for it. */
+function lookUp(box, b, now) {
+  if (w.s === b && now - w.looked < 200) return; const at = spotOf(b.name); if (!at) return; w.s = b; w.looked = now; w.map = S.map; w.g = box.getContext('2d');
+  const above = land.skyFrom(S, at, time()), eye = sky.facing(above); draw.begin(w); sky.stand(w, { ...S, sel: null }, above, { yaw: eye.yaw, pitch: between(8, eye.pitch, 30), zoom: eye.zoom * .8 }); draw.finish(w);
+}
 /** The point on the ground below the chosen satellite, for the camera to follow. */
 function below(d) { if (!S.sel?.mm) return null; const p = toGround(position(S.sel, d), turn(d)); return { lon: Math.atan2(p[1], p[0]) / RAD, lat: between(-65, Math.asin(p[2] / Math.hypot(...p)) / RAD, 65) }; }
 /** Close to a planet, time plays slowly enough to watch its nearest moon go round in five seconds. In minutes for each second. */
-function pace() { const m = S.view === 'solar' && S.sel && moonsOf(S, S.sel.of || S.sel.name)[0]; return m ? round(S, m) * 1440 / 5 : 0; }
+function pace() { if (S.view === 'stand') return land.pace(S, S.stood.world); const m = S.view === 'solar' && S.sel && moonsOf(S, S.sel.of || S.sel.name)[0]; return m ? round(S, m) * 1440 / 5 : 0; }
 let before = 0, played = 0;
 function frame(now) {
   requestAnimationFrame(frame);                                              // ask first, so one bad frame never stops the picture
   const dt = Math.min(.1, (now - before) / 1000); before = now;
   if (tiny()) { peek(now); return; }                                         // not laid out yet, or too small to draw in
   const ease = S.calm ? 1 : 1 - Math.exp(-5 * dt); if (S.fly) { if (motion.follow(S.cam, S.fly, ease) < .1) S.fly = null; } else motion.step(S, now, dt, below(time()), pace());
-  if (S.level) S.level = !motion.straighten(S, ease, S.view === 'ride' && ride.opening(ride.seat(S.ride, time()))); S.cam.zoom *= (S.zoomTo / S.cam.zoom) ** ease; FAR[S.view]?.aim(S, ease);
+  if (S.level) S.level = !motion.straighten(S, ease, S.view === 'ride' ? ride.opening(ride.seat(S.ride, time())) : S.view === 'stand' && sky.facing(land.skyFrom(S, S.stood, time()))); S.cam.zoom *= (S.zoomTo / S.cam.zoom) ** ease; FAR[S.view]?.aim(S, ease);
   if (S.playing) { if (S.offset >= +$('slide').max) toNow(); else { $('slide').value = S.offset; tick(); if (now - played > 1000) { played = now; if (S.sel || !handling()) show(); } } }
-  if (S.view === 'ride') { if (now - S.looked > 1000) { S.looked = now; lookAround(); } turnHead(time(), dt); }
+  if (S.view === 'ride') { if (now - S.looked > 1000) { S.looked = now; lookAround(); } } if (looking(S)) turnHead(time(), dt);
   arriving(); paint(now); gauge(); peek(now);
 }
 /** Going to another world, and coming back from one, look like going from view to view. Nothing there changes with time, so the clock steps aside. */

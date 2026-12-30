@@ -23,7 +23,7 @@ test('an address opens what it was made from, and never says where the person is
   }
   assert.deepEqual([route.read('#probes//body:Voyager%201')].map(r => [r.view, r.id]), [['solar', 'Voyager 1']], 'links from before the new name still work');
   for (const k of Object.keys(TOPICS)) assert.equal(route.read(`#globe/${k}`).topic, k);
-  for (const bad of ['#nowhere/z/sat', '#%E0%A4%A', '#globe/__proto__/x:1']) assert.deepEqual(route.read(bad), { view: 'globe', group: 'planet', topic: null, ride: null, kind: undefined, id: undefined });
+  for (const bad of ['#nowhere/z/sat', '#%E0%A4%A', '#globe/__proto__/x:1']) assert.deepEqual(route.read(bad), { view: 'globe', group: 'planet', topic: null, ride: null, stand: null, kind: undefined, id: undefined });
 });
 test('people find the Space Station by the names they use', () => {
   const S = { bodies: [], far: [], figures: [], sats: [{ id: 5, mm: 15, name: 'STATIONARY THING', title: 'Stationary thing' }, { id: 25544, mm: 15, name: 'ISS (ZARYA)', title: 'Space Station' }] };

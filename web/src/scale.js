@@ -1,5 +1,5 @@
 /* All but one of the views are one long zoom: your own sky, the balloons around you, the globe, the solar system, the stars and the galaxies.
-   Zoom past the end of one and the next one opens where this one left off. Balloons may be switched off, and then the zoom skips it. Riding along stands apart. */
+   Zoom past the end of one and the next one opens where this one left off. Balloons may be switched off, and then the zoom skips it. Riding along and standing on another world stand apart. */
 import { faraway } from './motion.js';
 import { CLOSE } from './draw-solar.js';
 import { LEAST } from './draw-visit.js';
@@ -8,7 +8,7 @@ import { INSIDE } from './draw-galaxies.js';
 const SCALE = ['sky', 'balloons', 'globe', 'solar', 'stars', 'galaxies'], along = S => SCALE.filter(x => x !== 'balloons' || S.feeds.balloons);
 export const WIDE = .72;                                                      // how much of the space the whole globe fills
 const NAMES = { sky: 'your sky', balloons: 'balloons', globe: 'the globe', solar: 'the solar system', stars: 'the stars', galaxies: 'the galaxies' };
-const RANGE = { sky: [1, 1], balloons: [2.5, 14], globe: [.1, 3], solar: [1, CLOSE], stars: [1, INNER], galaxies: [1, INSIDE], ride: [.55, 5] };
+const RANGE = { sky: [1, 1], balloons: [2.5, 14], globe: [.1, 3], solar: [1, CLOSE], stars: [1, INNER], galaxies: [1, INSIDE], ride: [.55, 5], stand: [.7, 14] };
 const FIRM = .5, PAUSE = 600, FORGET = 1000;                                 // how hard to push past an end, then the milliseconds to rest after it, and to forget a half push
 
 /** 1 for closer to home, -1 for farther out, 0 for a move that is not along the scale. */
@@ -16,11 +16,13 @@ export const way = (from, to) => SCALE.includes(from) && SCALE.includes(to) ? Ma
 /** With something other than home chosen in the solar system or among the galaxies, zooming in looks closer at that instead of coming home. */
 const HOME = { solar: ['Earth', 'Moon'], galaxies: ['Sun', 'Milky Way'] };
 const away = S => !!S.sel && !!HOME[S.view] && !HOME[S.view].includes(S.sel.name);
+/** Riding a satellite and standing on another world: the picture is what an eye sees from there. */
+export const looking = S => S.view === 'ride' || S.view === 'stand';
 /** Zooming out from a place on another world leads back to the solar system. */
-const beyond = (S, closer) => S.sel?.spot ? closer ? null : 'solar' : S.view === 'ride' || closer && away(S) ? null : along(S)[along(S).indexOf(S.view) + (closer ? -1 : 1)] || null;
+const beyond = (S, closer) => S.sel?.spot ? closer ? null : 'solar' : looking(S) || closer && away(S) ? null : along(S)[along(S).indexOf(S.view) + (closer ? -1 : 1)] || null;
 const range = S => S.sel?.spot ? [LEAST, CLOSE * 2.5] : away(S) && S.view === 'solar' ? [1, CLOSE * 2.5] : RANGE[S.view];
-const level = S => faraway(S.view) ? S.sun.to : S.view === 'ride' ? S.eye.zoom : S.view === 'sky' ? 1 : S.zoomTo;
-function set(S, x) { if (faraway(S.view)) S.sun.to = x; else if (S.view === 'ride') S.eye.zoom = x; else S.zoomTo = x; }
+const level = S => faraway(S.view) ? S.sun.to : looking(S) ? S.eye.zoom : S.view === 'sky' ? 1 : S.zoomTo;
+function set(S, x) { if (faraway(S.view)) S.sun.to = x; else if (looking(S)) S.eye.zoom = x; else S.zoomTo = x; }
 
 /** Zoom by a factor. Gives back the name of the next view once someone has pushed past the end of this one. A press of a button counts as a firm push, and a key held down never goes past the end. */
 export function push(S, k, now, firm = false) {

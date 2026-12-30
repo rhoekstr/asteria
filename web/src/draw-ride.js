@@ -13,9 +13,10 @@ for (let lat = -80; lat <= 80; lat += 10) GRID.push(along(90, i => unit(lat, i *
 for (let lon = 0; lon < 360; lon += 10) GRID.push(along(40, i => unit(i * 4 - 80, lon)));
 const mix = (...parts) => [0, 1, 2].map(i => parts.reduce((n, [a, k]) => n + a[i] * k, 0));
 
-/** Turns a direction from the seat into a point on the canvas. The third number is how far in front it is, 1 to -1. */
-export function lens(v, at, { yaw, pitch, zoom }) {
-  const y = yaw * RAD, p = pitch * RAD, { H, Y } = room(v), X = v.W / 2, k = Math.min(v.W, H) / 2 / Math.tan(HALF * RAD / 2) * zoom;
+/** `flat` keeps the horizon a straight line however far up the view tilts, by sliding the picture instead of leaning it. That suits someone who stands on the ground.
+    Turns a direction from the seat into a point on the canvas. The third number is how far in front it is, 1 to -1. */
+export function lens(v, at, { yaw, pitch, zoom, flat }) {
+  const y = yaw * RAD, p = flat ? 0 : pitch * RAD, { H, Y: mid } = room(v), X = v.W / 2, k = Math.min(v.W, H) / 2 / Math.tan(HALF * RAD / 2) * zoom, Y = mid + (flat ? k * Math.tan(pitch * RAD / 2) : 0);
   const right = mix([at.right, Math.cos(y)], [at.ahead, -Math.sin(y)]), front = mix([at.ahead, Math.cos(y) * Math.cos(p)], [at.right, Math.sin(y) * Math.cos(p)], [at.up, Math.sin(p)]);
   const up = mix([at.ahead, -Math.cos(y) * Math.sin(p)], [at.right, -Math.sin(y) * Math.sin(p)], [at.up, Math.cos(p)]);
   return { X, Y, k, front, right, up, to: q => { const z = dot(q, front), m = k / (1 + Math.max(z, -.9999)); return [X + dot(q, right) * m, Y - dot(q, up) * m, z]; } };
