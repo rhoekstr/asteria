@@ -1,3 +1,4 @@
 CLAUDE.md
 CLAUDE.local.md
-.claude/
+.claude/launch.json
+.claude/open-questions.md
