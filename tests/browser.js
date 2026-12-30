@@ -8,16 +8,16 @@ const canvas = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => {
   return k === 'measureText' ? { width: a[0].length * 7 } : /^create(Radial|Linear)Gradient$/.test(k) ? { addColorStop() {} } : /^(get|create)ImageData$/.test(k) ? { data: new Uint8ClampedArray(4 * a.at(-1) * a.at(-2)) } : undefined;
 }, set: (t, k, v) => { t[k] = v; return true; } });
 class Thing {
-  constructor() { Object.assign(this, { dataset: {}, children: [], style: {}, attributes: {}, value: '', textContent: '', innerHTML: '', hidden: false, max: '720', offsetWidth: 100, offsetHeight: 40, scrollTop: 0, heard: {}, classList: { toggle() {} } }); }
+  constructor() { Object.assign(this, { dataset: {}, children: [], style: { setProperty() {}, removeProperty() {} }, attributes: {}, value: '', textContent: '', innerHTML: '', hidden: false, max: '720', offsetWidth: 100, offsetHeight: 40, scrollTop: 0, heard: {}, classList: { toggle() {} } }); }
   setAttribute(k, x) { this.attributes[k] = x; } getAttribute(k) { return this.attributes[k] ?? null; } addEventListener(n, f) { (this.heard[n] ||= []).push(f); }
   getBoundingClientRect() { return { left: 0, top: 10, width: 800, height: 600 }; } getContext() { return canvas; } querySelector(q) { return q === 'h2' && title() ? Object.assign(new Thing(), { textContent: title() }) : null; } querySelectorAll() { return []; }
-  focus() {} contains() { return false; } setPointerCapture() {} scrollIntoView() {} showModal() {} close() {}
+  focus() {} contains() { return false; } setPointerCapture() {} get parentElement() { return this; } scrollIntoView() {} showModal() {} close() {}
 }
 const define = (k, value) => Object.defineProperty(globalThis, k, { value, writable: true, configurable: true });
 const listen = (n, f) => (on[n] ||= []).push(f), real = new Set(text('web/index.html').match(/id="\w+"/g).map(x => x.slice(4, -1)));
 const at = id => real.has(id) ? found[id] ||= new Thing() : null;
 define('Path2D', class {}); define('window', globalThis); define('innerHeight', 800); define('devicePixelRatio', 1);
-define('document', { getElementById: at, querySelector: () => new Thing(), querySelectorAll: () => [], createElement: tag => tag === 'canvas' ? { getContext: () => canvas } : { innerHTML: '', content: { children: [1] } }, addEventListener: (n, f) => { (listed.get(n) || listed.set(n, []).get(n)).push(f); }, activeElement: null, hidden: false });
+define('document', { getElementById: at, querySelector: () => new Thing(), querySelectorAll: () => [], createElement: tag => tag === 'canvas' ? { getContext: () => canvas } : { innerHTML: '', content: { children: [1] } }, addEventListener: (n, f) => { (listed.get(n) || listed.set(n, []).get(n)).push(f); }, activeElement: null, hidden: false, body: new Thing() });
 define('matchMedia', () => ({ matches: false, addEventListener() {} })); define('ResizeObserver', class { observe() {} }); define('getComputedStyle', () => ({})); define('scrollBy', () => {}); define('scrollTo', () => {});
 define('addEventListener', listen); define('removeEventListener', () => {}); define('requestAnimationFrame', f => waiting.push(f)); define('setInterval', () => 0);
 define('navigator', { onLine: true, permissions: { query: async () => ({ state: 'denied' }) } });

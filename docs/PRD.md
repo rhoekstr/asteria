@@ -45,6 +45,8 @@ Each satellite's card has a small live window showing the view from it, and a sm
 
 **Riding along** happens in real time, because satellites pass each other fast enough to see. Pause holds it still and Play carries on, live. The list of neighbors keeps its order while someone is using it. The page says that positions can be ten miles off or more, so two dots that meet are not a near miss. Only satellites can be ridden **(default)**.
 
+**Room to read, or to look.** A line sits between the picture and the panel, or between top and bottom on a phone. People drag it, or use the arrow keys on it, and the size is remembered. Its two arrows hide the panel or let it fill the page. Whatever needs the other half brings it back: choosing something shows its card, and riding shows the picture. Every visit starts with both.
+
 **Motion.** The globe, the solar system, the stars and the galaxies move slowly. A hand on the picture holds it, and it carries on a moment after the hand is gone, from the side it was turned to. The globe follows a chosen satellite the same way. Only the pause button stops it, and that is remembered. Time that is playing carries on when someone opens another view. People who ask their device for less motion never get it. Play moves time forward, except in Stars and Galaxies. Nothing there moves enough to see in a lifetime, so the time slider is gone and the button only turns the picture. Once someone turns a view, a button beside the zoom sets it straight again.
 
 The page opens with the next thing they can see with their own eyes, such as "Look up today at 6:53 AM."

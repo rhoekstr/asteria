@@ -17,6 +17,7 @@ import * as galaxy from './draw-galaxies.js';
 import { dots, galaxies, rise, stars } from './far.js';
 import { people, move as moveBodies, groupOf, moonsOf, round } from './system.js';
 import * as scale from './scale.js';
+import * as split from './split.js';
 import { WIDE } from './scale.js';
 import { TOPICS, chosen, narrowed, noFilter } from './browse.js';
 import { find, fits, homeOf, keyOf, nameOf, next, pick, search, surprise, typeOf } from './things.js';
@@ -142,7 +143,7 @@ function settle() {
 }
 /** Choose a thing. The same for everything there is: open a view that can show it, find its place in the list, show its card, and turn the camera to it. */
 function select(item, stepping = false, lined = false) {
-  if (!item) return; if (!fits(S.view, item)) quietly(() => setView(homeOf(item), false));
+  if (!item) return; split.need('panel'); if (!fits(S.view, item)) quietly(() => setView(homeOf(item), false));
   const from = S.sel, key = keyOf(item); stopFollowing(); S.choosing = false; S.over = null; if (!stepping && !(from && S.lined && lined)) S.lined = lined && !from;
   if (!S.row.includes(key) && !from) { S.sel = null; if (S.view === 'solar') S.group = groupOf(item); if (S.view === 'stars' && item.in && !item.in.includes(S.group)) S.group = item.in[0]; render(S, time()); }     // opened from the picture or a link, so work out the list it sits in
   if (S.row.includes(key)) S.at = S.row.indexOf(key); else if (!from) S.at = -1;
@@ -229,7 +230,7 @@ async function locate() {
   try { const pl = await place.ask(S.places); if (S.finding !== own) return; await leaveChoosing(); setPlace(pl); setView(S.view); }
   catch (e) { if (S.finding !== own) return; S.locating = e.code === 1 ? 'refused' : 'failed'; show(); say(S.locating === 'refused' ? 'Your browser said no.' : 'Your device could not tell.'); }
 }
-$('place').addEventListener('click', () => { if (S.choosing) { goBack(); return; } stopFollowing(); S.choosing = true; S.all = false; if (!history.state?.choosing) history.pushState({ ...history.state, choosing: true }, '', location.href); show(true); });
+$('place').addEventListener('click', () => { split.need('panel'); if (S.choosing) { goBack(); return; } stopFollowing(); S.choosing = true; S.all = false; if (!history.state?.choosing) history.pushState({ ...history.state, choosing: true }, '', location.href); show(true); });
 
 // ── Point my phone ──
 const HINTS = { asking: 'Asking your phone.', flat: 'Hold your phone flat for a moment, so the compass can find north.', unsure: 'The compass is unsure. Tilt and turn your phone in a figure eight.', none: 'This device did not give a compass reading.', refused: 'Your phone said no. Closing this page and opening it again may let you choose again.', low: 'Now raise it, with its back to the sky.' };
@@ -260,14 +261,14 @@ function moveTo(pl) { setPlace(pl); if (!S.sel && !S.choosing) { goTo(pl); if (S
 const ACTIONS = {
   back: goBack, step: by => step(+by), locate, surprise: () => { if (S.view === 'sky') quietly(() => setView('globe', false)); select(surprise(S)); }, follow: followToggle,
   up: () => { S.filter.up = !S.filter.up; sifted(); }, clear: () => { S.filter = noFilter(); sifted(); panel.querySelector('.sift button')?.focus(); },
-  show: k => { S.show = k; S.all = false; lookAround(); S.near = S.around.near; show(); say(`${S.near.length} nearest, ${ride.SHOWS[k].toLowerCase()}`); }, ride: id => { S.ride = id === 'any' ? surprise(S) : find(S, `sat ${id}`); if (S.view === 'ride') { board(S.ride); tick(); show(true); mark(); } else setView('ride'); },
+  show: k => { S.show = k; S.all = false; lookAround(); S.near = S.around.near; show(); say(`${S.near.length} nearest, ${ride.SHOWS[k].toLowerCase()}`); }, ride: id => { split.need('picture'); S.ride = id === 'any' ? surprise(S) : find(S, `sat ${id}`); if (S.view === 'ride') { board(S.ride); tick(); show(true); mark(); } else setView('ride'); },
   all: which => { const rows = () => [...panel.querySelectorAll('li button')], had = rows().map(b => b.dataset.go); S[which || 'all'] = true; if ($('towns')) $('towns').innerHTML = towns(S, $('town').value); else show(); rows().find((b, i) => b.dataset.go !== had[i])?.focus(); },
   where: () => $('place').click(),
   place: async name => { await leaveChoosing(); setPlace(place.fromCity(S.places.find(p => p.name === name))); setView(S.view); },
   topic: setTopic, view: name => setView(name),
   group: k => { S.group = k; S.all = false; show(); mark(); say(panel.querySelector('[data-go^=group][aria-pressed=true]')?.textContent || ''); },
-  later: key => { const b = find(S, key), at = evening(S, b, time()).found; if (!at) return; quietly(() => setView('sky')); S.playing = false; S.offset = $('slide').value = Math.ceil((at.t - toDays(Date.now())) * 1440) + 1; select(b); S.face = b.az; tick(); },
-  face: key => { quietly(() => setView('sky')); select(find(S, key)); S.face = S.sel.az; tick(); },
+  later: key => { const b = find(S, key), at = evening(S, b, time()).found; if (!at) return; split.need('picture'); quietly(() => setView('sky')); S.playing = false; S.offset = $('slide').value = Math.ceil((at.t - toDays(Date.now())) * 1440) + 1; select(b); S.face = b.az; tick(); },
+  face: key => { split.need('picture'); quietly(() => setView('sky')); select(find(S, key)); S.face = S.sel.az; tick(); },
 };
 panel.addEventListener('click', e => { const go = e.target.closest('[data-go]')?.dataset.go; if (!go) return; const [kind, ...rest] = go.split(' '); if (ACTIONS[kind]) ACTIONS[kind](rest.join(' ')); else select(find(S, go), false, !!e.target.closest('li')); });   // what is not an action is a thing to open
 panel.addEventListener('keydown', e => { const hits = e.key === 'Enter' && { find: 'found', town: 'towns' }[e.target.id]; if (hits) $(hits).querySelector('li button')?.click(); });   // Enter opens the first one found
@@ -356,7 +357,7 @@ function measure() {
   const w = Math.round(v.W * v.dpr), h = Math.round(v.H * v.dpr); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   v.foot = map ? 0 : $('time').offsetHeight + 14; v.head = map ? 0 : $('point').hidden ? 44 : 56; v.corner = $('place').offsetWidth + 24;
 }
-new ResizeObserver(measure).observe(canvas); new ResizeObserver(measure).observe($('place')); new ResizeObserver(measure).observe($('time'));
+new ResizeObserver(() => { const was = `${canvas.width} ${canvas.height}`; measure(); if (S.opened && was !== `${canvas.width} ${canvas.height}`) paint(performance.now()); }).observe(canvas); new ResizeObserver(measure).observe($('place')); new ResizeObserver(measure).observe($('time'));
 
 // ── Every frame ──
 const PICTURES = {
@@ -408,17 +409,21 @@ let before = 0, played = 0;
 function frame(now) {
   requestAnimationFrame(frame);                                              // ask first, so one bad frame never stops the picture
   const dt = Math.min(.1, (now - before) / 1000); before = now;
-  if (v.W < 80 || v.H - v.foot - v.head < 80) return;                        // not laid out yet, or too small to draw in
+  if (tiny()) { peek(now); return; }                                         // not laid out yet, or too small to draw in
   const ease = S.calm ? 1 : 1 - Math.exp(-5 * dt); if (S.fly) { if (motion.follow(S.cam, S.fly, ease) < .1) S.fly = null; } else motion.step(S, now, dt, below(time()), pace());
   if (S.level) S.level = !motion.straighten(S, ease, S.view === 'ride' && ride.opening(ride.seat(S.ride, time()))); S.cam.zoom *= (S.zoomTo / S.cam.zoom) ** ease; FAR[S.view]?.aim(S, ease);
   if (S.playing) { if (S.offset >= +$('slide').max) toNow(); else { $('slide').value = S.offset; tick(); if (now - played > 1000) { played = now; if (S.sel || !handling()) show(); } } }
   if (S.view === 'ride') { if (now - S.looked > 1000) { S.looked = now; lookAround(); } turnHead(time(), dt); }
-  draw.begin(v); v.taken.push([0, 0, v.corner, 52]); if (!$('point').hidden) v.taken.push([v.W - 170, 0, 170, 52]); const tall = S.turned ? 156 : 104; v.taken.push([v.W - 64, v.H - v.foot - tall, 64, tall]); v.over = S.over; PICTURES[S.view](time()); draw.finish(v); fadeOut(now); gauge(); peek(now);
+  paint(now); gauge(); peek(now);
+}
+const tiny = () => v.W < 80 || v.H - v.foot - v.head < 80;
+function paint(now) {
+  if (tiny()) return; draw.begin(v); v.taken.push([0, 0, v.corner, 52]); if (!$('point').hidden) v.taken.push([v.W - 170, 0, 170, 52]); const tall = S.turned ? 156 : 104; v.taken.push([v.W - 64, v.H - v.foot - tall, 64, tall]); v.over = S.over; PICTURES[S.view](time()); draw.finish(v); fadeOut(now);
 }
 async function start() {
   let D; try { D = await loadCore(); } catch (e) { console.error(e); panel.innerHTML = '<h2>The data did not load</h2><p>Reload the page to try again.</p>'; return; }
   Object.assign(S, D, { bodies: people(D.info), stars: stars(D.sky?.stars), galaxies: galaxies(D.galaxies), dots: dots(D.sky) }); S.far = [...S.stars, ...S.galaxies]; v.map = D.map;
-  setPlace(place.opening(store, D.places, Intl.DateTimeFormat().resolvedOptions().timeZone), false);
+  split.start(store); setPlace(place.opening(store, D.places, Intl.DateTimeFormat().resolvedOptions().timeZone), false);
   if (S.feeds.balloons) S.air = await import('./balloon-view.js').catch(() => { S.feeds.balloons = false; });   // a page without that view never downloads it
   if (!S.feeds.balloons) for (const k of ['balloons heard', 'balloons wait']) store.set(k, null);   // what balloons.js saved before it was switched off
   for (const x of document.querySelectorAll('[data-balloons]')) x.hidden = !S.feeds.balloons;

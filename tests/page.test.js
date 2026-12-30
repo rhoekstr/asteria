@@ -72,6 +72,12 @@ test('setting the picture straight, a right click and a drag do not stop the dri
   b.frames(80); assert.ok(turned(), 'moving again'); b.fire('straight', 'click'); b.frames(200); assert.ok(turned(), 'still moving once it is straight');
   press('pointerdown', { button: 2, clientX: 300, clientY: 300 }); b.frames(5); assert.ok(turned()); press('pointerdown', { clientX: 300, clientY: 300 }); b.fire('c', 'contextmenu'); b.frames(5); assert.ok(turned());
 });
+test('the panel can be hidden or fill the page, and comes back when there is something to show', async () => {
+  const at = () => document.body.dataset.split, named = id => document.getElementById(id); await b.view('globe'); assert.equal(at(), 'both'); assert.equal(b.words('less'), 'Hide the details');
+  b.fire('less', 'click'); assert.equal(at(), 'picture'); assert.ok(named('less').hidden); assert.equal(b.words('more'), 'Show the details'); await b.view('sky'); assert.equal(at(), 'picture', 'another view leaves it hidden'); b.fire('place', 'click'); assert.equal(at(), 'both'); await b.press('back');
+  await b.view('globe'); b.fire('more', 'click'); assert.equal(at(), 'panel'); assert.ok(named('more').hidden); await b.press('sat 20580'); assert.equal(at(), 'panel', 'reading on'); await b.press('ride 20580'); assert.equal(at(), 'both', 'riding needs the picture');
+  const key = k => b.fire('line', 'keydown', { key: k }); key('End'); assert.ok(localStorage.getItem('asteria panel')); key('Enter'); assert.equal(localStorage.getItem('asteria panel'), null); assert.equal(at(), 'both');
+});
 test('Command and minus belong to the browser', async () => { await b.view('sky'); await b.wait(620); b.fire('c', 'keydown', { key: '-', metaKey: true }); assert.equal(location.hash, '#sky'); });
 test('a key held down stops at the end of a view', async () => { await b.view('globe'); await b.wait(620); await b.zoom('-', 60, true); assert.equal(location.hash, ''); await b.zoom('-', 1); assert.equal(location.hash, '#solar'); });
 test('tapping the picture opens what is there, in every view, and tapping empty space goes back', async () => {

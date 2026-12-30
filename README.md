@@ -26,6 +26,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 - `things.js`: anything that can be tapped, in any view, and search
 - `browse.js`: sorts and narrows the satellites
 - `onward.js`: picks where to go next at the end of a card
+- `split.js`: the line between the picture and the panel, which makes either one bigger
 - `scale.js`: zooms from one view to the next
 - `motion.js`: moves the picture and sets it straight again
 - `route.js`: writes the page's address
