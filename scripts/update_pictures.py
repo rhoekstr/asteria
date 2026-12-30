@@ -6,6 +6,7 @@ A feed that fails, or has nothing that fits, leaves that satellite as it was.
 import datetime as dt
 import email.utils
 import html
+import http.client
 import json
 import re
 import time
@@ -41,6 +42,7 @@ def fetch(name):
 
 def words(text, most=300):
     """Plain words, without tags, cut at the end of a sentence or a word if they run on."""
+    text = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", text, flags=re.S)
     text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text)).split())
     if len(text) <= most:
         return text
@@ -61,29 +63,33 @@ def free(credit):
 
 def picture(item, fits):
     """The first picture in one article that the satellite took itself, or None."""
-    title, page = words(inside(r"<title>(.*?)</title>", item)), html.unescape(inside(r"<link>(.*?)</link>", item)).strip()
-    if not re.match(r"https://(science|www)\.nasa\.gov/", page):
+    title, page = words(inside(r"<title>(.*?)</title>", item)), words(inside(r"<link>(.*?)</link>", item))
+    if not title or not re.match(r"https://(science|www)\.nasa\.gov/", page):
         return None
     for part in item.split("<figure")[1:]:  # each picture, with the caption and credit that follow it
         image = inside(r"(<img[^>]*>)", part)
         src = html.unescape(inside(r'src="([^"]+)"', image)).split("?")[0]
         alt, caption = words(inside(r'alt="([^"]*)"', image)), words(inside(r"<figcaption(.*?)</figcaption>", part), 5000)
-        credit = re.sub(r"\s*Release Date.*", "", words(inside(r'class="hds-credits">(.*?)</div>', part), 160))
+        credit = re.sub(r"\s*Release Date.*", "", words(inside(r'class="hds-credits">(.*?)</div>', part), 5000))
+        credit = re.sub(r"^\s*(Image )?Credits?:\s*", "", credit, flags=re.I)
         if not credit and "/esd/eo/" in src:
             credit = "NASA Earth Observatory"
-        if not (src.startswith(HOST) and re.search(fits, src) and alt and free(credit)) or DRAWN.search(caption + alt + credit) or "labeled" in src:
+        if not (src.startswith(HOST) and re.search(fits, src) and len(alt) >= 10 and free(credit)) or DRAWN.search(caption + alt + credit) or "labeled" in src:
             continue
         day, taken = email.utils.parsedate_to_datetime(inside(r"<pubDate>(.*?)</pubDate>", item)).date(), re.search(r"_(20\d\d)(0[1-9]|1[0-2])", src)
         if taken and (day - dt.date(int(taken[1]), int(taken[2]), 1)).days > OLD:
             continue
-        return {"title": title, "date": day.isoformat(), "alt": alt, "credit": credit, "src": urllib.parse.quote(src, safe="/:%~,'") + "?w=800&h=800&fit=clip", "page": page}
+        return {"title": title, "date": day.isoformat(), "alt": alt, "credit": words(credit, 160), "src": urllib.parse.quote(src, safe="/:%~,'") + "?w=800&h=800&fit=clip", "page": page}
     return None
 
 
 def newest(feed, fits):
     found = {}
     for item in re.findall(r"<item>(.*?)</item>", feed, re.S):
-        got = picture(item, fits)
+        try:
+            got = picture(item, fits)
+        except (ValueError, TypeError):  # one odd article, such as a day that cannot be read
+            continue
         if got:
             found.setdefault(got["src"], got)
     return sorted(found.values(), key=lambda p: p["date"], reverse=True)[:MOST]
@@ -100,7 +106,7 @@ def main():
     for num, (name, fits) in FROM.items():
         try:
             got = newest(fetch(name), fits)
-        except (OSError, ValueError, TypeError) as e:
+        except (OSError, http.client.HTTPException, ValueError, TypeError) as e:
             print(f"::warning::No new pictures from {name}: {e}")
             got = []
         if got:

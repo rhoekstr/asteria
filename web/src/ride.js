@@ -37,5 +37,5 @@ export const company = (S, show) => show === 'known' ? S.sats.filter(s => s.text
 /** How far up the view may tilt before the picture would turn inside out. */
 export const highest = at => Math.min(60, 86 - at.edge);
 /** Where to look first: ahead, with the edge of Earth low in the picture. From very high up, partway down toward Earth. */
-export const glance = at => ({ yaw: 0, pitch: Math.max(-80, Math.min(highest(at), at.edge - 82)), zoom: at.edge < 30 ? 2.4 : 1 });      // for the small window: always the edge of Earth
-export const opening = at => ({ yaw: 0, pitch: Math.max(-45, Math.min(highest(at), at.edge - 90 + 14)) });
+export const glance = at => ({ yaw: 0, pitch: Math.max(-80, Math.min(highest(at), at.edge - 90)), zoom: at.edge < 30 ? 2.4 : 1 });      // for the small window: always the edge of Earth
+export const opening = at => ({ yaw: 0, pitch: Math.max(-45, Math.min(highest(at), at.edge - 98)) });

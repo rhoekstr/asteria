@@ -24,6 +24,6 @@ test('ahead is in the middle, right is to the right, and up is up', () => {
   assert.deepEqual(L.to(at.ahead).slice(0, 2).map(Math.round), [400, 300]); assert.ok(L.to(mix(at.right))[0] > 420); assert.ok(L.to(mix(at.up))[1] < 280);
 });
 test('the small window on a card can be drawn from every satellite', () => {
-  let drawn = 0; const count = (...a) => { drawn++; for (const x of a) if (typeof x === 'number') assert.ok(Number.isFinite(x)); }, g = new Proxy({}, { get: () => count, set: () => true }), v = { g, W: 320, H: 160, dpr: 2, map: JSON.parse(text('web/data/map.json')) };
+  let drawn = 0; const count = (...a) => { drawn++; for (const x of a) if (typeof x === 'number') assert.ok(Number.isFinite(x)); return { addColorStop() {} }; }, g = new Proxy({}, { get: () => count, set: () => true }), v = { g, W: 320, H: 160, dpr: 2, map: JSON.parse(text('web/data/map.json')) };
   for (const s of sats) { const x = ride.seat(s, d); begin(v); drawn = 0; picture(v, { d, at: x, eye: ride.glance(x), near: ride.around(sats, s, d).near, bodies: [], small: true }); assert.ok(drawn > 100, s.title); }
 });

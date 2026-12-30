@@ -21,7 +21,7 @@ import * as scale from './scale.js';
 import * as split from './split.js';
 import { WIDE } from './scale.js';
 import { TOPICS, chosen, narrowed, noFilter } from './browse.js';
-import { find, fits, homeOf, keyOf, nameOf, next, pick, search, surprise, typeOf } from './things.js';
+import { find, fits, homeOf, keyOf, nameOf, next, pick, search, sort, surprise, typeOf } from './things.js';
 import { loadBelt, loadCore, loadCrowd, loadJourneys, loadSample } from './data.js';
 import { evening, render, towns } from './panel.js';
 import * as pictures from './pictures.js';
@@ -68,7 +68,7 @@ function note() {
 }
 /** Clear whatever is open on top of a view or a list. */
 function closeAll() { stopFollowing(); S.sel = S.from = null; S.all = S.allStars = S.allFigures = false; S.choosing = false; S.locating = S.finding = null; S.held = false; }
-function goTo(p) { S.cam.lon = p.lon; S.cam.lat = Math.max(-60, Math.min(60, p.lat)); }
+function goTo(p) { S.touched = -1e9; S.cam.lon = p.lon; S.cam.lat = Math.max(-60, Math.min(60, p.lat)); }
 
 const TOPICAL = ['globe', 'sky'];                                              // the kind and the filters carry over between these
 const MOVE = 'Drag or use the arrow keys to move it.', SPIN = 'Drag or use the arrow keys to turn and tilt it.', ZOOM = 'Plus and minus zoom.', ON = 'Zooming past the end opens the next view.', LAST = 'Zooming all the way in opens the stars.', LISTED = 'Everything in it can also be reached from the panel.';
@@ -167,6 +167,7 @@ function goBack() {
   show(true); mark(); if (!line() && S.lined && S.row.includes(was)) { S.all = S.allStars = S.allFigures = true; show(true); } line()?.focus({ preventScroll: true }); if (S.lined) line()?.scrollIntoView({ block: 'nearest' });
 }
 async function setTopic(k) {
+  bringBack();
   const own = S.sel ? null : document.activeElement?.closest?.('.kinds button'), y = own?.getBoundingClientRect().top;
   closeAll(); S.topic = k || null; S.filter.who = ''; S.zoomTo = rest(); if (k) { S.fly = null; goTo(S.place); } if (k && 'gpw'.includes(k)) S.cam.lat = Math.max(-35, Math.min(35, S.place.lat));
   if (k === 'a') S.crowdFailed = false;
@@ -177,7 +178,9 @@ async function setTopic(k) {
   } else { show(true); mark(); }
   if (k === 'a') { await needCrowd(); if (S.topic === 'a') { show(); say(S.crowdFailed ? 'The full list did not load.' : 'Every satellite is showing.'); } }
 }
-function sifted() { S.all = false; S.picked = null; if (!S.sel) S.zoomTo = rest(); if (!S.sel) { show(); say($('count')?.textContent || ''); } }
+/** The constellations take the place of the satellites in Sky, so someone who chooses among satellites gets them back. */
+function bringBack() { if (S.view === 'sky' && S.layer === 'c') S.layer = null; }
+function sifted() { bringBack(); S.all = false; S.picked = null; if (!S.sel) S.zoomTo = rest(); if (!S.sel) { show(); say($('count')?.textContent || ''); } }
 
 // ── Riding along ──
 function board(s) {
@@ -267,15 +270,18 @@ const ACTIONS = {
   all: which => { const rows = () => [...panel.querySelectorAll('li button')], had = rows().map(b => b.dataset.go); S[which || 'all'] = true; if ($('towns')) $('towns').innerHTML = towns(S, $('town').value); else show(); rows().find((b, i) => b.dataset.go !== had[i])?.focus(); },
   where: () => $('place').click(),
   place: async name => { await leaveChoosing(); setPlace(place.fromCity(S.places.find(p => p.name === name))); setView(S.view); },
-  layer: k => { S.layer = S.layer === k ? null : k; S.allFigures = false; show(); mark(); say(S.layer ? LAYERS[k].text : 'Nothing extra is drawn.'); },
-  pictures: go => { if (go === 'see') S.lost.clear(); S.shots = { id: S.sel.id, at: pictures.press(store, go) }; show(); ($('shots')?.querySelector('[tabindex]') || $('shots')?.querySelector('button'))?.focus({ preventScroll: go !== 'off' }); },
+  layer: k => {
+    S.layer = S.layer === k ? null : k; S.allFigures = false; if (S.layer) split.need('picture'); show(); mark(); say(S.layer ? LAYERS[k].text : 'Nothing extra is drawn.');
+    const r = canvas.getBoundingClientRect(); if (S.layer && r.bottom - Math.max(0, r.top) < r.height * .7) canvas.scrollIntoView({ block: 'start', behavior: S.calm ? 'auto' : 'smooth' });      // on a phone, bring back the picture that just changed
+  },
+  pictures: go => { if (go === 'see') S.lost.clear(); S.shots = { id: S.sel.id, at: pictures.press(store, go) }; show(); ($('shots')?.querySelector('[tabindex]') || $('shots')?.querySelector('button'))?.focus({ preventScroll: go !== 'off' }); if (go === 'see') $('shots')?.scrollIntoView({ block: 'nearest' }); },
   topic: setTopic, view: name => setView(name),
   group: k => { S.group = k; S.all = false; show(); mark(); say(panel.querySelector('[data-go^=group][aria-pressed=true]')?.textContent || ''); },
   later: key => { const b = find(S, key), at = evening(S, b, time()).found; if (!at) return; split.need('picture'); quietly(() => setView('sky')); S.playing = false; S.offset = $('slide').value = Math.ceil((at.t - toDays(Date.now())) * 1440) + 1; select(b); S.face = b.az; tick(); },
   face: key => { split.need('picture'); quietly(() => setView('sky')); select(find(S, key)); S.face = S.sel.az; tick(); },
 };
 panel.addEventListener('click', e => { const go = e.target.closest('[data-go]')?.dataset.go; if (!go) return; const [kind, ...rest] = go.split(' '); if (ACTIONS[kind]) ACTIONS[kind](rest.join(' ')); else select(find(S, go), false, !!e.target.closest('li')); });   // what is not an action is a thing to open
-panel.addEventListener('error', e => { if (e.target.closest?.('.shots')) { S.lost.add(e.target.getAttribute('src')); show(); } }, true);   // a picture that did not come
+panel.addEventListener('error', e => { if (!e.target.closest?.('.shots')) return; S.lost.add(e.target.getAttribute('src')); e.target.outerHTML = pictures.LOST; }, true);   // a picture that did not come
 panel.addEventListener('keydown', e => { const hits = e.key === 'Enter' && { find: 'found', town: 'towns' }[e.target.id]; if (hits) $(hits).querySelector('li button')?.click(); });   // Enter opens the first one found
 panel.addEventListener('change', e => { const k = e.target.dataset.filter; if (k) { S.filter[k] = e.target.value; sifted(); } });
 panel.addEventListener('input', async e => {
@@ -284,7 +290,7 @@ panel.addEventListener('input', async e => {
   const typed = () => $('find')?.value.trim().toLowerCase() ?? '', q = typed(); if (q.length < 2) { $('found').innerHTML = ''; return; }
   const list = done => {
     const all = search(S, q), hit = all.slice(0, 8), more = all.length > 8 ? `Showing 8 of ${num(all.length)}. Type more of the name to narrow it.` : '';
-    $('found').innerHTML = (hit.length ? `<ul>${hit.map(x => `<li><button data-go="${esc(keyOf(x))}">${esc(nameOf(x))}</button></li>`).join('')}</ul>${more && `<p class="soft">${more}</p>`}` : `<p class="soft">${!done ? 'Looking through every satellite.' : S.crowdFailed ? 'Not among the best known, and the full list did not load.' : 'Nothing here has that name.'}</p>`);
+    $('found').innerHTML = (hit.length ? `<ul>${hit.map(x => `<li><button data-go="${esc(keyOf(x))}">${esc(nameOf(x))}<span>${sort(x)}</span></button></li>`).join('')}</ul>${more && `<p class="soft">${more}</p>`}` : `<p class="soft">${!done ? 'Looking through every satellite.' : S.crowdFailed ? 'Not among the best known, and the full list did not load.' : 'Nothing here has that name.'}</p>`);
     if (done) say(more || (hit.length ? `${hit.length} found` : 'None found'));
   };
   if (!S.crowd) list(false); await needCrowd(); if (typed() === q) list(true);
@@ -305,9 +311,9 @@ $('now').addEventListener('click', () => { toNow(); $('slide').focus(); });
 $('play').addEventListener('click', () => {
   S.resume = false; if (S.view === 'ride') { S.hold = !S.hold; tick(); show(); return; }
   if (timeless(S.view) && !motion.drifts(S)) { S.still = false; S.touched = -1e9; if (!S.calm) store.set('asteria still', null); }
-  else if (S.playing) { S.playing = false; if (motion.drifts({ ...S, still: false })) S.still = true; }   // still for now, but not for next time, and only if this view turns by itself
+  else if (S.playing) { S.playing = false; if (motion.drifts({ ...S, still: false })) S.still = true; if (S.paused) store.set('asteria still', 'yes'); }   // still for now, but not for next time, and only if this view turns by itself
   else if (motion.drifts(S)) { S.still = true; store.set('asteria still', 'yes'); }
-  else { S.playing = true; S.touched = -1e9; if (!S.calm && motion.drifts({ ...S, still: false })) { S.still = false; store.set('asteria still', null); } }
+  else { S.paused = store.get('asteria still') === 'yes'; S.playing = true; S.touched = -1e9; if (!S.calm && motion.drifts({ ...S, still: false })) { S.still = false; store.set('asteria still', null); } }
   tick();
 });
 less.addEventListener('change', () => { S.calm = less.matches; S.still = S.calm || store.get('asteria still') === 'yes'; S.hold = S.calm; tick(); });

@@ -25,9 +25,9 @@ The field is crowded, and other trackers show more. Asteria wins by being calm, 
 
 | View | What people see | What they can do |
 | --- | --- | --- |
-| Sky | The dome over them, with the Moon, the planets, the chosen satellites that are up, and the bright stars once it is dark | Turn it to match the way they face, or point a phone and be told what is there |
+| Sky | The dome over them, with the Moon, the planets, the chosen satellites that are up, and the bright stars once it is dark | Turn it to match the way they face, point a phone and be told what is there, or draw the constellations, the Milky Way or the path of the planets |
 | Balloons (switched off) | A regional map with a stem showing each balloon's height | Follow one live, see where it may land, go and find it |
-| Globe | About 10 named satellites with short trails, and about 130 small dots colored by kind | Tap one for its story, or choose a kind and narrow it down |
+| Globe | About 10 named satellites with short trails, and about 140 small dots colored by kind | Tap one for its story, or choose a kind and narrow it down |
 | Solar system | The Sun, planets, 21 moons, 8 dwarf planets, asteroids, belts and 11 spacecraft | Turn and tilt it, go close to a planet and watch its moons go round, see how long a hello takes to arrive |
 | Stars | The Sun as one dot among 38 named stars, clusters and clouds, with quiet dots for more stars that have planets | Turn it, see how far each one is and how old its light is, and be shown when and where to look for it |
 | Galaxies | The Milky Way from outside, with the black hole in its middle and a ring that says "You are here", then nine neighbors farther out | Turn it, zoom out to Andromeda, and find that with their own eyes |
@@ -35,7 +35,7 @@ The field is crowded, and other trackers show more. Asteria wins by being calm, 
 
 **One long zoom.** Sky, Balloons, Globe, Solar system, Stars and Galaxies are the same place seen from farther and farther away, so the header shows them in that order on one line, with a dot that grows. Zooming past the end of one opens the next: in far enough and you reach your own sky, out far enough and you reach the planets, then the stars, then the galaxies next door. It takes a firm push, so nobody changes view by accident, and the zoom buttons say where they lead. A whole run of zooming is one step for the browser's Back button. Ride stands apart, because it is not a distance. The page opens on Globe.
 
-**The ground.** The globe has the large mountain ranges, deserts and ice, drawn as a few quiet shapes, and they pass below when riding along. Nothing there can be tapped and nothing has a name, so the satellites stay the subject.
+**The ground.** The globe has the large mountain ranges, forests, deserts and ice, drawn as a few quiet shapes. Riding along low over Earth it becomes a landscape: peaks that rise over the edge of Earth, trees, dunes, rivers, low hills, waves, the ridges of the sea floor, the shine of the Sun on the water, and the lights of cities where it is night. Nothing there can be tapped, so the satellites stay the subject.
 
 The panel beside the picture shows one thing at a time: a list, a topic or a card. A Back button always leads to the list.
 
@@ -61,6 +61,7 @@ The page opens with the next thing they can see with their own eyes, such as "Lo
 | What answers with no signal | Globalstar, which carries iPhone emergency messages | Tells you which way to face |
 | What watches the weather | GOES, NOAA, Metop and others | Links to live pictures |
 | What is losing height | The lowest satellites still sinking, and what came down lately | Robert's firm ask |
+| What shares what it sees | 14 satellites whose pictures or measurements anyone can look through, with links to them | Something to open and explore |
 | What has a story | 21 historic satellites | Robert's ask |
 | Everything at once | All of them, a 549 KB download on December 26, 2026. Loaded only for this, for Ride and for search | One moment of awe, then back to calm |
 
@@ -143,7 +144,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 ## 9. Done means
 
 - The first screen draws 12 things or fewer large and named, at phone width. Robert asked for more to see on December 26, 2026, so the rest are small dots without names.
-- It loads under 300 KB before "Everything at once", not counting fonts. That is the size sent, which is compressed: 166 KB on December 27, 2026.
+- It loads under 300 KB before "Everything at once", not counting fonts. That is the size sent, which is compressed: 200 KB on December 29, 2026.
 - Everything on the picture can be reached from the panel by keyboard.
 - With every source switched off, it still opens, shows its last data and says how old that is.
 - `npm run release` passes.

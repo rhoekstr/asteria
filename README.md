@@ -37,7 +37,8 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 **Drawing**
 - `draw.js`: Globe and Sky, and the labels everywhere
 - `layers.js`: the constellations, the Milky Way and the path of the planets, drawn over Sky when someone asks
-- `terrain.js`: mountains, deserts and ice, for the globe and the view from a satellite
+- `terrain.js`: mountains, forests, deserts and ice, for the globe and the view from a satellite
+- `draw-ground.js`: what stands on the ground when riding along, from peaks to city lights
 - `draw-ride.js`: the view from a satellite
 - `draw-solar.js`: the solar system
 - `draw-stars.js`: the Sun among the stars
@@ -85,4 +86,5 @@ The code is under the [MIT License](LICENSE). These parts keep their own terms:
 - Balloon data, including `web/data/balloons-sample.json`: SondeHub, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
 - Fonts in `web/fonts/`: Marcellus and Alegreya Sans, SIL Open Font License, with a copy beside each
 - Orbits from CelesTrak, probe and moon positions from NASA/JPL Horizons, dwarf planets and asteroids from JPL's Small-Body Database, the map from Natural Earth, and stars from Wikidata (CC0)
+- Recent pictures are not in this repository. They come straight from NASA, SDO and NOAA, and each carries its own credit
 - Stars with planets: this research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program

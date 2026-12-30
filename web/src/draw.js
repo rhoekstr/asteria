@@ -21,7 +21,7 @@ export function chosenOne(g, s, x, y, size = 20) { const shapes = craftOf(s); if
 /** Put labels where they fit, most important first. Names never cover each other. The most important may cover small dots, and the rest are left out if there is no room. Whatever the pointer is over always says its name. */
 export function finish(v) {
   const { g, W, H } = v, over = v.over && v.marks.find(m => m.item === v.over);
-  if (over) { const r = Math.max(over.r + 4, 7); g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.arc(over.x, over.y, r, 0, TAU); g.stroke(); const known = v.labels.find(l => l.x === over.x && l.y === over.y); if (known) known.rank = -1; else say(v, nameOf(v.over), over.x, over.y, r, INK, -1); }
+  if (over) { const r = Math.max(over.r + 4, 7); if (!v.over.figure) { g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.arc(over.x, over.y, r, 0, TAU); g.stroke(); } const known = v.labels.find(l => l.x === over.x && l.y === over.y); if (known) known.rank = -1; else say(v, nameOf(v.over), over.x, over.y, r, INK, -1); }
   const used = v.marks.filter(m => m.r > 2 && !m.quiet).map(m => [m.x - m.r, m.y - m.r, m.r * 2, m.r * 2, m]).concat(v.taken);
   v.labels.sort((a, b) => a.rank - b.rank); const names = [...v.taken];
   for (const l of v.labels) {
@@ -52,11 +52,11 @@ export const room = v => { const top = v.head || 0, H = v.H - (v.foot || 0) - to
 export function projector(v, cam) {
   const a = cam.lat * RAD, o = cam.lon * RAD, r = [-Math.sin(o), Math.cos(o), 0], u = [-Math.sin(a) * Math.cos(o), -Math.sin(a) * Math.sin(o), Math.cos(a)], f = unit(cam.lat, cam.lon);
   const { H, Y } = room(v), R = Math.min(v.W, H) / 2 * cam.zoom, X = v.W / 2;
-  return { R, X, Y, at: p => [X + R * dot(p, r), Y - R * dot(p, u), dot(p, f)] };
+  return { R, X, Y, f, at: p => [X + R * dot(p, r), Y - R * dot(p, u), dot(p, f)], angle: p => Math.atan2(dot(p, u), dot(p, r)), rim: a => [X + R * Math.cos(a), Y - R * Math.sin(a)] };
 }
 let shapes = null;
 /** The map as points on the globe, worked out once. */
-export const ground = map => shapes ||= { land: solid(map.land), lakes: solid(map.lakes), borders: solid(map.borders), cold: map.land.map(frozen) };
+export const ground = map => shapes ||= { land: solid(map.land), lakes: solid(map.lakes), borders: solid(map.borders), cold: map.land.map(frozen), ways: map.land.map(way) };
 /** Map lines as points on the globe. Long edges get points along the way, or a border like the 49th parallel would cut a straight chord. */
 const solid = list => list.map(l => {
   const out = [];
@@ -67,6 +67,22 @@ const solid = list => list.map(l => {
   }
   return out;
 });
+/** Which way around the map an outline runs: 1 if the land is on the left, -1 if it is on the right. */
+const way = l => { let area = 0; for (let i = 0, j = l.length - 2; i < l.length; j = i, i += 2) area += l[j] * l[i + 1] - l[i] * l[j + 1]; return Math.sign(area); };
+/** The middle of an outline and how far it reaches from there, to skip it quickly when it is out of view. */
+const cap = ring => { const m = [0, 1, 2].map(i => ring.reduce((n, p) => n + p[i], 0)), n = Math.hypot(...m) || 1, dir = m.map(x => x / n); return { dir, r: Math.acos(Math.max(-1, ring.reduce((w, p) => Math.min(w, dot(p, dir)), 1))) + .001 }; };
+/** Fill an outline that may go around the far side of Earth. There it follows the edge of the disc, and never cuts across. `spot` gives a point its place, and whether it is in view. `angle` is its direction from the middle, `rim` a point on the edge.
+    An outline that runs the wrong way around the middle has the far side of Earth in it, so what is in view is everything else. */
+export function outline(g, ring, way, color, { spot, angle, rim, whole, up, reach }) {
+  const c = ring.cap ||= cap(ring); if (Math.acos(Math.max(-1, Math.min(1, dot(c.dir, up)))) > reach + c.r) return false;
+  let near = false, last = null, out = false, sum = 0; g.beginPath();
+  for (let i = 0; i <= ring.length; i++) {
+    const q = ring[i % ring.length], p = spot(q), a = angle(q);
+    if (last !== null) { const by = a - last - Math.round((a - last) / TAU) * TAU; sum += by; if (out && !p[2]) for (let k = 1, n = Math.ceil(Math.abs(by) / .05); k < n; k++) g.lineTo(...rim(last + by * k / n)); }
+    g.lineTo(p[0], p[1]); last = a; out = !p[2]; near ||= p[2];
+  }
+  if (!near) return false; g.closePath(); if (Math.round(sum / TAU) * way < 0) whole(); g.fillStyle = color; g.fill('evenodd'); return true;
+}
 /** The dark side of a ball lit from `s`, in faint steps, so that no edge shows. The third number of `s` points at the viewer. */
 export function shade(g, X, Y, R, s, steps = 8, alpha = .055) {
   const tilt = Math.atan2(s[1], s[0]), k = Math.max(-1, Math.min(1, s[2])); g.save(); g.beginPath(); g.arc(X, Y, R, 0, TAU); g.clip();
@@ -79,15 +95,8 @@ export function shade(g, X, Y, R, s, steps = 8, alpha = .055) {
 export function earth(v, P, d, { borders = false, night = true } = {}) {
   const { g, map } = v, { R, X, Y, at } = P; ground(map);
   disc(g, X, Y, R, SEA); g.save(); g.beginPath(); g.arc(X, Y, R, 0, TAU); g.clip();
-  const fill = (list, color) => {
-    g.fillStyle = color;
-    for (const ringPts of list) {
-      let near = false; g.beginPath();
-      for (const q of ringPts) { let p = at(q); if (p[2] < 0) { const h = Math.hypot(p[0] - X, p[1] - Y) || 1; p = [X + (p[0] - X) / h * R, Y + (p[1] - Y) / h * R]; } else near = true; g.lineTo(p[0], p[1]); }
-      if (near) g.fill();
-    }
-  };
-  fill(shapes.land.filter((_, i) => !shapes.cold[i]), LAND); fill(shapes.land.filter((_, i) => shapes.cold[i]), ICE); for (const x of terrain(v.terrain)) fill([x.points], x.color); fill(shapes.lakes, SEA);
+  const how = { spot: q => { const p = at(q); return p[2] < 0 ? [...P.rim(P.angle(q)), false] : [p[0], p[1], true]; }, angle: P.angle, rim: P.rim, up: P.f, reach: Math.PI / 2, whole: () => { g.moveTo(X + R + 2, Y); g.arc(X, Y, R + 2, 0, TAU); } };
+  shapes.land.forEach((l, i) => outline(g, l, shapes.ways[i], shapes.cold[i] ? ICE : LAND, how)); for (const x of terrain(v.terrain)) outline(g, x.points, 0, x.color, how); for (const l of shapes.lakes) outline(g, l, 0, SEA, how);
   if (borders) { g.strokeStyle = SEA; g.lineWidth = 1.2; g.beginPath(); for (const l of shapes.borders) { let pen = false; for (const q of l) { const p = at(q); if (p[2] < .2) { pen = false; continue; } pen ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); pen = true; } } g.stroke(); }
   if (night) { const s = at(toGround(sun(d), turn(d))); shade(g, X, Y, R, [(s[0] - X) / R, (s[1] - Y) / R, s[2]]); }
   g.restore(); g.strokeStyle = LINE; g.lineWidth = 1; g.beginPath(); g.arc(X, Y, R, 0, TAU); g.stroke();
@@ -100,7 +109,7 @@ export function here(v, P, place) { const p = P.at(place.u); if (p[2] < 0) retur
 export function satellites(v, P, d, sats, { sel, lead, trails, names, lines, place }) {
   const { g } = v, G = turn(d), home = lines && P.at(place.u);
   for (const s of sats) {
-    const pos = toGround(position(s, d), G), p = P.at(scale(pos)); if (hidden(p, P)) continue;
+    const pos = toGround(position(s, d), G), p = P.at(scale(pos)); if (hidden(p, P) || s !== sel && p[1] > v.H - (v.foot || 0)) continue;
     if (lines && home[2] > -.1 && look(place, pos).el > 10) { g.strokeStyle = 'rgba(255,211,107,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(home[0], home[1]); g.lineTo(p[0], p[1]); g.stroke(); }
     if (trails && lead(s)) { g.lineWidth = 2; g.lineCap = 'butt'; let a = p; const span = Math.min(8, 1440 / s.mm / 14) / 1440; for (let k = 1; k <= 8; k++) { const t = d - span * k / 8, b = P.at(scale(toGround(position(s, t), G))); if (hidden(b, P)) break; g.strokeStyle = `rgba(246,242,255,${.55 * (1 - k / 9)})`; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); a = b; } }
     const on = s === sel, big = lead(s), r = big || on ? 5 : 3; let halo; if (on) halo = chosenOne(g, s, p[0], p[1]); else { disc(g, p[0], p[1], r + 1, DUSK); disc(g, p[0], p[1], r, colorOf(s)); }
@@ -131,7 +140,7 @@ function starlight(v, { at, small, quiet, place, stars, galaxies, dots, sel, sun
   const few = new Set([...stars].filter(s => s.el > 8).sort((a, b) => a.mag - b.mag).slice(0, 4)); [...stars, ...galaxies].forEach(show); g.globalAlpha = 1;
 }
 export function skyDome(v, { d, face, place, sats, bodies, stars, galaxies, dots, sel, sunEl, aim, overlay, quiet }) {
-  const { g } = v, { H, Y } = room(v), R = Math.min(v.W / 2 - 36, H / 2 - 30), X = v.W / 2, mix = (a, b, t) => a.map((q, i) => Math.round(q + (b[i] - q) * t));
+  const { g } = v, { H, Y } = room(v), R = Math.min(v.W / 2 - (v.W > 480 ? 50 : 36), H / 2 - 30), X = v.W / 2, mix = (a, b, t) => a.map((q, i) => Math.round(q + (b[i] - q) * t));
   const t = Math.max(0, Math.min(1, (sunEl + 14) / 18)), top = mix([30, 24, 62], [72, 112, 184], t), edge = t < .55 ? mix([54, 45, 104], [236, 146, 120], t / .55) : mix([236, 146, 120], [156, 190, 230], (t - .55) / .45);
   const sh = g.createRadialGradient(X, Y, 0, X, Y, R); sh.addColorStop(0, `rgb(${top})`); sh.addColorStop(.6, `rgb(${mix(top, edge, .25)})`); sh.addColorStop(1, `rgb(${edge})`); disc(g, X, Y, R, sh);
   const small = Math.max(.5, Math.min(1, R / 300));                            // on a phone, or the Moon would cover its neighbors
@@ -139,7 +148,7 @@ export function skyDome(v, { d, face, place, sats, bodies, stars, galaxies, dots
   g.textAlign = 'center'; g.font = '21px Marcellus, Georgia, serif';
   ['North', 'East', 'South', 'West'].forEach((n, i) => { const a = (i * 90 - face) * RAD, x = X + (R + 17) * Math.sin(a), y = Y + (R + 17) * Math.cos(a); g.fillStyle = INK; g.save(); g.translate(x, y); let q = -a; if (Math.cos(a) < -.01) q += Math.PI; g.rotate(q); g.fillText(n, 0, 7); g.restore(); v.taken.push([x - 13, y - 26, 26, 52]); }); g.textAlign = 'left';
   if (sel?.mm) { g.strokeStyle = GOLD; g.lineWidth = 1.5; g.setLineDash([5, 5]); g.beginPath(); let pen = false; const span = Math.min(.06, .3 / sel.mm); for (let k = -30; k <= 60; k++) { const q = d + span * k / 60, l = look(place, toGround(position(sel, q), turn(q))); if (l.el < 0) { pen = false; continue; } const p = at(l.az, l.el); pen ? g.lineTo(...p) : g.moveTo(...p); pen = true; } g.stroke(); g.setLineDash([]); }
-  overlay?.({ at, X, Y, R, small });
+  overlay?.({ at, X, Y, R, small, sunEl });
   starlight(v, { at, small, quiet, place, stars, galaxies, dots, sel, sunEl, d });
   for (const b of bodies) { if (!inSky(b) || b.name === 'Neptune' && b !== sel || b.el < 0) continue; const p = at(b.az, b.el), r = small * (b.name === 'Sun' ? 15 : b.name === 'Moon' ? 11 : 6); disc(g, ...p, r + 2, DUSK); disc(g, ...p, r, b.color); if (b.name === 'Moon') shade(g, ...p, r, moonlight(b, bodies.find(x => x.name === 'Sun'), at), 1, .78); put(v, b, ...p, r, { on: b === sel, name: b.name, color: INK, rank: b.name === 'Moon' ? -.5 : 0, el: b.el, az: b.az }); }
   const G = turn(d); for (const s of sats) { const l = look(place, toGround(position(s, d), G)); if (l.el < 0) continue; const p = at(l.az, l.el), on = s === sel, big = on || !!s.topics?.includes('l'), r = big ? 4 : sats.length > 60 ? 1.5 : 2.5; let halo; if (on) halo = chosenOne(g, s, ...p, 17); else { gem(g, ...p, r + 2.2, DUSK); gem(g, ...p, r + 1, colorOf(s)); } put(v, s, ...p, r, { on, halo, name: big || sats.length < 16 ? s.title : '', color: big ? INK : SOFT, rank: big ? 2 : 3, el: l.el, az: l.az, small: !big }); }

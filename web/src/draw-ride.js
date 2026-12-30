@@ -3,9 +3,10 @@ import { RAD, TAU, RE, dot, sun, toGround, unit } from './orbit.js';
 import { from, outward, seat } from './ride.js';
 import { num } from './words.js';
 import { colorOf } from './browse.js';
-import { chosenOne, INK, SOFT, GOLD, disc, ring, say, room, ground, put } from './draw.js';
-import { ICE, terrain } from './terrain.js';
-const SEA = '#241e4a', LAND = '#463e7a', EDGE = '#8d83cf', HALF = 50;       // half the narrow side of the picture, in degrees
+import { chosenOne, INK, SOFT, GOLD, disc, ring, say, room, ground, outline, put } from './draw.js';
+import { details } from './draw-ground.js';
+import { ICE, inside, landscape, terrain } from './terrain.js';
+const SEA = '#241e4a', LAND = '#463e7a', SHALLOW = '#3f3a80', EDGE = '#8d83cf', HALF = 50;       // half the narrow side of the picture, in degrees
 /** Lines every 10 degrees, so that the ground can be seen to move even over open sea. */
 const GRID = [], along = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i));
 for (let lat = -80; lat <= 80; lat += 10) GRID.push(along(90, i => unit(lat, i * 4)));
@@ -35,23 +36,29 @@ function globeBelow(at, L) {
     },
   };
 }
-/** Is a place inside this outline? Both in tenths of degrees, as in the map file. */
-function inside(l, lon, lat) { let yes = false; for (let i = 0, j = l.length - 2; i < l.length; j = i, i += 2) if ((l[i + 1] > lat) !== (l[j + 1] > lat) && lon < (l[j] - l[i]) * (lat - l[i + 1]) / (l[j + 1] - l[i + 1]) + l[i]) yes = !yes; return yes; }
-function earth(v, at, E, d) {
-  const { g } = v, shapes = ground(v.map), path = q => { const p = E.spot(q); g.lineTo(p[0], p[1]); return p[3]; };
+/** Shallow water along the coasts, as two soft bands. */
+function shore(g, land, E, at) {
+  g.lineJoin = g.lineCap = 'round'; g.strokeStyle = SHALLOW; g.beginPath(); const limit = RE / at.r;
+  for (const l of land) { let pen = false; for (const q of l) { if (dot(q, at.up) < limit) { pen = false; continue; } const p = E.spot(q); pen ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); pen = true; } }
+  for (const [wide, alpha] of [[26, .3], [12, .45]]) { g.globalAlpha = alpha; g.lineWidth = wide; g.stroke(); } g.globalAlpha = 1;
+}
+function earth(v, at, L, E, d) {
+  const { g } = v, shapes = ground(v.map), how = { spot: q => { const p = E.spot(q); return [p[0], p[1], p[3]]; }, angle: q => -E.angle(q), rim: a => E.rim(-a), up: at.up, reach: Math.acos(RE / at.r), whole: () => { g.moveTo(E.x + E.r, E.y); g.arc(E.x, E.y, E.r, 0, TAU); } };
+  const close = at.edge > 45 && details(v, at, L, E.spot), all = close && landscape(v.terrain, v.map); if (close) close.behind();      // from high up there is nothing small to see
   for (const [wide, alpha] of [[14, .07], [7, .12], [2, .5]]) { g.strokeStyle = EDGE; g.globalAlpha = alpha; g.lineWidth = wide; g.beginPath(); g.arc(E.x, E.y, E.r + wide / 2, 0, TAU); g.stroke(); } g.globalAlpha = 1;
   disc(g, E.x, E.y, E.r, SEA);
   const lon = Math.atan2(at.up[1], at.up[0]) / RAD * 10, lat = Math.asin(at.up[2]) / RAD * 10;
-  const fill = (l, color, raw) => { g.fillStyle = color; g.beginPath(); let seen = false; for (const q of l) seen = path(q) || seen; if (seen) g.fill(); else if (raw && inside(raw, lon, lat)) disc(g, E.x, E.y, E.r, color); };   // far inland no coast is in view, and it is land all round
-  shapes.land.forEach((l, i) => fill(l, shapes.cold[i] ? ICE : LAND, v.map.land[i])); for (const x of terrain(v.terrain)) fill(x.points, x.color); shapes.lakes.forEach(l => fill(l, SEA));
+  if (close) { for (const x of all.floor) outline(g, x.points, 0, x.color, how); close.sea(toGround(sun(d), at.G), E); shore(g, shapes.land, E, at); }
+  shapes.land.forEach((l, i) => { const color = shapes.cold[i] ? ICE : LAND; if (!outline(g, l, shapes.ways[i], color, how) && inside(v.map.land[i], lon, lat)) disc(g, E.x, E.y, E.r, color); });   // far inland no coast is in view, and it is land all round
+  if (close) close.hills(); for (const x of close ? all.patches : terrain(v.terrain)) outline(g, x.points, 0, x.color, how); for (const l of shapes.lakes) outline(g, l, 0, SEA, how); if (close) close.front();
   g.strokeStyle = 'rgba(141,131,207,.2)'; g.lineWidth = 1; g.beginPath();
   for (const l of GRID) { let pen = false; for (const q of l) { if (dot(q, at.up) < RE / at.r) { pen = false; continue; } const p = E.spot(q); pen ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); pen = true; } } g.stroke();
-  // Night: the half of Earth facing away from the Sun, in four soft steps
+  // Night: the half of Earth facing away from the Sun, in eight soft steps
   const dark = toGround(sun(d), at.G).map(x => -x), k = dot(dark, at.up), across = at.up.map((x, i) => x - dark[i] * k), n = Math.hypot(...across) || 1;
-  for (let step = 0; step < 4; step++) {
-    const t = step * 4 * RAD, pole = dark.map((x, i) => x * Math.cos(t) - across[i] / n * Math.sin(t)), one = across.map((x, i) => x / n * Math.cos(t) + dark[i] * Math.sin(t));
+  for (let step = 0; step < 8; step++) {
+    const t = step * 2 * RAD, pole = dark.map((x, i) => x * Math.cos(t) - across[i] / n * Math.sin(t)), one = across.map((x, i) => x / n * Math.cos(t) + dark[i] * Math.sin(t));
     const two = [pole[1] * one[2] - pole[2] * one[1], pole[2] * one[0] - pole[0] * one[2], pole[0] * one[1] - pole[1] * one[0]];
-    g.fillStyle = 'rgba(14,10,32,.16)'; g.beginPath(); if (dot(pole, at.up) < 0) { g.arc(E.x, E.y, E.r, 0, TAU); g.closePath(); }
+    g.fillStyle = 'rgba(14,10,32,.062)'; g.beginPath(); if (dot(pole, at.up) < 0) { g.arc(E.x, E.y, E.r, 0, TAU); g.closePath(); }
     let last = null;                                                          // the angle of the point before, if that was beyond the edge too
     for (let i = 0; i <= 120; i++) {
       const a = i / 120 * TAU, q = one.map((x, j) => x * Math.cos(a) + two[j] * Math.sin(a)), p = E.spot(q), now = p[3] ? null : E.angle(q);
@@ -60,12 +67,13 @@ function earth(v, at, E, d) {
     }
     g.fill('evenodd');
   }
+  if (close) close.lights(dark);
 }
 const onCanvas = (v, p) => p[2] > -.6 && p[0] > -20 && p[0] < v.W + 20 && p[1] > -20 && p[1] < v.H + 20;
 
 /** `small` leaves out cities and directions, for the little window on a card. */
 export function ride(v, { d, at, eye, near, sel, place, cities, bodies, small }) {
-  const { g } = v, L = lens(v, at, eye), E = globeBelow(at, L); earth(v, at, E, d);
+  const { g } = v, L = lens(v, at, eye), E = globeBelow(at, L); earth(v, at, L, E, d);
   for (const c of small ? [] : [place, ...cities]) {
     const home = c === place, p = E.spot(c.u); if (!p[3] || !onCanvas(v, p) || !home && (c.name === place.name || Math.hypot(p[0] - E.x, p[1] - E.y) > E.r - 8)) continue;
     if (home) { ring(g, p[0], p[1], 6); say(v, place.mine ? 'You' : place.name, p[0], p[1], 8, GOLD, 0); } else { g.fillStyle = SOFT; g.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); say(v, c.name, p[0], p[1], 2, SOFT, 5); }

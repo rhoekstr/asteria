@@ -20,8 +20,9 @@ export const LIVE = {
 const of = (S, s) => (LIVE[s.id] || S.pictures?.of?.[s.id] || []).filter(p => SOURCES[new URL(p.src).host]);
 
 const button = (go, text, how = '') => `<button class="${how}" data-go="pictures ${go}">${text}</button>`;
-const figure = (S, p) => `<figure>${S.lost.has(p.src) ? '<p class="soft">This picture did not load.</p>'
-  : `<img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${SOURCES[new URL(p.src).host].open ? ' crossorigin="anonymous"' : ''}>`}<figcaption><a href="${esc(p.page)}">${esc(p.title)}</a>. ${p.live || dated(p.date)}. <span>Credit: ${esc(p.credit)}</span></figcaption></figure>`;
+export const LOST = '<p class="soft">This picture did not load.</p>';
+const figure = (S, p) => `<figure>${S.lost.has(p.src) ? LOST
+  : `<img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${SOURCES[new URL(p.src).host].open ? ' crossorigin="anonymous"' : ''}>`}<figcaption><a href="${esc(p.page)}">${esc(p.title)}</a>. ${p.live || `Published ${dated(p.date)}`}. <span>Credit: ${esc(p.credit)}</span></figcaption></figure>`;
 /** The part of a card about pictures: a button, then the warning the first time, then the pictures. Nothing at all for a satellite without any. */
 export function shots(S, s) {
   const all = of(S, s); if (!all.length) return ''; const at = S.shots?.id === s.id ? S.shots.at : '';
@@ -33,6 +34,6 @@ export function shots(S, s) {
 /** What the buttons do. Give back what the card shows next. */
 export function press(store, go) {
   if (go === 'off') { allow(store, false); return ''; }
-  if (go === 'yes') allow(store, true);
+  if (go === 'yes') { allow(store, true); return 'open'; }                  // also in a browser that keeps nothing, and then it asks again next time
   return go === 'no' ? '' : allowed(store) ? 'open' : 'asking';
 }

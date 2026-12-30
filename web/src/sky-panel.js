@@ -2,7 +2,7 @@
 import { sunHeight } from './orbit.js';
 import { over } from './far.js';
 import { LAYERS } from './layers.js';
-import { cap, dir, when, whereabouts } from './words.js';
+import { cap, dir, esc, when, whereabouts } from './words.js';
 import { keyOf } from './things.js';
 import { SOURCE, card, evening, keep, some, toSky } from './panel.js';
 import { never } from './far-panel.js';
@@ -10,14 +10,15 @@ import { never } from './far-panel.js';
 const HIGH = 15, FEW = 6;                                                   // degrees up, so that most of a figure clears the trees
 /** The next moment that is dark enough for bright stars, up to a day ahead. */
 function dusk(S, d) { for (let t = d; t < d + 1; t += 1 / 144) if (sunHeight(S.place, t) < -8) return t; return null; }
-function upThen(S, d) {
-  const t = dusk(S, d), now = t !== null && t - d < .01; if (t === null) return '<p class="soft">The sky does not get dark enough today.</p>';
-  const list = S.figures.map(f => ({ f, l: now ? f : over(S.place, f.dir, t) })).filter(x => x.l.el > HIGH).sort((a, b) => b.l.el - a.l.el);
-  return `<h3>${now ? 'Constellations up now' : 'Constellations after dark'}</h3>` + some(S, keep(S, list.map(({ f, l }) => [keyOf(f), f.name, whereabouts(l)])), FEW, 'allFigures');
+/** Every constellation the picture shows now, the well placed ones first. */
+function upNow(S, d) {
+  const t = dusk(S, d), top = f => Math.max(...f.lines.flat().map(p => over(S.place, p, d).el)), list = S.figures.filter(f => top(f) > 0).sort((a, b) => (b.el > HIGH) - (a.el > HIGH) || b.el - a.el);
+  return `<h3>In the picture now</h3>` + (t === null ? '<p class="soft">The sky does not get dark enough to see them today.</p>' : t - d > .01 ? `<p class="soft">It is too light to see them. It gets dark enough ${esc(when(t))}, and each card says where to look then.</p>` : '')
+    + some(S, keep(S, list.map(f => [keyOf(f), f.name, f.el > 0 ? whereabouts(f) : 'partly up'])), FEW, 'allFigures');
 }
 /** One layer at a time. Pressing the one that is on takes it off. */
-export const layers = (S, d) => `<h3>Draw on the sky</h3><div class="chips" role="group" aria-label="Draw on the sky">${Object.entries(LAYERS).map(([k, l]) => `<button data-go="layer ${k}" aria-pressed="${S.layer === k}">${l.short}</button>`).join('')}</div>`
-  + (S.layer ? `<p class="soft">${LAYERS[S.layer].text}</p>` : '') + (S.layer === 'c' ? upThen(S, d) : '');
+export const layers = (S, d) => `<h3>Draw on the sky</h3><div class="chips" role="group" aria-label="Draw on the sky">${Object.entries(LAYERS).filter(([k]) => k !== 'c' || S.figures.length).map(([k, l]) => `<button data-go="layer ${k}" aria-pressed="${S.layer === k}">${l.short}</button>`).join('')}</div>`
+  + (S.layer ? `<p class="soft">${LAYERS[S.layer].text}</p>` : '') + (S.layer === 'c' ? upNow(S, d) : '');
 
 export function figureCard(S, d, f) {
   const { found: ev, dark } = evening(S, f, d);

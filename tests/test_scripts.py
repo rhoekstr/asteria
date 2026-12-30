@@ -111,7 +111,7 @@ class Refresh(Copy):
         self.assertEqual(self.asked, [])
 
 
-def article(title, src, credit="NASA, ESA", alt="A galaxy", caption="", day="Tue, 15 Dec 2026 10:00:00 +0000"):
+def article(title, src, credit="NASA, ESA", alt="A spiral galaxy", caption="", day="Tue, 15 Dec 2026 10:00:00 +0000"):
     return (f"<item><title>{title}</title><link>https://science.nasa.gov/x/</link><pubDate>{day}</pubDate><content><figure><img src=\"{src}?w=9&amp;h=9\" alt=\"{alt}\"></figure>"
             f"<figcaption>{caption}<div class=\"hds-credits\">{credit}</div></figcaption></content></item>")
 
@@ -132,6 +132,12 @@ class Pictures(Copy):
             self.assertEqual(self.pick("T", self.ours, **more), [], more)
         for src in ("https://example.com/missions/hubble/a.jpg", pics.HOST + "missions/other/a.jpg", pics.HOST + "missions/hubble/a_20140906.jpg"):
             self.assertEqual(self.pick("T", src), [], src)
+
+    def test_odd_articles_do_no_harm(self):
+        self.assertEqual(self.pick("<![CDATA[Two galaxies]]>", self.ours, credit="Credit: NASA")[0]["title"], "Two galaxies")
+        self.assertEqual(self.pick("T", self.ours, credit="Credit: NASA")[0]["credit"], "NASA")
+        for args, more in ((("", self.ours), {}), (("T", self.ours), {"alt": "Stars"}), (("T", self.ours), {"day": "some day"}), (("T", self.ours), {"credit": "NASA " * 40 + "; Radio: LOFAR"})):
+            self.assertEqual(self.pick(*args, **more), [], (args, more))
 
     def run_it(self, fetch):
         with mock.patch.object(pics, "FILE", self.dir / "pictures.json"), mock.patch.object(pics, "fetch", fetch), mock.patch.object(pics.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):

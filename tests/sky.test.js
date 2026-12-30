@@ -6,7 +6,7 @@ const info = json('web/data/constellations.json'), all = figures(info), sky = js
 const d = toDays(Date.parse('2026-12-30T01:00:00Z')), place = makePlace(40.7, -74, 'x');
 /** A canvas that writes down what is drawn. */
 function board() { const colors = []; const g = new Proxy({ colors }, { get: (t, k) => k in t ? t[k] : () => ({ addColorStop() {} }), set: (t, k, x) => { if (k === 'strokeStyle') colors.push(x); t[k] = x; return true; } }); return { g, marks: [], labels: [] }; }
-const paint = (layer, sel) => { const v = board(); overlay(v, { layer, figures: all, sel, place, d, at: (az, el) => [az, el], X: 0, Y: 0, R: 200, small: 1 }); return v; };
+const paint = (layer, sel) => { const v = board(); overlay(v, { layer, figures: all, sel, place, d, at: (az, el) => [az, el], X: 0, Y: 0, R: 300, small: 1, sunEl: -30 }); return v; };
 
 test('every figure has a meaning, a story and lines between real stars', () => {
   assert.equal(all.length, 33); const lights = [...named.map(s => s.dir), ...sky.bright.map(([ra, dec]) => unit(dec, ra)), ...all.flatMap(f => f.dots.map(s => s.dir))];

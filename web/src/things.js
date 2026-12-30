@@ -36,18 +36,21 @@ const ALSO = {
   'Ursa Major': 'big dipper, plough, great bear', 'Ursa Minor': 'little dipper, little bear', Crux: 'southern cross', Cygnus: 'northern cross', Boötes: 'bootes', Sagittarius: 'teapot', Scorpius: 'scorpio', Capricornus: 'capricorn',
   'Milky Way': 'the milky way', Andromeda: 'andromeda galaxy, m31', Triangulum: 'triangulum galaxy, m33', 'Large Magellanic Cloud': 'lmc', 'Small Magellanic Cloud': 'smc',
 };
+const ZODIAC = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpius', 'Sagittarius', 'Capricornus', 'Aquarius', 'Pisces'];
+/** What a thing is, in a word, for the results of a search. */
+export const sort = x => x.figure ? 'constellation' : x.mm ? 'satellite' : x.galaxy ? 'galaxy' : x.cluster ? 'star cluster' : x.cloud ? 'cloud of gas' : x.ly ? 'star' : { planet: 'planet', dwarf: 'dwarf planet', small: 'small world', moon: 'moon', probe: 'space probe', belt: 'belt' }[x.group] || '';
 /** Anything whose name has these letters in it, an exact match first, then ones that start with them. Balloons only have serial numbers. */
 export function search(S, typed) {
-  const bare = t => t.toLowerCase().replace(/['’]/g, ''), q = bare(typed), also = x => ALSO[x.mm ? x.id : x.name];       // a phone types a curly apostrophe
+  const bare = t => t.toLowerCase().replace(/['’]/g, ''), q = bare(typed), also = x => x.figure ? [ALSO[x.name], 'constellation', ZODIAC.includes(x.name) && 'zodiac'].filter(Boolean).join(', ') : ALSO[x.mm ? x.id : x.name];       // a phone types a curly apostrophe
   const has = x => bare(nameOf(x)).includes(q) || x.mm && bare(x.name).includes(q) || also(x)?.includes(q), first = x => bare(nameOf(x)) === q ? -1 : bare(nameOf(x)).startsWith(q) || also(x)?.startsWith(q) ? 0 : 1;
-  return [...S.bodies, ...S.far, ...S.figures, ...S.crowd || S.sats].filter(has).sort((a, b) => first(a) - first(b));
+  return [...S.bodies, ...S.figures, ...S.far, ...S.crowd || S.sats].filter(has).sort((a, b) => first(a) - first(b));
 }
 /** Where to go from here: a few others, each with the reason. `why` takes the time, because distances change. */
 export function next(S, x, d, mine) {
   if (typeOf(x) === 'sat') return onward(S.sats, x, d, S.seen, mine);
   if (x.figure) {
     const [, ...near] = [...S.figures].sort((a, b) => dot(b.dir, x.dir) - dot(a.dir, x.dir));
-    return [...x.stars.map(n => S.far.find(b => b.name === n)).filter(Boolean).map(item => ({ item, why: () => item.galaxy ? 'a galaxy in it' : item.cloud ? 'a cloud in it' : 'a star in it' })), ...near.slice(0, 2).map(item => ({ item, why: () => 'beside it in the sky' }))];
+    return [...x.stars.map(n => S.far.find(b => b.name === n)).filter(Boolean).map(item => ({ item, why: () => item.name === 'Sagittarius A*' ? 'the black hole in it' : item.galaxy ? 'a galaxy in it' : item.cloud ? 'a cloud in it' : item.cluster ? 'a cluster of stars in it' : 'a star in it' })), ...near.slice(0, 2).map(item => ({ item, why: () => 'beside it in the sky' }))];
   }
   if (x.ly) return around(S, x).map(({ o, ly }) => ({ item: o, why: () => ly ? `${lightYears(ly)} from it` : x.shape === 'hole' ? 'the galaxy around it' : 'in the middle of it' }));
   if (typeOf(x) === 'balloon') return nearest(x, S.balloons.balloons.filter(b => b.id !== x.id)).slice(0, 2).map(item => ({ item, why: () => `${num(milesBetween(x, item))} miles from it` }));

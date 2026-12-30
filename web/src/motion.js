@@ -24,7 +24,8 @@ export function step(S, now, dt, aim, pace = 0) {
   S.speed += (1 - (S.speed || 0)) * Math.min(1, dt);                       // ease in
   if (faraway(S.view)) { S.sun.yaw += DRIFT * S.speed * dt; return; }
   if ('gp'.includes(S.topic || '-')) {                                      // these have lines to the person, so stay near them
-    S.sway = (S.sway || 0) + dt; follow(S.cam, { lat: S.cam.lat, lon: S.place.lon + SWAY * Math.sin(S.sway * .12) }, Math.min(1, dt * .8)); return;
+    if (S.touched > 0 && S.swayed !== S.touched) { S.swayed = S.touched; S.middle = S.cam.lon; S.sway = 0; }      // or near the side they turned it to
+    S.sway = (S.sway || 0) + dt; follow(S.cam, { lat: S.cam.lat, lon: (S.touched > 0 ? S.middle : S.place.lon) + SWAY * Math.sin(S.sway * .12) }, Math.min(1, dt * .8)); return;
   }
   S.cam.lon -= TURN * S.speed * dt;                                         // the way Earth turns, seen from outside
 }
