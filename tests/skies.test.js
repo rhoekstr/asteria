@@ -1,7 +1,7 @@
 /* The sky of other worlds: checked against NASA/JPL Horizons, and for every world that can be stood on. */
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { json } from './helpers.js'; import * as stand from '../web/src/stand.js'; import { people } from '../web/src/system.js'; import { dot, toDays } from '../web/src/orbit.js';
-import { FIRST, clear, looks, standing } from '../web/src/stand-panel.js'; import { spotsOf } from '../web/src/draw-visit.js'; import { facing } from '../web/src/draw-stand.js'; import { lens } from '../web/src/draw-ride.js';
+import { FIRST, clear, looks, standing } from '../web/src/stand-panel.js'; import { spotsOf } from '../web/src/draw-visit.js'; import { facing } from '../web/src/draw-stand.js'; import { HALF, lens } from '../web/src/draw-ride.js';
 const S = { bodies: people(json('web/data/bodies.json')), solar: json('web/data/solar.json'), skies: json('web/data/skies.json'), spots: json('web/data/spots.json').map(x => ({ ...x, spot: true })) }, R = Math.PI / 180;
 const named = n => S.bodies.find(b => b.name === n), over = (n, d, more = {}) => stand.skyFrom(S, { world: named(n), ...stand.usual(S, named(n)), ...more }, d), of = (sky, n) => sky.all.find(t => t.b.name === n), worlds = S.bodies.filter(b => clear(S, b));
 
@@ -37,6 +37,9 @@ test('a moon has its north on the same side as its planet, and Charon shares the
 test('the words are true at every place that can be stood on', () => {
   for (const x of S.spots.filter(x => clear(S, x))) { const world = named(x.world), at = { world, name: x.name, lat: x.lat, lon: x.lon }, main = S.skies[x.world].main || world.of, page = standing({ ...S, stood: at, row: [], next: [] }, 3); if (!main) continue; assert.equal(/never rises here|never comes up/.test(page), !stand.everUp(S, at, main), x.name); }
   const away = S.spots.filter(x => clear(S, x) && /never/.test(standing({ ...S, stood: { ...x, world: named(x.world) }, row: [] }, 3).match(/<p>.*?<\/p>/)[0])).map(x => x.name); for (const n of ['Tsiolkovskiy', 'Sputnik Planitia', 'Korolev Crater']) assert.ok(away.includes(n), n); assert.ok(!away.includes('Tycho'));
+});
+test('from a moon with its planet up, the ground is in the opening picture', () => {
+  for (const n of ['Moon', 'Callisto', 'Iapetus', 'Ganymede', 'Titan', 'Pluto']) { const { pitch, zoom } = facing(stand.skyFrom(S, { world: named(n), ...stand.usual(S, named(n)) }, 1)); assert.ok(zoom === 1 || zoom * Math.tan(pitch * Math.PI / 360) <= .7 * Math.tan(HALF * Math.PI / 360) + 1e-9, n); }
 });
 test('from Pluto the picture opens on Charon, which hangs there', () => {
   for (const d of [0, 2, 4]) { const sky = stand.skyFrom(S, { world: named('Pluto'), ...stand.usual(S, named('Pluto')) }, d), c = of(sky, 'Charon'), eye = facing(sky); assert.ok(Math.abs((c.az - eye.yaw + 540) % 360 - 180) < 1, `day ${d}`); }

@@ -6,7 +6,7 @@ import { colorOf } from './browse.js';
 import { chosenOne, INK, SOFT, GOLD, disc, ring, say, room, ground, outline, put } from './draw.js';
 import { details } from './draw-ground.js';
 import { ICE, inside, landscape, terrain } from './terrain.js';
-const SEA = '#241e4a', LAND = '#463e7a', SHALLOW = '#3f3a80', EDGE = '#8d83cf', HALF = 50;       // half the narrow side of the picture, in degrees
+const SEA = '#241e4a', LAND = '#463e7a', SHALLOW = '#3f3a80', EDGE = '#8d83cf'; export const HALF = 50;       // half the narrow side of the picture, in degrees
 /** Lines every 10 degrees, so that the ground can be seen to move even over open sea. */
 const GRID = [], along = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i));
 for (let lat = -80; lat <= 80; lat += 10) GRID.push(along(90, i => unit(lat, i * 4)));

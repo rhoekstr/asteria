@@ -94,7 +94,7 @@ function setView(name, focus = true, zoomed = false) {
   if (name === 'stand' && !going) { S.auto = true; S.playing = !S.still && !S.calm && !S.resting; }            // a sky like this is worth watching, and nothing in it moves fast enough to see
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.view === (name === 'stand' ? 'ride' : name));
   r.min = -span; r.max = span; r.step = far ? 1440 : Math.max(1, Math.round(span / 720)); r.value = S.offset; r.setAttribute('aria-label', far ? 'Move time, one year either way' : name === 'stand' ? 'Move time' : 'Move time, 12 hours either way');
-  $('time').hidden = map; $('time').classList.toggle('timeless', still); $('clock').hidden = $('slide').hidden = still; $('point').hidden = name !== 'sky' || !S.canPoint; measure(); scale.arrive(S, from, FAR[name]?.near() ?? rest(), zoomed);
+  $('time').hidden = map; $('place').hidden = name === 'stand'; $('time').classList.toggle('timeless', still); $('clock').hidden = $('slide').hidden = still; $('point').hidden = name !== 'sky' || !S.canPoint; measure(); scale.arrive(S, from, FAR[name]?.near() ?? rest(), zoomed);
   const home = { lon: S.place.lon, lat: Math.max(-60, Math.min(60, S.place.lat)) - (name === 'globe' ? 12 * Math.sign(S.place.lat) : 0) }; S.fly = mapped ? home : null; if (!mapped) Object.assign(S.cam, home); S.touched = -1e9;
   if (map) getBalloons(focus ? 0 : 1200); if (far) { needBelt(); needJourneys(); }
   if (name === 'stand') { S.eye = sky.facing(land.skyFrom(S, S.stood, time())); S.seen.add(S.stood.world.name); }

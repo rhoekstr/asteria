@@ -1,7 +1,7 @@
 /* The view from the ground of another world: its sky, with everything as wide as it would really look, and a skyline. */
 import { DUSK, INK, SOFT, disc, glow, put, ring, say, shade } from './draw.js';
 import { sketch } from './craft.js';
-import { lens } from './draw-ride.js';
+import { HALF, lens } from './draw-ride.js';
 import { level } from './far.js';
 import { RAD, TAU, dot } from './orbit.js';
 import { portrait } from './portrait.js';
@@ -18,7 +18,9 @@ export const HIGH = 78, LOW = -14;
 /** Where to look first: at the planet from one of its moons, and from a planet to the south, where the moons go by. A planet that looks small is brought closer. */
 export function facing(sky, name) {
   const one = name && name !== sky.home?.name && sky.all.find(x => x.b.name === name); if (one) return { yaw: one.az, pitch: between(LOW, Math.max(14, one.el - 8), HIGH), zoom: 1 };       // someone skipped ahead to see this
-  const t = sky.all.find(x => x.b === sky.home) || sky.all.find(x => x.b.of && x.half > 1 && x.el > 0); if (!t || !risen(t)) return { yaw: sky.lat < 0 ? 0 : 180, pitch: 26, zoom: 1 }; const zoom = between(1, 9 / t.half / 2, 2.2); return { yaw: t.az, pitch: between(8, t.el - 8 / zoom, 50), zoom };
+  const t = sky.all.find(x => x.b === sky.home) || sky.all.find(x => x.b.of && x.half > 1 && x.el > 0); if (!t || !risen(t)) return { yaw: sky.lat < 0 ? 0 : 180, pitch: 26, zoom: 1 }; let zoom = between(1, 9 / t.half / 2, 2.2), pitch;
+  while ((pitch = between(8, t.el - 8 / zoom, 50), zoom > 1) && zoom * Math.tan(pitch * RAD / 2) > .7 * Math.tan(HALF * RAD / 2)) zoom = Math.max(1, zoom - .05);       // not so close that the ground is out of the picture
+  return { yaw: t.az, pitch, zoom };
 }
 
 /** A direction from the ground, by the compass and by height. */
@@ -75,7 +77,7 @@ function landOf(world, cloud) {
   const land = { hill: (az, k) => waves.reduce((n, [f, p, a]) => n + a * Math.sin(az * RAD * f + p * k), 0), pits: Array.from({ length: cloud ? 0 : 34 }, () => [r() * 360, -4 - 26 * r() ** 1.3, .8 + 2.6 * r()]) }; lands.set(world.name, land); return land;
 }
 function ground(v, sky, L, look, eye) {
-  const { g } = v, cloud = look.floor === 'cloud', land = landOf(sky.world, cloud), light = between(.16, .3 + sky.sun / 40, .72), own = mix(DARK, rgb(sky.world.color), light), far = v.W * 4;
+  const { g } = v, cloud = look.floor === 'cloud', land = landOf(sky.world, cloud), light = between(.25, .3 + sky.sun / 40, .72), own = mix(DARK, rgb(sky.world.color), light), far = v.W * 4;
   const layer = (el, tall, k, color) => { g.fillStyle = css(color); g.beginPath(); let p, first; for (let a = -140; a <= 140; a += 2) { const az = eye.yaw + a; p = L.to(toward(sky, az, el + tall * land.hill(az, k))); first ||= p; g.lineTo(p[0], p[1]); } g.lineTo(far, p[1]); g.lineTo(far, far); g.lineTo(-far, far); g.lineTo(-far, first[1]); g.fill(); };
   if (cloud) [[.2, .35, 1, 0], [-3, .5, 2, .16], [-7.5, .8, 3, .3], [-14, 1.2, 4, .44]].forEach(([el, tall, k, dim]) => layer(el, tall, k, mix(own, DARK, dim)));
   else {
