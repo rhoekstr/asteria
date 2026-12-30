@@ -4,7 +4,7 @@ import { over, spread, tilted } from './far.js';
 import { GOLD, SOFT, disc, glow, say } from './draw.js';
 
 export const LAYERS = {
-  c: { short: 'Constellations', text: 'Tap one, or choose it below, for its story and when to look for it. Everyone draws the lines a little differently, and these are ours. The satellites are put away while it is on.' },
+  c: { short: 'Constellations', text: 'Tap one, or choose it below, for its story and when to look for it. Everyone draws the lines a little differently, and these are ours. The satellites are put away to make room. Press Satellites to bring them back.' },
   m: { short: 'Milky Way', text: 'The soft band is our own galaxy, seen from inside. You need a dark place, far from city lights. It is widest toward its middle, in Sagittarius.' },
   e: { short: 'Path of the planets', text: 'The Sun, the Moon and all the planets stay close to this line, because they circle in nearly the same flat plane. A bright light on it that does not twinkle is most likely a planet.' },
 };

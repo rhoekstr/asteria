@@ -14,14 +14,14 @@ import { start as sunStart } from './camera.js';
 import * as solar from './draw-solar.js';
 import * as starry from './draw-stars.js';
 import * as galaxy from './draw-galaxies.js';
-import { LAYERS, figures, overlay } from './layers.js';
+import { LAYERS, figures, overlay } from './layers.js'; import { paths } from './paths.js'; import { TYPES, everything, flip, makeRoom } from './shown.js';
 import { dots, galaxies, rise, stars } from './far.js';
 import { people, move as moveBodies, groupOf, moonsOf, round } from './system.js';
 import * as scale from './scale.js';
 import * as split from './split.js';
 import { WIDE } from './scale.js';
 import { TOPICS, chosen, narrowed, noFilter } from './browse.js';
-import { find, fits, homeOf, keyOf, nameOf, next, pick, search, sort, surprise, typeOf } from './things.js';
+import { find, fits, homeOf, inSky, keyOf, nameOf, next, pick, search, sort, surprise, typeOf } from './things.js';
 import { loadBelt, loadCore, loadCrowd, loadJourneys, loadSample } from './data.js';
 import { evening, render, towns } from './panel.js';
 import * as pictures from './pictures.js';
@@ -37,7 +37,7 @@ const S = {
   view: 'globe', topic: null, sel: null, from: null, row: [], filter: noFilter(), next: [], seen: new Set(), all: false,
   ride: null, around: { near: [], beside: [] }, show: 'all', eye: { yaw: 0, pitch: -10, zoom: 1 }, hold: calm, stopped: null, near: [], handled: -1e9, at: -1, canPoint: compass.able(), aim: null, pointing: '', choosing: false, locating: null,
   offset: 0, playing: false, still: calm || store.get('asteria still') === 'yes', calm, touched: -1e9, gripped: false, zoomedAt: -1e9, held: false, speed: 0,
-  face: 180, sun: sunStart(), group: 'planet', belt: null, over: null, fly: null, cam: { lat: 20, lon: 0, zoom: WIDE }, zoomTo: WIDE, balloons: null, crowd: null, crowdFailed: false, bodies: [], layer: null, figures: [], shots: null, lost: new Set(),
+  face: 180, sun: sunStart(), group: 'planet', belt: null, over: null, fly: null, cam: { lat: 20, lon: 0, zoom: WIDE }, zoomTo: WIDE, balloons: null, crowd: null, crowdFailed: false, bodies: [], layer: null, dome: everything(), figures: [], shots: null, lost: new Set(),
 };
 const v = { g: canvas.getContext('2d'), W: 0, H: 0, dpr: 1, foot: 0, head: 0, marks: [], labels: [] };
 /** The moment on show. Riding moves fast enough to notice, so there the pause button holds it still, and lets it go again. */
@@ -178,8 +178,8 @@ async function setTopic(k) {
   } else { show(true); mark(); }
   if (k === 'a') { await needCrowd(); if (S.topic === 'a') { show(); say(S.crowdFailed ? 'The full list did not load.' : 'Every satellite is showing.'); } }
 }
-/** The constellations take the place of the satellites in Sky, so someone who chooses among satellites gets them back. */
-function bringBack() { if (S.view === 'sky' && S.layer === 'c') S.layer = null; }
+/** Someone who chooses among satellites wants to see them, so bring them back if they are switched off in Sky. */
+function bringBack() { if (S.view === 'sky' && S.dome.hidden.has('s')) flip(S.dome, 's'); }
 function sifted() { bringBack(); S.all = false; S.picked = null; if (!S.sel) S.zoomTo = rest(); if (!S.sel) { show(); say($('count')?.textContent || ''); } }
 
 // ── Riding along ──
@@ -270,8 +270,10 @@ const ACTIONS = {
   all: which => { const rows = () => [...panel.querySelectorAll('li button')], had = rows().map(b => b.dataset.go); S[which || 'all'] = true; if ($('towns')) $('towns').innerHTML = towns(S, $('town').value); else show(); rows().find((b, i) => b.dataset.go !== had[i])?.focus(); },
   where: () => $('place').click(),
   place: async name => { await leaveChoosing(); setPlace(place.fromCity(S.places.find(p => p.name === name))); setView(S.view); },
+  type: k => { const on = flip(S.dome, k); show(); mark(); say(`${TYPES[k]} ${on ? 'showing' : 'hidden'}.`); },
+  paths: () => { S.dome.paths = !S.dome.paths; show(); mark(); say(S.dome.paths ? 'Paths showing.' : 'Paths hidden.'); },
   layer: k => {
-    S.layer = S.layer === k ? null : k; S.allFigures = false; if (S.layer) split.need('picture'); show(); mark(); say(S.layer ? LAYERS[k].text : 'Nothing extra is drawn.');
+    S.layer = S.layer === k ? null : k; makeRoom(S.dome, S.layer === 'c'); S.allFigures = false; if (S.layer) split.need('picture'); show(); mark(); say(S.layer ? LAYERS[k].text : 'Nothing extra is drawn.');
     const r = canvas.getBoundingClientRect(); if (S.layer && r.bottom - Math.max(0, r.top) < r.height * .7) canvas.scrollIntoView({ block: 'start', behavior: S.calm ? 'auto' : 'smooth' });      // on a phone, bring back the picture that just changed
   },
   pictures: go => { if (go === 'see') S.lost.clear(); S.shots = { id: S.sel.id, at: pictures.press(store, go) }; show(); ($('shots')?.querySelector('[tabindex]') || $('shots')?.querySelector('button'))?.focus({ preventScroll: go !== 'off' }); if (go === 'see') $('shots')?.scrollIntoView({ block: 'nearest' }); },
@@ -383,8 +385,8 @@ const PICTURES = {
     drawRide(v, { d, at, eye: S.eye, near, sel: S.sel, place: S.place, cities: S.places, bodies: lights(at, d) });
   },
   sky(d) {
-    moveBodies(S, d); rise(S, d); const list = S.layer === 'c' ? [] : chosen(S, d);      // the figures take the place of the satellites, so the picture stays calm
-    draw.skyDome(v, { d, face: S.face, place: S.place, sats: S.sel?.mm && !list.includes(S.sel) ? [...list, S.sel] : list, bodies: S.bodies, stars: S.stars, galaxies: S.galaxies, dots: S.dots.bright, sel: S.sel, sunEl: sunHeight(S.place, d), aim: S.aim, quiet: S.layer === 'c', overlay: how => overlay(v, { ...how, layer: S.layer, figures: S.figures, sel: S.sel, place: S.place, d }) }); caption();
+    moveBodies(S, d); rise(S, d); const { hidden } = S.dome, up = hidden.has('s') ? [] : chosen(S, d), sats = S.sel?.mm && !up.includes(S.sel) ? [...up, S.sel] : up;
+    draw.skyDome(v, { d, face: S.face, place: S.place, sats, hidden, bodies: S.bodies, stars: S.stars, galaxies: S.galaxies, dots: S.dots.bright, sel: S.sel, sunEl: sunHeight(S.place, d), aim: S.aim, quiet: S.layer === 'c', overlay: how => { overlay(v, { ...how, layer: S.layer, figures: S.figures, sel: S.sel, place: S.place, d }); if (S.dome.paths) paths(v, { ...how, place: S.place, d, sats: up.filter(s => s !== S.sel), bodies: S.bodies.filter(b => inSky(b) && b.name !== 'Neptune' && b.el > 0 && !hidden.has(b.name === 'Sun' || b.name === 'Moon' ? 'm' : 'p')) }); } }); caption();
   },
   balloons(d) {
     const P = draw.projector(v, S.cam), B = S.balloons; draw.earth(v, P, d, { borders: true, night: false }); draw.here(v, P, S.place);

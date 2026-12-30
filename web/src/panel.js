@@ -13,7 +13,7 @@ import { inSky, keyOf, nameOf, typeOf } from './things.js';
 import { far as apart, groupOf, moonsOf, round } from './system.js';
 import * as ride from './ride.js'; import { soon } from './ahead.js';
 import { farCard, galaxyList, starList } from './far-panel.js';
-import { figureCard, layers } from './sky-panel.js';
+import { figureCard, layers, types } from './sky-panel.js'; import { bodyAt } from './paths.js'; import { showing } from './shown.js';
 import { shots } from './pictures.js';
 
 export const list = items => `<ul>${items.map(([key, name, note]) => `<li><button data-go="${esc(key)}">${esc(name)}<span>${esc(note ?? '')}</span></button></li>`).join('')}</ul>`;
@@ -108,15 +108,15 @@ const views = {
       + `<small>Positions here can be ten miles off or more. Two dots that meet are not a near miss.</small>`;
   },
   sky(S, d) {
-    const sun = sunHeight(S.place, d), dark = sun < -6, sights = nextSights(S, d), see = easy(S, d, dark), named = see.map(x => x[0]), far = dark ? shining(S, sun) : later(S, d);
-    const also = S.bodies.filter(b => inSky(b) && b.name !== 'Neptune' && b.el > 0 && !named.includes(keyOf(b))).map(b => [keyOf(b), b.name, whereabouts(b)]);
-    return head(sun > 0 ? 'The Sun is up' : sun > -14 ? 'Good light for spotting' : 'Your sky in the dark') + `<p>${sun > 0 ? 'The picture shows what is above you now, but the sky is too bright to see most of it.' : sun > -14 ? 'It is dim down here while satellites still catch the sun.' : `Low satellites are mostly in Earth’s shadow.${see.length ? ' The planets and bright stars are easier.' : ''}`}</p>` + GUESSED(S) + layers(S, d)
+    const sun = sunHeight(S.place, d), dark = sun < -6, mine = list => showing(S.dome, list), sats = !S.dome.hidden.has('s'), sights = sats ? nextSights(S, d) : [], see = mine(easy(S, d, dark)), named = see.map(x => x[0]), far = mine(dark ? shining(S, sun) : later(S, d));
+    const also = mine(S.bodies.filter(b => inSky(b) && b.name !== 'Neptune' && b.el > 0 && !named.includes(keyOf(b))).map(b => [keyOf(b), b.name, whereabouts(b)]));
+    return head(sun > 0 ? 'The Sun is up' : sun > -14 ? 'Good light for spotting' : 'Your sky in the dark') + `<p>${sun > 0 ? 'The picture shows what is above you now, but the sky is too bright to see most of it.' : sun > -14 ? 'It is dim down here while satellites still catch the sun.' : `Low satellites are mostly in Earth’s shadow.${see.length ? ' The planets and bright stars are easier.' : ''}`}</p>` + GUESSED(S) + types(S) + layers(S, d)
       + `<p class="soft">${S.canPoint ? 'Tap Point my phone and the picture turns as you do, or drag it' : 'Drag the sky, or use the arrow keys,'} until it matches the way you are facing.</p>`
       + (see.length ? `<h3>${dark ? 'Easy to see' : 'Easy to see after dark'}</h3>` + list(keep(S, see)) : '')
       + (far.length ? `<h3>${!dark ? 'Bright stars after dark' : far.some(x => x[0].startsWith('galaxy')) ? 'Stars and galaxies up now' : 'Bright stars up now'}</h3>` + some(S, keep(S, far), FEW, 'allStars') : '')
       + (sights.length ? `<h3>Coming up</h3>` + list(keep(S, sights.map(x => ['sat ' + x.s.id, x.s.title, when(x.e.see)]))) : '')
       + (also.length ? `<h3>${see.length || sights.length ? 'Also up' : 'Up'} there now</h3>` + list(keep(S, also)) : '')
-      + `<h3>Satellites up there now</h3>` + kinds(S) + (S.topic ? about(S, d, TOPICS[S.topic]) : '') + (S.topic === 'a' && !S.crowd ? '' : sift(S, d) + satList(S, chosen(S, d), 8, s => whereabouts(where(S, s, d))) + FIND) + SOURCE(TOPICS[S.topic]);
+      + (sats ? `<h3>Satellites up there now</h3>` + kinds(S) + (S.topic ? about(S, d, TOPICS[S.topic]) : '') + (S.topic === 'a' && !S.crowd ? '' : sift(S, d) + satList(S, chosen(S, d), 8, s => whereabouts(where(S, s, d))) + FIND) : FIND) + SOURCE(TOPICS[S.topic]);
   },
   balloons: S => S.air.page(S), stars: starList, galaxies: galaxyList,
   solar(S) {
@@ -175,13 +175,12 @@ function satCard(S, d, s) {
   also: home && S.view === 'globe' ? [['topic ' + home, TOPICS[home].title, 'the whole group']] : [],
   after: (riding ? '' : `<p class="more">${SURPRISE}</p>`) + SOURCE(s.text ? s : topics.includes('f') ? null : s.kind === 's' ? STARLINK : TOPICS[[...topics].find(k => TOPICS[k]?.source)]) });
 }
-const planetAt = (S, name, t) => { const E = deep.planet('Earth', t), v = name === 'Moon' ? deep.moon(t) : deep.planet(name, t).map((x, i) => x - E[i]); return look(S.place, toGround(deep.sky(v), turn(t))); };
 /** The first dark moment in the next day when a planet, the Moon or a star is well up. `dark` says whether it gets dark enough at all. */
 export function evening(S, b, d) {
   const { name, dir } = b, limit = dir ? night(b) : { Moon: -1, Venus: -4, Jupiter: -4 }[name] ?? -8; let dark = false;
   for (let t = d; t < d + 1; t += 1 / 144) {
     if (sunHeight(S.place, t) > limit) continue; dark = true;
-    const l = dir ? over(S.place, dir, t) : planetAt(S, name, t);
+    const l = dir ? over(S.place, dir, t) : bodyAt(S.place, name, t);
     if (l.el > 10) return { dark, found: { t, ...l } };
   }
   return { dark, found: null };

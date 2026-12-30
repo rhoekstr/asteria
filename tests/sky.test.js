@@ -1,7 +1,7 @@
 /* The layers that can be drawn over your sky: the constellations, the Milky Way and the path of the planets. */
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { json } from './helpers.js'; import * as b from './browser.js';
-import { figures, overlay } from '../web/src/layers.js'; import { over, spread, tilted, stars } from '../web/src/far.js'; import { dot, makePlace, toDays, unit } from '../web/src/orbit.js';
+import { text, json } from './helpers.js'; import * as b from './browser.js';
+import { figures, overlay } from '../web/src/layers.js'; import { rows } from '../web/src/data.js'; import { bodyAt, headings, led } from '../web/src/paths.js'; import { everything, flip, makeRoom, showing } from '../web/src/shown.js'; import { over, spread, tilted, stars } from '../web/src/far.js'; import { dot, look, makePlace, position, toDays, toGround, turn, unit } from '../web/src/orbit.js';
 const info = json('web/data/constellations.json'), all = figures(info), sky = json('web/data/stars.json'), named = stars(sky.stars), apart = (p, q) => Math.acos(Math.min(1, dot(p, q))) * 180 / Math.PI;
 const d = toDays(Date.parse('2026-12-30T01:00:00Z')), place = makePlace(40.7, -74, 'x');
 /** A canvas that writes down what is drawn. */
@@ -36,4 +36,23 @@ test('one layer at a time, from the panel, and a second press takes it off', asy
 test('a constellation has a card, an address and a way back', async () => {
   await b.press('layer c'); const list = b.title(), go = b.buttons('figure ')[0]; await b.press(go); assert.equal(b.title(), go.slice(7)); assert.equal(decodeURIComponent(location.hash), `#sky//${go.replace(' ', ':')}`); assert.match(b.html(), /Look for it/); assert.match(b.html(), /Source: /); b.frames(3);
   await b.press('step 1'); assert.notEqual(b.title(), go.slice(7)); await b.press('back'); assert.equal(b.title(), list); assert.ok(b.has('layer c')); assert.deepEqual(b.bad, []);
+});
+test('each type can be switched off and on, and the lists follow the picture', async () => {
+  await b.open('#sky'); if (b.html().includes('data-go="layer c" aria-pressed="true"')) await b.press('layer c'); const on = k => b.html().includes(`data-go="${k}" aria-pressed="true"`); for (const k of ['s', 'p', 'm', 't']) assert.ok(on(`type ${k}`), k); assert.ok(!on('paths'));
+  assert.ok(b.buttons('sat ').length); await b.press('type s'); assert.ok(!on('type s')); assert.equal(b.buttons('sat ').length, 0); b.frames(3); await b.press('type s'); assert.ok(b.buttons('sat ').length);
+  for (const k of ['p', 'm', 't']) await b.press(`type ${k}`); assert.equal(b.buttons('body ').length + b.buttons('star ').length + b.buttons('galaxy ').length, 0); b.frames(3); await b.press('paths'); assert.ok(on('paths')); b.frames(3);
+  for (const k of ['p', 'm', 't']) await b.press(`type ${k}`); b.frames(3); await b.press('paths'); assert.ok(!on('paths')); assert.deepEqual(b.bad, []);
+});
+test('the constellations put the satellites away, and give them back unless someone had switched them off', () => {
+  const sky = everything(); makeRoom(sky, true); assert.ok(sky.hidden.has('s')); makeRoom(sky, false); assert.ok(!sky.hidden.has('s'));
+  flip(sky, 's'); makeRoom(sky, true); makeRoom(sky, false); assert.ok(sky.hidden.has('s')); flip(sky, 's');
+  makeRoom(sky, true); assert.ok(flip(sky, 's')); makeRoom(sky, false); assert.ok(!sky.hidden.has('s'));
+  assert.deepEqual(showing({ hidden: new Set('ptm') }, [['sat 1'], ['body Mars'], ['body Moon'], ['star Vega'], ['galaxy Andromeda'], ['figure Orion']]), [['sat 1'], ['figure Orion']]);
+});
+test('paths start at the thing itself, stay above the horizon and only go forward', () => {
+  const sats = rows(text('tests/fixtures/core-2026-12-26.csv')), up = sats.map(s => ({ s, l: look(place, toGround(position(s, d), turn(d))) })).filter(x => x.l.el > 5).slice(0, 40);
+  const bodies = ['Sun', 'Moon', 'Mars', 'Jupiter', 'Saturn'].map(name => ({ name, color: name, l: bodyAt(place, name, d) })).filter(x => x.l.el > 5), got = headings(place, up.map(x => x.s), bodies, d);
+  assert.equal(got.sats.length, up.length); got.sats.forEach((l, i) => { assert.ok(Math.abs(l[0].el - up[i].l.el) < .01); assert.ok(l.length <= 21 && l.every(q => q.el >= 0)); });
+  assert.equal(got.bodies.length, bodies.length); assert.ok(bodies.length); for (const l of got.bodies) assert.ok(l.points.at(-1).el < 4, 'down to the horizon');
+  assert.ok(led(sats).length < sats.length && led(sats).every(s => s.topics.includes('l')));
 });

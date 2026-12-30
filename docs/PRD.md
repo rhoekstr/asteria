@@ -25,7 +25,7 @@ The field is crowded, and other trackers show more. Asteria wins by being calm, 
 
 | View | What people see | What they can do |
 | --- | --- | --- |
-| Sky | The dome over them, with the Moon, the planets, the chosen satellites that are up, and the bright stars once it is dark | Turn it to match the way they face, point a phone and be told what is there, or draw the constellations, the Milky Way or the path of the planets |
+| Sky | The dome over them, with the Moon, the planets, the chosen satellites that are up, and the bright stars once it is dark | Turn it to match the way they face, point a phone and be told what is there, switch types of things on and off, see where things are headed, or draw the constellations, the Milky Way or the path of the planets |
 | Balloons (switched off) | A regional map with a stem showing each balloon's height | Follow one live, see where it may land, go and find it |
 | Globe | About 10 named satellites with short trails, and about 140 small dots colored by kind | Tap one for its story, or choose a kind and narrow it down |
 | Solar system | The Sun, planets, 21 moons, 8 dwarf planets, asteroids, belts and 11 spacecraft | Turn and tilt it, go close to a planet and watch its moons go round, see how long a hello takes to arrive |
@@ -100,7 +100,8 @@ Robert asked on December 26, 2026 whether the zoom could go all the way out.
 - A bigger dot gives off more light, which is why the nearest stars are small and Deneb is large.
 - Every star's card says how long Voyager 1 would take to get there at its speed.
 - In Sky, each star comes out when it is dark enough for it, and faint or hazy things need real darkness. The four brightest that are up have names. By day the panel lists the brightest ones of the night to come. "Show me where to look" on a card moves the sky to that moment. Satellites there are small diamonds, so that none passes for a star.
-- Sky has three layers: the constellations, the Milky Way, and the path the planets keep to. All are off until someone asks, and only one shows at a time. While the constellations are on, the satellites are put away, so the picture stays calm. A constellation has a card with what it means, its story, and when and where to look for it.
+- Sky has a switch for each type: satellites, planets, the Sun and the Moon, and stars with galaxies. All are on at first, the lists follow the switches, and whatever is chosen always shows. Another switch, off at first, draws where things are headed: satellites over the next ten minutes, the others until they set.
+- Sky has three layers: the constellations, the Milky Way, and the path the planets keep to. All are off until someone asks, and only one shows at a time. Turning the constellations on switches the satellites off, so the picture stays calm, and they can be switched back on. A constellation has a card with what it means, its story, and when and where to look for it.
 - A star that never rises over a place says so, and one that is only out of season says that.
 - Nobody has seen the Milky Way from outside, and its card says so. The arms follow measured distances where there are any, and the same curves carried on where there are none.
 - Every star in Stars fits in the small gold ring around "You are here".
