@@ -1,7 +1,7 @@
 /* The layers that can be drawn over your sky: the constellations, the Milky Way and the path of the planets. */
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { text, json } from './helpers.js'; import * as b from './browser.js';
-import { figures, overlay } from '../web/src/layers.js'; import { rows } from '../web/src/data.js'; import { bodyAt, headings, led } from '../web/src/paths.js'; import { everything, flip, makeRoom, showing } from '../web/src/shown.js'; import { over, spread, tilted, stars } from '../web/src/far.js'; import { dot, look, makePlace, position, toDays, toGround, turn, unit } from '../web/src/orbit.js';
+import { figures, overlay } from '../web/src/layers.js'; import { rows } from '../web/src/data.js'; import { bodyAt, headings, led } from '../web/src/paths.js'; import { everything, flip, makeRoom, showing, sunFor } from '../web/src/shown.js'; import { over, spread, tilted, stars } from '../web/src/far.js'; import { dot, look, makePlace, position, toDays, toGround, turn, unit } from '../web/src/orbit.js';
 const info = json('web/data/constellations.json'), all = figures(info), sky = json('web/data/stars.json'), named = stars(sky.stars), apart = (p, q) => Math.acos(Math.min(1, dot(p, q))) * 180 / Math.PI;
 const d = toDays(Date.parse('2026-12-30T01:00:00Z')), place = makePlace(40.7, -74, 'x');
 /** A canvas that writes down what is drawn. */
@@ -42,6 +42,13 @@ test('each type can be switched off and on, and the lists follow the picture', a
   assert.ok(b.buttons('sat ').length); await b.press('type s'); assert.ok(!on('type s')); assert.equal(b.buttons('sat ').length, 0); b.frames(3); await b.press('type s'); assert.ok(b.buttons('sat ').length);
   for (const k of ['p', 'm', 't']) await b.press(`type ${k}`); assert.equal(b.buttons('body ').length + b.buttons('star ').length + b.buttons('galaxy ').length, 0); b.frames(3); await b.press('paths'); assert.ok(on('paths')); b.frames(3);
   for (const k of ['p', 'm', 't']) await b.press(`type ${k}`); b.frames(3); await b.press('paths'); assert.ok(!on('paths')); assert.deepEqual(b.bad, []);
+});
+test('by day the daylight can be switched off, and the stars come out', async () => {
+  assert.equal(sunFor({ night: false }, 40), 40); assert.equal(sunFor({ night: true }, 40), -30); assert.equal(sunFor({ night: true }, -50), -50);
+  await b.open('#sky'); const slide = document.getElementById('slide'), go = async m => { slide.value = m; b.fire('slide', 'input', { target: slide }); await b.wait(5); await b.press('type p'); await b.press('type p'); };
+  let sunny = false; for (let m = -720; m <= 720 && !(sunny = b.title() === 'The Sun is up'); m += 60) await go(m); assert.ok(sunny, 'some hour has daylight');
+  assert.match(b.html(), /Bright stars after dark/); await b.press('type t'); await b.press('night'); assert.equal(b.title(), 'Your sky without the daylight'); assert.ok(b.buttons('star ').length, 'pressing it brings the stars back if they were off'); assert.match(b.html(), /tars[^<]* up now/); b.frames(3);
+  await b.press('night'); assert.equal(b.title(), 'The Sun is up'); b.frames(3); assert.deepEqual(b.bad, []); await go(0);
 });
 test('the constellations put the satellites away, and give them back unless someone had switched them off', () => {
   const sky = everything(); makeRoom(sky, true); assert.ok(sky.hidden.has('s')); makeRoom(sky, false); assert.ok(!sky.hidden.has('s'));

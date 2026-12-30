@@ -13,7 +13,7 @@ import { inSky, keyOf, nameOf, typeOf } from './things.js';
 import { far as apart, groupOf, moonsOf, round } from './system.js';
 import * as ride from './ride.js'; import { soon } from './ahead.js';
 import { farCard, galaxyList, starList } from './far-panel.js';
-import { figureCard, layers, types } from './sky-panel.js'; import { bodyAt } from './paths.js'; import { showing } from './shown.js';
+import { figureCard, layers, types } from './sky-panel.js'; import { bodyAt } from './paths.js'; import { showing, sunFor } from './shown.js';
 import { shots } from './pictures.js';
 
 export const list = items => `<ul>${items.map(([key, name, note]) => `<li><button data-go="${esc(key)}">${esc(name)}<span>${esc(note ?? '')}</span></button></li>`).join('')}</ul>`;
@@ -75,6 +75,7 @@ const GROUPS = {
   small: { short: 'Asteroids', text: 'Asteroids, a comet, and the belts they come from.' },
   probe: { short: 'Probes', text: 'Things we sent, farthest first.' },
 };
+const DARK = -14;                                                               // how far down the Sun is when the last of its light is gone
 const FEW = 4, bright = S => S.stars.filter(s => s.mag < 1.5).sort((a, b) => a.mag - b.mag);
 /** Every star and galaxy the picture shows now. The brightest that are well up come first, with a place among them for a galaxy that is high. */
 function shining(S, sun) {
@@ -108,12 +109,12 @@ const views = {
       + `<small>Positions here can be ten miles off or more. Two dots that meet are not a near miss.</small>`;
   },
   sky(S, d) {
-    const sun = sunHeight(S.place, d), dark = sun < -6, mine = list => showing(S.dome, list), sats = !S.dome.hidden.has('s'), sights = sats ? nextSights(S, d) : [], see = mine(easy(S, d, dark)), named = see.map(x => x[0]), far = mine(dark ? shining(S, sun) : later(S, d));
+    const sun = sunHeight(S.place, d), dark = sun < -6, off = S.dome.night && sun > DARK, mine = list => showing(S.dome, list), sats = !S.dome.hidden.has('s'), sights = sats ? nextSights(S, d) : [], see = mine(easy(S, d, dark)), named = see.map(x => x[0]), far = mine(dark || off ? shining(S, sunFor(S.dome, sun)) : later(S, d));
     const also = mine(S.bodies.filter(b => inSky(b) && b.name !== 'Neptune' && b.el > 0 && !named.includes(keyOf(b))).map(b => [keyOf(b), b.name, whereabouts(b)]));
-    return head(sun > 0 ? 'The Sun is up' : sun > -14 ? 'Good light for spotting' : 'Your sky in the dark') + `<p>${sun > 0 ? 'The picture shows what is above you now, but the sky is too bright to see most of it.' : sun > -14 ? 'It is dim down here while satellites still catch the sun.' : `Low satellites are mostly in Earth’s shadow.${see.length ? ' The planets and bright stars are easier.' : ''}`}</p>` + GUESSED(S) + types(S) + layers(S, d)
+    return head(off ? 'Your sky without the daylight' : sun > 0 ? 'The Sun is up' : sun > DARK ? 'Good light for spotting' : 'Your sky in the dark') + `<p>${off ? 'These are the stars that are up there right now, behind the light. Outside, you will have to wait for the dark to see them.' : sun > 0 ? 'The picture shows what is above you now, but the sky is too bright to see most of it.' : sun > DARK ? 'It is dim down here while satellites still catch the sun.' : `Low satellites are mostly in Earth’s shadow.${see.length ? ' The planets and bright stars are easier.' : ''}`}</p>` + (sun > DARK ? `<button class="act quiet" data-go="night">${off ? 'Bring back the daylight' : 'Show the stars anyway'}</button>` : '') + GUESSED(S) + types(S) + layers(S, d)
       + `<p class="soft">${S.canPoint ? 'Tap Point my phone and the picture turns as you do, or drag it' : 'Drag the sky, or use the arrow keys,'} until it matches the way you are facing.</p>`
       + (see.length ? `<h3>${dark ? 'Easy to see' : 'Easy to see after dark'}</h3>` + list(keep(S, see)) : '')
-      + (far.length ? `<h3>${!dark ? 'Bright stars after dark' : far.some(x => x[0].startsWith('galaxy')) ? 'Stars and galaxies up now' : 'Bright stars up now'}</h3>` + some(S, keep(S, far), FEW, 'allStars') : '')
+      + (far.length ? `<h3>${!dark && !off ? 'Bright stars after dark' : far.some(x => x[0].startsWith('galaxy')) ? 'Stars and galaxies up now' : 'Bright stars up now'}</h3>` + some(S, keep(S, far), FEW, 'allStars') : '')
       + (sights.length ? `<h3>Coming up</h3>` + list(keep(S, sights.map(x => ['sat ' + x.s.id, x.s.title, when(x.e.see)]))) : '')
       + (also.length ? `<h3>${see.length || sights.length ? 'Also up' : 'Up'} there now</h3>` + list(keep(S, also)) : '')
       + (sats ? `<h3>Satellites up there now</h3>` + kinds(S) + (S.topic ? about(S, d, TOPICS[S.topic]) : '') + (S.topic === 'a' && !S.crowd ? '' : sift(S, d) + satList(S, chosen(S, d), 8, s => whereabouts(where(S, s, d))) + FIND) : FIND) + SOURCE(TOPICS[S.topic]);

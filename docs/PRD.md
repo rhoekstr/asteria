@@ -133,6 +133,7 @@ Satellites that are about to fall drift faster, so their positions are good for 
 **Step 1. The phone in your hand.**
 1. A "Use my location" button beside the city list. It first asks when tapped. Later visits check again if the browser still allows it. The position stays in the browser. Done December 26, 2026.
 2. A "Point my phone" button in Sky that turns the dome with the compass, marks where the back of the phone points, and names what is there. Built December 26, 2026, and tested only with made-up readings. It corrects for magnetic north. It takes north from the compass while the phone is held low, then follows the motion sensors, because nobody documents how an iPhone's compass reads once upright.
+3. By day, a "Show the stars anyway" button that takes the daylight off your sky, so that the stars above you show at any hour. It works with the phone button too. Done December 30, 2026.
 
 **Gate:** Robert stands outside with an iPhone, and the Moon or a planet is where the page says.
 

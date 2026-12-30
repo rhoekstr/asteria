@@ -14,7 +14,7 @@ import { start as sunStart } from './camera.js';
 import * as solar from './draw-solar.js';
 import * as starry from './draw-stars.js';
 import * as galaxy from './draw-galaxies.js';
-import { LAYERS, figures, overlay } from './layers.js'; import { paths } from './paths.js'; import { TYPES, everything, flip, makeRoom } from './shown.js';
+import { LAYERS, figures, overlay } from './layers.js'; import { paths } from './paths.js'; import { TYPES, everything, flip, makeRoom, sunFor } from './shown.js';
 import { dots, galaxies, rise, stars } from './far.js';
 import { people, move as moveBodies, groupOf, moonsOf, round } from './system.js';
 import * as scale from './scale.js';
@@ -274,6 +274,7 @@ const ACTIONS = {
   where: () => $('place').click(),
   place: async name => { await leaveChoosing(); setPlace(place.fromCity(S.places.find(p => p.name === name))); setView(S.view); },
   type: k => { const on = flip(S.dome, k); show(); mark(); say(`${TYPES[k]} ${on ? 'showing' : 'hidden'}.`); },
+  night: () => { S.dome.night = !S.dome.night; if (S.dome.night) S.dome.hidden.delete('t'); show(); mark(); say(S.dome.night ? 'The daylight is off, and the stars are showing.' : 'The daylight is back.'); },
   paths: () => { S.dome.paths = !S.dome.paths; show(); mark(); say(S.dome.paths ? 'Paths showing.' : 'Paths hidden.'); },
   layer: k => {
     S.layer = S.layer === k ? null : k; makeRoom(S.dome, S.layer === 'c'); S.allFigures = false; if (S.layer) split.need('picture'); show(); mark(); say(S.layer ? LAYERS[k].text : 'Nothing extra is drawn.');
@@ -394,7 +395,7 @@ const PICTURES = {
   },
   sky(d) {
     moveBodies(S, d); rise(S, d); const { hidden } = S.dome, up = hidden.has('s') ? [] : chosen(S, d), sats = S.sel?.mm && !up.includes(S.sel) ? [...up, S.sel] : up;
-    draw.skyDome(v, { d, face: S.face, place: S.place, sats, hidden, bodies: S.bodies, stars: S.stars, galaxies: S.galaxies, dots: S.dots.bright, sel: S.sel, sunEl: sunHeight(S.place, d), aim: S.aim, quiet: S.layer === 'c', overlay: how => { overlay(v, { ...how, layer: S.layer, figures: S.figures, sel: S.sel, place: S.place, d }); if (S.dome.paths) paths(v, { ...how, place: S.place, d, sats: up.filter(s => s !== S.sel), bodies: S.bodies.filter(b => inSky(b) && b.name !== 'Neptune' && b.el > 0 && !hidden.has(b.name === 'Sun' || b.name === 'Moon' ? 'm' : 'p')) }); } }); caption();
+    draw.skyDome(v, { d, face: S.face, place: S.place, sats, hidden, bodies: S.bodies, stars: S.stars, galaxies: S.galaxies, dots: S.dots.bright, sel: S.sel, sunEl: sunFor(S.dome, sunHeight(S.place, d)), aim: S.aim, quiet: S.layer === 'c', overlay: how => { overlay(v, { ...how, layer: S.layer, figures: S.figures, sel: S.sel, place: S.place, d }); if (S.dome.paths) paths(v, { ...how, place: S.place, d, sats: up.filter(s => s !== S.sel), bodies: S.bodies.filter(b => inSky(b) && b.name !== 'Neptune' && b.el > 0 && !hidden.has(b.name === 'Sun' || b.name === 'Moon' ? 'm' : 'p')) }); } }); caption();
   },
   balloons(d) {
     const P = draw.projector(v, S.cam), B = S.balloons; draw.earth(v, P, d, { borders: true, night: false }); draw.here(v, P, S.place);
