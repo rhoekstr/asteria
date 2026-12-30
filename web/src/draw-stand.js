@@ -18,7 +18,10 @@ export const HIGH = 78, LOW = -14;
 /** Where to look first: at the planet from one of its moons, and from a planet to the south, where the moons go by. A planet that looks small is brought closer. */
 export function facing(sky, name) {
   const one = name && name !== sky.home?.name && sky.all.find(x => x.b.name === name); if (one) return { yaw: one.az, pitch: between(LOW, Math.max(14, one.el - 8), HIGH), zoom: 1 };       // someone skipped ahead to see this
-  const t = sky.all.find(x => x.b === sky.home) || sky.all.find(x => x.b.of && x.half > 1 && x.el > 0); if (!t || !risen(t)) return { yaw: sky.lat < 0 ? 0 : 180, pitch: 26, zoom: 1 }; let zoom = between(1, 9 / t.half / 2, 2.2), pitch;
+  const t = sky.all.find(x => x.b === sky.home) || sky.all.find(x => x.b.of && x.half > 1 && x.el > 0); if (!t || !risen(t)) {
+    const yaw = sky.lat < 0 ? 0 : 180, up = sky.all.filter(x => x.el > 2 && x.el < 60 && !x.behind), aside = x => Math.abs((x.az - yaw + 540) % 360 - 180), wide = up.sort((a, b) => b.half - a.half)[0];
+    return wide && !up.some(x => aside(x) < 40) ? { yaw: wide.az, pitch: Math.max(14, wide.el - 8), zoom: 1 } : { yaw, pitch: 26, zoom: 1 };       // rather than an empty sky, the widest thing that is up
+  } let zoom = between(1, 9 / t.half / 2, 2.2), pitch;
   while ((pitch = between(8, t.el - 8 / zoom, 50), zoom > 1) && zoom * Math.tan(pitch * RAD / 2) > .7 * Math.tan(HALF * RAD / 2)) zoom = Math.max(1, zoom - .05);       // not so close that the ground is out of the picture
   return { yaw: t.az, pitch, zoom };
 }
@@ -85,6 +88,8 @@ function ground(v, sky, L, look, eye) {
     for (const [az, el, wide] of land.pits) { const off = ((az - eye.yaw) % 360 + 540) % 360 - 180; if (Math.abs(off) > 100) continue; const flat = Math.sin(-el * RAD) * wide * 1.1, hole = (k, dy, color) => { g.fillStyle = css(color); g.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, p = L.to(toward(sky, az + wide * k * Math.cos(a) / Math.cos(el * RAD), el + dy + flat * k * Math.sin(a))); g.lineTo(p[0], p[1]); } g.fill(); }; hole(1.18, flat * .12, mix(own, [255, 255, 255], .1)); hole(1, 0, mix(own, DARK, .36)); }
   }
 }
+/** Bright ground would hide the date and the slider, so it darkens softly behind them. */
+function dusk(v) { const { g } = v, top = v.H - v.foot - 34, shade = g.createLinearGradient(0, top, 0, v.H); shade.addColorStop(0, css(DARK, 0)); shade.addColorStop(40 / (v.foot + 34), css(DARK, .8)); shade.addColorStop(1, css(DARK, .88)); g.fillStyle = shade; g.fillRect(0, top, v.W, v.H - top); }
 /** `small` is for the window on a card: no compass and no quiet names. */
 export function stand(v, S, sky, eye) {
   const L = lens(v, sky, { ...eye, flat: true }), look = { ...S.skies[sky.world.name], yaw: eye.yaw }, day = air(v, sky, L, look); stars(v, sky, L, S.dots.bright, 1 - day * .75);
@@ -92,6 +97,6 @@ export function stand(v, S, sky, eye) {
   const seen = order.filter(t => t.el > -t.half - 3);
   for (const t of seen) { if (t.b === home && mid) rings(v, sky, L, mid, false); if (t.behind && t.b !== S.sel) continue; body(v, S, sky, L, t, day); if (t.b === home && mid) rings(v, sky, L, mid, true); }
   if (own) rings(v, sky, L, mid, false);
-  ground(v, sky, L, look, eye);
+  ground(v, sky, L, look, eye); if (!v.small && v.foot) dusk(v);
   if (!v.small) ['North', 'East', 'South', 'West'].forEach((name, i) => { const p = L.to(toward(sky, i * 90, -3.4)); if (p[2] > 0 && p[0] > 20 && p[0] < v.W - 20 && p[1] < v.H - v.foot) say(v, name, p[0], p[1], 0, INK, 2); });
 }

@@ -41,6 +41,9 @@ test('the words are true at every place that can be stood on', () => {
 test('from a moon with its planet up, the ground is in the opening picture', () => {
   for (const n of ['Moon', 'Callisto', 'Iapetus', 'Ganymede', 'Titan', 'Pluto']) { const { pitch, zoom } = facing(stand.skyFrom(S, { world: named(n), ...stand.usual(S, named(n)) }, 1)); assert.ok(zoom === 1 || zoom * Math.tan(pitch * Math.PI / 360) <= .7 * Math.tan(HALF * Math.PI / 360) + 1e-9, n); }
 });
+test('a sky with something up in it never opens on an empty part', () => {
+  for (const b of worlds) for (let d = 0; d < 5; d += .37) { const sky = over(b.name, d), eye = facing(sky), up = sky.all.filter(x => x.el > 2 && x.el < 60 && !x.behind); if (up.length) assert.ok(up.some(x => Math.abs((x.az - eye.yaw + 540) % 360 - 180) < 40), `${b.name} on day ${d}`); }
+});
 test('from Pluto the picture opens on Charon, which hangs there', () => {
   for (const d of [0, 2, 4]) { const sky = stand.skyFrom(S, { world: named('Pluto'), ...stand.usual(S, named('Pluto')) }, d), c = of(sky, 'Charon'), eye = facing(sky); assert.ok(Math.abs((c.az - eye.yaw + 540) % 360 - 180) < 1, `day ${d}`); }
 });
