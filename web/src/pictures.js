@@ -36,7 +36,7 @@ function map(id, day, box = WHOLE) {
   const m = DAILY[id], whole = box === WHOLE;
   return { title: whole ? m.title : 'Your area', alt: whole ? m.alt : 'The land, sea and clouds around you, seen from above.', text: whole ? m.text : 'About 400 miles across. If it is cloudy, try the day before.', taken: day, credit: 'NASA EOSDIS GIBS', w: 800, h: whole ? 400 : 800,
     src: `https://wvs.earthdata.nasa.gov/api/v1/snapshot?REQUEST=GetSnapshot&TIME=${day}&BBOX=${box}&CRS=EPSG:4326&LAYERS=${m.layers}&FORMAT=image/jpeg&WIDTH=800&HEIGHT=${whole ? 400 : 800}`,
-    page: `https://worldview.earthdata.nasa.gov/?v=${[box[1], box[0], box[3], box[2]]}&l=${m.layers}&t=${day}` };
+    page: `https://worldview.earthdata.nasa.gov/?v=-180,-90,180,90&l=${m.layers}&t=${day}` };   // always the whole map, so that only the button gives an area away
 }
 /** Is there daylight there on that day, for a picture in natural color? */
 const daylight = (place, day) => { const d = toDays(Date.parse(day)); for (let h = 0; h < 24; h++) if (sunHeight(place, d + h / 24) > 8) return true; return false; };
