@@ -28,7 +28,7 @@ test('surprise avoids ones already seen until all are', () => {
 const page = extra => ({ view: 'globe', topic: null, sel: null, choosing: false, still: false, playing: false, offset: 0, touched: -1e9, speed: 0, sun: { yaw: 0 }, cam: { lat: 20, lon: 0 }, place: { lon: 0 }, ...extra });
 const run = (S, seconds = 5, aim) => { for (let i = 0; i < seconds * 20; i++) motion.step(S, i * 50, .05, aim); return S; };
 test('the globe turns by itself, but not when it was paused or just touched', () => {
-  assert.ok(run(page()).cam.lon < -3); assert.equal(run(page({ still: true })).cam.lon, 0); assert.equal(run(page({ touched: 0 })).cam.lon, 0); assert.equal(run(page({ view: 'sky' })).cam.lon, 0);
+  assert.ok(run(page()).cam.lon < -3); assert.equal(run(page({ still: true })).cam.lon, 0); assert.equal(run(page({ touched: 0 }), 1).cam.lon, 0); assert.ok(run(page({ touched: 0 })).cam.lon < -2, 'soon on its way again'); assert.equal(run(page({ view: 'sky' })).cam.lon, 0);
 });
 test('nothing turns while a hand is on it, and it carries on as soon as the hand is off', () => {
   const S = page({ gripped: true }); assert.equal(run(S).cam.lon, 0); S.gripped = false; assert.ok(run(S).cam.lon < -3);
@@ -36,6 +36,7 @@ test('nothing turns while a hand is on it, and it carries on as soon as the hand
 test('the view stays near home while lines point there, and follows a chosen satellite the short way round', () => {
   const S = page({ topic: 'g' }); for (let i = 0; i < 20; i++) { run(S); assert.ok(Math.abs(S.cam.lon) < 30); }
   const T = run(page({ sel: { mm: 15 }, cam: { lat: 0, lon: 170 } }), 5, { lat: 10, lon: -170 }); assert.ok(Math.abs(T.cam.lon - 190) < 1 && Math.abs(T.cam.lat - 10) < 1);
+  Object.assign(T, { held: true, touched: 1 }); T.cam.lon += 30; run(T, .05, { lat: 10, lon: -170 }); run(T, 5, { lat: 0, lon: -140 }); assert.ok(Math.abs(T.cam.lon - 250) < 1.5 && Math.abs(T.cam.lat) < 1, 'someone turned the globe, so it follows from there');
 });
 test('a probe that kept an older position is dated by that position', () => {
   const d = probeDays({ epoch: '2026-12-26T00:00Z', behind: { B: '2026-12-19T00:00Z' }, probes: { A: [], B: [] } }); assert.equal(Math.round(d.A - d.B), 7);

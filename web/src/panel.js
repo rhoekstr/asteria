@@ -33,11 +33,13 @@ const where = (S, s, d) => look(S.place, toGround(position(s, d), turn(d)));
 /** A long list shows its first few, with a button for the rest, so that everything in the picture can be reached from here. */
 const MOST = 100;
 export const some = (S, items, few, which = 'all') => list(S[which] ? items : items.slice(0, few)) + (items.length > few && !S[which] ? `<p class="more"><button class="link" data-go="all ${which}">Show all ${items.length}</button></p>` : '');
+/** Something that is in two lists on the page counts once, or the arrows on its card would never get past it. */
+const line = (S, keys) => { S.row = [...new Set([...S.row, ...keys])]; };
 /** Remember the order of a list, so that a card can step through it. Give back the list. */
-export const keep = (S, items) => { S.row = S.row.concat(items.map(x => x[0])); return items; };
+export const keep = (S, items) => { line(S, items.map(x => x[0])); return items; };
 /** The same for satellites, which can run to thousands. Only the ones on show are worked out. */
 function satList(S, sats, few, note, more = '') {
-  S.row = S.row.concat(sats.map(keyOf)); const show = sats.slice(0, S.all ? MOST : few), left = sats.length - show.length;
+  line(S, sats.map(keyOf)); const show = sats.slice(0, S.all ? MOST : few), left = sats.length - show.length;
   return list(show.map(s => [keyOf(s), s.title, note(s)])) + (left && S.all ? `<p class="soft">These are the first ${MOST}. Narrow it down, or search by name, to reach the others.</p>` : '')
     + (left && !S.all || more ? `<p class="more">${left && !S.all ? `<button class="link" data-go="all">${left + few > MOST ? `Show ${MOST}` : `Show all ${sats.length}`}</button>` : ''}${more}</p>` : '');
 }

@@ -76,7 +76,8 @@ function setView(name, focus = true, zoomed = false) {
   const far = name === 'solar', map = name === 'balloons', still = timeless(name), r = $('slide'), from = S.opened ? S.view : null, way = scale.way(from, name), mapped = way && !faraway(from) && from !== 'sky' && !faraway(name) && !S.calm;
   if (way) keepPicture(way); closeAll(); stopPointing(); if (!TOPICAL.includes(name) && !map) { S.topic = null; S.filter.who = ''; }   // the kind survives a look at the balloons on the way
   S.view = name; if (route.GROUPS[name]) S.group = route.groupIn(name, S.group); S.turned = S.level = false; S.hold = S.calm; S.still ||= S.calm; S.over = null; canvas.setAttribute('aria-label', name === 'ride' ? LABELS[name] : `${LABELS[name]} ${name === 'galaxies' ? LAST : ON}`); S.stopped = null;
-  if (!zoomed || map || still || Math.abs(S.offset) > (far ? 525600 : 720)) S.offset = 0; if (!zoomed || map || still) S.playing = false;   // time that is playing carries on through a zoom
+  const timed = !map && !still && name !== 'ride', going = S.playing || S.resume;   // time that is playing carries on in the next view, and waits through the ones that have no time to play
+  if (!timed || !zoomed && !going || Math.abs(S.offset) > (far ? 525600 : 720)) S.offset = 0; S.playing = timed && going; S.resume = !timed && going;
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.view === name);
   r.min = far ? -525600 : -720; r.max = far ? 525600 : 720; r.step = far ? 1440 : 1; r.value = S.offset; r.setAttribute('aria-label', far ? 'Move time, one year either way' : 'Move time, 12 hours either way');
   $('time').hidden = map; $('time').classList.toggle('timeless', still); $('clock').hidden = $('slide').hidden = still; $('point').hidden = name !== 'sky' || !S.canPoint; measure(); scale.arrive(S, from, FAR[name]?.near() ?? rest(), zoomed);
@@ -265,7 +266,7 @@ const ACTIONS = {
   place: async name => { await leaveChoosing(); setPlace(place.fromCity(S.places.find(p => p.name === name))); setView(S.view); },
   topic: setTopic, view: name => setView(name),
   group: k => { S.group = k; S.all = false; show(); mark(); say(panel.querySelector('[data-go^=group][aria-pressed=true]')?.textContent || ''); },
-  later: key => { const b = find(S, key), at = evening(S, b, time()).found; if (!at) return; quietly(() => setView('sky')); S.offset = $('slide').value = Math.ceil((at.t - toDays(Date.now())) * 1440) + 1; select(b); S.face = b.az; tick(); },
+  later: key => { const b = find(S, key), at = evening(S, b, time()).found; if (!at) return; quietly(() => setView('sky')); S.playing = false; S.offset = $('slide').value = Math.ceil((at.t - toDays(Date.now())) * 1440) + 1; select(b); S.face = b.az; tick(); },
   face: key => { quietly(() => setView('sky')); select(find(S, key)); S.face = S.sel.az; tick(); },
 };
 panel.addEventListener('click', e => { const go = e.target.closest('[data-go]')?.dataset.go; if (!go) return; const [kind, ...rest] = go.split(' '); if (ACTIONS[kind]) ACTIONS[kind](rest.join(' ')); else select(find(S, go), false, !!e.target.closest('li')); });   // what is not an action is a thing to open
@@ -296,9 +297,9 @@ function toNow() { S.offset = 0; S.stopped = null; S.playing = false; $('slide')
 $('slide').addEventListener('input', e => { S.playing = false; S.stopped = null; S.offset = +e.target.value; tick(); if (!S.due) S.due = requestAnimationFrame(() => { S.due = 0; show(); }); });
 $('now').addEventListener('click', () => { toNow(); $('slide').focus(); });
 $('play').addEventListener('click', () => {
-  if (S.view === 'ride') { S.hold = !S.hold; tick(); show(); return; }
+  S.resume = false; if (S.view === 'ride') { S.hold = !S.hold; tick(); show(); return; }
   if (timeless(S.view) && !motion.drifts(S)) { S.still = false; S.touched = -1e9; if (!S.calm) store.set('asteria still', null); }
-  else if (S.playing) { S.playing = false; S.still = true; }                      // still for now, but not for next time
+  else if (S.playing) { S.playing = false; if (motion.drifts({ ...S, still: false })) S.still = true; }   // still for now, but not for next time, and only if this view turns by itself
   else if (motion.drifts(S)) { S.still = true; store.set('asteria still', 'yes'); }
   else { S.playing = true; S.touched = -1e9; if (!S.calm && motion.drifts({ ...S, still: false })) { S.still = false; store.set('asteria still', null); } }
   tick();
@@ -329,20 +330,21 @@ function pan(x, y) {
   else { const R = Math.max(.8, Math.min(v.W, v.H - v.foot - v.head) / 2 * S.cam.zoom * RAD); S.cam.lon -= x / R / Math.max(.3, Math.cos(S.cam.lat * RAD)); S.cam.lat = between(-80, S.cam.lat + y / R, 80); }
   tick();
 }
-canvas.addEventListener('pointerdown', e => { S.gripped = true; tapped = e.pointerType; canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) { moved = 0; pinched = false; } else pinched = true; pinch = 0; });
+canvas.addEventListener('pointerdown', e => { if (e.button > 0) return; S.gripped = true; tapped = e.pointerType; canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) { moved = 0; pinched = false; } else pinched = true; pinch = 0; });
 canvas.addEventListener('pointermove', e => {
   const p = fingers.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') { const r = canvas.getBoundingClientRect(); S.over = pick(v.marks, e.clientX - r.left, e.clientY - r.top, 10); canvas.style.cursor = S.over ? 'pointer' : ''; } return; } const x = e.clientX - p[0], y = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(x) + Math.abs(y);
   if (fingers.size === 2) { const [a, b] = [...fingers.values()], k = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(k / pinch); pinch = k; } else if (moved > 5 && !pinched) pan(x, y);
 });
-function letGo(e) { fingers.delete(e.pointerId); pinch = 0; S.gripped = fingers.size > 0; }
-canvas.addEventListener('pointerup', letGo);
+function letGo(e) { if (!fingers.delete(e.pointerId)) return; pinch = 0; S.gripped = fingers.size > 0; if (moved > 5 && !pinched) touch(); }
+for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(end, letGo);
+canvas.addEventListener('contextmenu', () => { fingers.clear(); S.gripped = false; });   // a menu can swallow the moment of letting go
 /** Choosing waits for the click. On a phone the page may scroll when a card opens, and a click still on its way would press whatever had moved under the finger. */
 canvas.addEventListener('click', e => {
   if (moved > 5 || pinched) return;
   const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = pick(v.marks, x, y, tapped === 'mouse' ? 10 : 22);
   if (best) select(best); else if (S.sel || S.choosing) goBack();
 });
-canvas.addEventListener('pointercancel', letGo); canvas.addEventListener('pointerleave', () => { S.over = null; });
+canvas.addEventListener('pointerleave', () => { S.over = null; });
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.deltaMode ? 20 : e.ctrlKey ? 6 : 1) * .0015)); }, { passive: false });
 canvas.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;                            // those belong to the browser

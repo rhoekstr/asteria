@@ -3,7 +3,7 @@
 import * as deep from './deep.js';
 import { RAD, TAU } from './orbit.js';
 import { pathOf, aside, far, moonsOf, probeAt, round } from './system.js';
-import { SOLAR } from './motion.js';
+import { CLOSEUP, SOLAR } from './motion.js';
 import { camera, face, squeezer, travel } from './camera.js';
 import { bubble } from './bubble.js';
 import { craftOf, sketch } from './craft.js';
@@ -29,7 +29,7 @@ function seat(b) { const rings = b.name === 'Saturn', a = Math.atan2(-b.v[1], -b
 /** Bring the middle of the picture to the chosen thing as it gets closer, or to Earth when nothing is chosen. Zoomed all the way out, the Sun is in the middle. */
 export function aim(S, k) {
   const c = S.sun, b = S.sel || S.bodies.find(b => b.name === 'Earth'), home = b?.of ? S.bodies.find(x => x.name === b.of) : b;
-  face(S, k, c.to > 8 && home && home.group !== 'star' ? seat(home) : undefined);
+  face(S, k, c.to > CLOSEUP && home && home.group !== 'star' ? seat(home) : undefined);
   travel(c, home && !home.at ? squeeze(home.v) : [0, 0, 0], k);
 }
 const sent = (g, x, y, q, fill) => { g.fillStyle = fill; g.beginPath(); g.moveTo(x, y - q); g.lineTo(x + q, y); g.lineTo(x, y + q); g.lineTo(x - q, y); g.fill(); };

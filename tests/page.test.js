@@ -9,9 +9,13 @@ test('a link to a satellite in the full list shows the page at once, and does no
   release(); await b.wait(400); assert.equal(b.title(), sky); assert.equal(location.hash, '#sky');
 });
 for (const [name, kind] of [['globe', 'sat'], ['sky', 'sat'], ['ride', 'sat'], ['solar', 'body'], ['stars', 'star'], ['galaxies', 'galaxy']]) test(`${name}: open a card, step along, and go back to the list`, async () => {
-  await b.view(name); await b.wait(30); const list = b.title(), items = b.buttons(kind); await b.press(items[1]); assert.notEqual(b.title(), list); assert.match(b.place(), /^\d+ of \d+$/);
+  const real = Date.now, items = () => [...new Set(b.buttons(kind))]; await b.view(name); await b.wait(30);
+  for (let h = 1; items().length < 2 && h < 24; h++) { Date.now = () => real() + h * 36e5; await b.view('globe'); await b.view(name); }   // now and then only one satellite is up, so look at a later hour
+  try {
+  const list = b.title(); await b.press(items()[1]); assert.notEqual(b.title(), list); assert.match(b.place(), /^\d+ of \d+$/);
   const was = b.title(), depth = b.depth(); await b.press('step 1'); assert.notEqual(b.title(), was); assert.equal(b.depth(), depth, 'stepping adds nothing to the browser history'); await b.press('step -1'); assert.equal(b.title(), was);
   await b.press('back'); assert.equal(b.title(), list); assert.ok(!location.hash.includes(':')); await b.browser(-1); assert.equal(b.title(), was); b.frames(2);
+  } finally { Date.now = real; }
 });
 test('the small window on a card leads to riding it, and Back leads to the card', async () => {
   await b.view('globe'); await b.press('sat 20580'); assert.match(b.html(), /id="peek"/); await b.press('ride 20580'); assert.equal(b.title(), 'Riding Hubble'); assert.equal(location.hash, '#ride/20580'); await b.browser(-1); assert.equal(b.title(), 'Hubble');
@@ -56,6 +60,17 @@ test('zooming does not stop the picture from moving, and time that is playing pl
   await b.view('solar'); await b.press('group planet'); b.frames(60); await b.wheel(-200); b.frames(200); assert.ok(await turned(), 'still turning after a zoom');
   await b.view('globe'); await b.wait(620); b.fire('play', 'click'); b.fire('play', 'click'); b.frames(5); const label = () => b.words('play'); const was = label();
   await b.zoom('-', 1); for (let i = 0; i < 30 && location.hash !== '#solar'; i++) await b.zoom('-'); assert.equal(location.hash, '#solar'); assert.equal(label(), was);
+});
+test('time that is playing carries on in the next view, and waits through the ones that have none', async () => {
+  const playing = () => b.words('play') === 'Pause time', at = () => +document.getElementById('slide').value; await b.view('sky'); if (playing()) b.fire('play', 'click'); b.fire('play', 'click'); assert.ok(playing()); b.frames(100); const was = at(); assert.ok(was > 1);
+  await b.view('globe'); assert.ok(playing()); b.frames(20); assert.ok(at() > was, 'it did not jump back to now'); await b.view('stars'); assert.ok(!playing()); await b.view('ride'); await b.view('solar'); assert.ok(playing());
+  await b.view('sky'); b.fire('play', 'click'); assert.ok(!playing()); await b.view('globe'); assert.equal(b.words('play'), 'Stop the picture turning', 'pausing the sky leaves the globe turning'); assert.equal(at(), 0);
+});
+test('setting the picture straight, a right click and a drag do not stop the drift', async () => {
+  const turned = () => { const at = b.drawn(); b.frames(10); return at !== b.drawn(); }, press = (name, e) => b.fire('c', name, { pointerId: 1, pointerType: 'mouse', button: 0, ...e });
+  await b.view('solar'); b.frames(40); assert.ok(turned()); press('pointerdown', { clientX: 300, clientY: 300 }); press('pointermove', { clientX: 360, clientY: 300 }); b.frames(100); assert.ok(!turned(), 'held still by the hand'); press('pointerup', { clientX: 360, clientY: 300 });
+  b.frames(80); assert.ok(turned(), 'moving again'); b.fire('straight', 'click'); b.frames(200); assert.ok(turned(), 'still moving once it is straight');
+  press('pointerdown', { button: 2, clientX: 300, clientY: 300 }); b.frames(5); assert.ok(turned()); press('pointerdown', { clientX: 300, clientY: 300 }); b.fire('c', 'contextmenu'); b.frames(5); assert.ok(turned());
 });
 test('Command and minus belong to the browser', async () => { await b.view('sky'); await b.wait(620); b.fire('c', 'keydown', { key: '-', metaKey: true }); assert.equal(location.hash, '#sky'); });
 test('a key held down stops at the end of a view', async () => { await b.view('globe'); await b.wait(620); await b.zoom('-', 60, true); assert.equal(location.hash, ''); await b.zoom('-', 1); assert.equal(location.hash, '#solar'); });
