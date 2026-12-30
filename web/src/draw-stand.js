@@ -1,5 +1,5 @@
 /* The view from the ground of another world: its sky, with everything as wide as it would really look, and a skyline. */
-import { DUSK, GOLD, INK, SOFT, disc, glow, put, ring, room, say, shade } from './draw.js';
+import { DUSK, INK, SOFT, disc, glow, put, ring, say, shade } from './draw.js';
 import { sketch } from './craft.js';
 import { lens } from './draw-ride.js';
 import { level } from './far.js';
@@ -16,7 +16,10 @@ function chance(name) { let a = [...name].reduce((n, c) => Math.imul(n ^ c.charC
 /** How far up and down the view may tilt. */
 export const HIGH = 78, LOW = -14;
 /** Where to look first: at the planet from one of its moons, and from a planet to the south, where the moons go by. A planet that looks small is brought closer. */
-export function facing(sky) { const t = sky.all.find(x => x.b === sky.home); if (!t || !risen(t)) return { yaw: sky.lat < 0 ? 0 : 180, pitch: 26, zoom: 1 }; const zoom = between(1, 9 / t.half / 2, 2.2); return { yaw: t.az, pitch: between(8, t.el - 8 / zoom, 50), zoom }; }
+export function facing(sky, name) {
+  const one = name && name !== sky.home?.name && sky.all.find(x => x.b.name === name); if (one) return { yaw: one.az, pitch: between(LOW, Math.max(14, one.el - 8), HIGH), zoom: 1 };       // someone skipped ahead to see this
+  const t = sky.all.find(x => x.b === sky.home) || sky.all.find(x => x.b.of && x.half > 1 && x.el > 0); if (!t || !risen(t)) return { yaw: sky.lat < 0 ? 0 : 180, pitch: 26, zoom: 1 }; const zoom = between(1, 9 / t.half / 2, 2.2); return { yaw: t.az, pitch: between(8, t.el - 8 / zoom, 50), zoom };
+}
 
 /** A direction from the ground, by the compass and by height. */
 const toward = (sky, az, el) => { const a = az * RAD, e = el * RAD, c = Math.cos(e), n = c * Math.cos(a), r = c * Math.sin(a), u = Math.sin(e); return sky.up.map((x, i) => sky.ahead[i] * n + sky.right[i] * r + x * u); };
@@ -76,7 +79,7 @@ function ground(v, sky, L, look, eye) {
   const layer = (el, tall, k, color) => { g.fillStyle = css(color); g.beginPath(); let p, first; for (let a = -140; a <= 140; a += 2) { const az = eye.yaw + a; p = L.to(toward(sky, az, el + tall * land.hill(az, k))); first ||= p; g.lineTo(p[0], p[1]); } g.lineTo(far, p[1]); g.lineTo(far, far); g.lineTo(-far, far); g.lineTo(-far, first[1]); g.fill(); };
   if (cloud) [[.2, .35, 1, 0], [-3, .5, 2, .16], [-7.5, .8, 3, .3], [-14, 1.2, 4, .44]].forEach(([el, tall, k, dim]) => layer(el, tall, k, mix(own, DARK, dim)));
   else {
-    layer(1, .55, 1, mix(own, DARK, .34)); layer(-1.6, .4, 2, own);
+    layer(.8, .4, 1, mix(own, DARK, .34)); layer(-1.6, .4, 2, own);
     for (const [az, el, wide] of land.pits) { const off = ((az - eye.yaw) % 360 + 540) % 360 - 180; if (Math.abs(off) > 100) continue; const flat = Math.sin(-el * RAD) * wide * 1.1, hole = (k, dy, color) => { g.fillStyle = css(color); g.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, p = L.to(toward(sky, az + wide * k * Math.cos(a) / Math.cos(el * RAD), el + dy + flat * k * Math.sin(a))); g.lineTo(p[0], p[1]); } g.fill(); }; hole(1.18, flat * .12, mix(own, [255, 255, 255], .1)); hole(1, 0, mix(own, DARK, .36)); }
   }
 }

@@ -12,7 +12,7 @@ import { declination } from './north.js';
 import { ride as drawRide } from './draw-ride.js';
 import { start as sunStart } from './camera.js';
 import * as solar from './draw-solar.js'; import { drag, onBall, visit } from './draw-visit.js';
-import * as sky from './draw-stand.js'; import * as land from './stand.js'; import { FIRST, clear, spotName } from './stand-panel.js'; import { looking } from './scale.js';
+import * as sky from './draw-stand.js'; import * as land from './stand.js'; import { clear, spotName } from './stand-panel.js'; import { looking } from './scale.js';
 import * as starry from './draw-stars.js';
 import * as galaxy from './draw-galaxies.js';
 import { LAYERS, figures, overlay } from './layers.js'; import { paths } from './paths.js'; import { TYPES, everything, flip, makeRoom, sunFor } from './shown.js';
@@ -52,15 +52,23 @@ function show(focus = false) {
   const d = time(); moveBodies(S, d); rise(S, d); tick();
   let html = render(S, d); if (S.view === 'globe' && !S.topic && !S.sel && !S.choosing) html += `<small>${note()}</small>`;
   if (html === shown && !focus) return; shown = html;
-  const was = panel.contains(document.activeElement) ? document.activeElement : null, go = was?.dataset.go, href = was?.getAttribute('href'), top = panel.scrollTop;
+  const was = panel.contains(document.activeElement) ? document.activeElement : null, go = was?.dataset.go && line(was), href = was?.getAttribute('href'), top = panel.scrollTop;
   const typed = ['find', 'town'].filter(id => !focus && $(id)?.value).map(id => [id, $(id).value, $(id === 'find' ? 'found' : 'towns').innerHTML]), theirs = typed.map(x => x[0] === 'find' ? 'found' : 'towns');   // never wipe what someone is searching for
   const next = document.createElement('template'); next.innerHTML = html; const old = [...panel.children], fresh = [...next.content.children];
-  if (!focus && old.length === fresh.length) old.forEach((x, i) => { if (!theirs.includes(x.id) && !x.isEqualNode(fresh[i])) x.replaceWith(fresh[i]); });
+  const using = !focus && S.view === 'stand' && !S.sel && touching(); if (using && old.length !== fresh.length) { shown = ''; return; }
+  if (!focus && old.length === fresh.length) old.forEach((x, i) => { if (theirs.includes(x.id) || x.isEqualNode(fresh[i]) || relabel(x, fresh[i])) return; if (using && x.tagName === 'UL') shown = ''; else x.replaceWith(fresh[i]); });
   else { panel.innerHTML = html; typed.forEach(([id, value, hits], i) => { if ($(id)) { $(id).value = value; $(theirs[i]).innerHTML = hits; } }); }
   const h2 = panel.querySelector('h2'), home = S.view === 'globe' && !S.topic && !S.sel && !S.choosing; document.title = home || !h2 ? TITLE : `${h2.textContent} | Asteria`;
-  if (!focus) { panel.scrollTop = top; if (was && !was.isConnected) ([...panel.querySelectorAll('[data-go],a')].find(b => go ? b.dataset.go === go : href && b.getAttribute('href') === href) || $(was.id) || h2)?.focus({ preventScroll: true }); return; }
+  if (!focus) { panel.scrollTop = top; if (was && !was.isConnected) ([...panel.querySelectorAll('[data-go],a')].find(b => go ? b.dataset.go && line(b) === go : href && b.getAttribute('href') === href) || $(was.id) || h2)?.focus({ preventScroll: true }); return; }
   panel.scrollTop = 0; h2?.focus({ preventScroll: true });
   const y = h2?.getBoundingClientRect().top; if (y < 60 || y > innerHeight - 60 || S.sel?.spot) { scrollTo(0, 0); h2.scrollIntoView({ block: 'nearest' }); }   // on a phone, show the picture and the name together, always for a place, because its picture is the point
+}
+/** What makes a line of a list the same one as before. The time that a "Skip ahead" line leads to changes, and the line stays. */
+const line = b => b.dataset.go.startsWith('wait ') ? `wait ${b.firstChild?.textContent}` : b.dataset.go;
+/** A list that still has the same lines only gets new notes beside them, so nothing moves and the reader keeps their place. */
+function relabel(ul, to) {
+  if (ul.tagName !== 'UL' || to.tagName !== 'UL') return false; const a = [...ul.querySelectorAll('button')], b = [...to.querySelectorAll('button')]; if (a.length !== b.length || a.some((x, i) => line(x) !== line(b[i]))) return false;
+  a.forEach((x, i) => { x.dataset.go = b[i].dataset.go; if (x.innerHTML !== b[i].innerHTML) x.innerHTML = b[i].innerHTML; }); return true;
 }
 function note() {
   const since = Date.now() - Date.parse(S.updated.orbits), days = Math.floor(since / 864e5), age = !(days >= 0) ? 'of unknown age' : days < 2 ? `updated ${ago(since)}` : `${days} days old`;
@@ -83,7 +91,7 @@ function setView(name, focus = true, zoomed = false) {
   S.view = name; if (route.GROUPS[name]) S.group = route.groupIn(name, S.group); S.turned = S.level = false; S.hold = S.calm; S.still ||= S.calm; S.over = null; canvas.setAttribute('aria-label', label()); S.stopped = null;
   const span = far ? 525600 : name === 'stand' ? Math.round(Math.min(525600, Math.max(1440, land.cycle(S, S.stood.world) * 2160))) : 720, timed = !map && !still && name !== 'ride', going = S.playing || S.resume;   // time that is playing carries on in the next view, and waits through the ones that have no time to play
   if (!timed || !zoomed && !going || Math.abs(S.offset) > span) S.offset = 0; S.playing = timed && going; S.resume = !timed && going;
-  if (name === 'stand' && !going && !S.still && !S.calm) S.auto = S.playing = true;            // a sky like this is worth watching, and nothing in it moves fast enough to see
+  if (name === 'stand' && !going) { S.auto = true; S.playing = !S.still && !S.calm && !S.resting; }            // a sky like this is worth watching, and nothing in it moves fast enough to see
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.view === (name === 'stand' ? 'ride' : name));
   r.min = -span; r.max = span; r.step = far ? 1440 : Math.max(1, Math.round(span / 720)); r.value = S.offset; r.setAttribute('aria-label', far ? 'Move time, one year either way' : name === 'stand' ? 'Move time' : 'Move time, 12 hours either way');
   $('time').hidden = map; $('time').classList.toggle('timeless', still); $('clock').hidden = $('slide').hidden = still; $('point').hidden = name !== 'sky' || !S.canPoint; measure(); scale.arrive(S, from, FAR[name]?.near() ?? rest(), zoomed);
@@ -203,7 +211,7 @@ function board(s) {
 /** Who is near. Looks through the whole list, so it is done about once a second and not for every frame. */
 function lookAround() { S.around = ride.around(ride.company(S, S.show), S.ride, time()); }
 /** The list of neighbors keeps its order while someone is using it, so that nothing moves under a finger. */
-const handling = () => performance.now() - S.handled < 8000 || !!document.activeElement?.closest?.('#panel li');
+const touching = () => performance.now() - S.handled < 8000, handling = () => touching() || !!document.activeElement?.closest?.('#panel li');
 for (const [on, what] of [[panel, 'pointermove'], [panel, 'pointerdown'], [panel, 'scroll'], [window, 'scroll']]) on.addEventListener(what, () => { S.handled = performance.now(); }, { passive: true });
 const needCrowd = () => S.crowdJob ||= loadCrowd().then(c => { S.crowd = [...S.sats, ...c]; S.crowdFailed = false; }).catch(() => { S.crowdJob = null; S.crowdFailed = true; });
 
@@ -294,7 +302,8 @@ const ACTIONS = {
     const at = spotOf(name); if (!at) return; split.need('picture'); S.stood = at; setView('stand');
   },
   leave: () => { const { world, name } = S.stood; quietly(() => setView('solar', false)); select(find(S, name ? `spot ${name}` : `body ${world.name}`)); },
-  wait: t => { S.playing = S.auto = false; S.offset = $('slide').value = (t - toDays(Date.now())) * 1440; S.sel = null; S.held = true; Object.assign(S.eye, sky.facing(land.skyFrom(S, S.stood, +t))); tick(); show(); say($('clock').textContent); if (canvas.getBoundingClientRect().top < 0) canvas.scrollIntoView({ block: 'start' }); },
+  wait: what => {
+    const [at, ...who] = what.split(' '), t = Math.max(+at, time()); S.playing = false; S.offset = (t - toDays(Date.now())) * 1440; stretch(); S.sel = null; S.held = true; S.eye = sky.facing(land.skyFrom(S, S.stood, t), who.join(' ')); tick(); show(); say($('clock').textContent); if (canvas.getBoundingClientRect().top < 0) canvas.scrollIntoView({ block: 'start' }); },
   all: which => { const rows = () => [...panel.querySelectorAll('li button')], had = rows().map(b => b.dataset.go); S[which || 'all'] = true; if ($('towns')) $('towns').innerHTML = towns(S, $('town').value); else show(); rows().find((b, i) => b.dataset.go !== had[i])?.focus(); },
   where: () => $('place').click(),
   place: async name => { await leaveChoosing(); setPlace(place.fromCity(S.places.find(p => p.name === name))); setView(S.view); },
@@ -342,12 +351,15 @@ function tick() {
   const riding = S.view === 'ride', moving = riding ? !S.hold : S.playing || motion.drifts(S), does = riding ? S.hold ? 'Carry on' : 'Hold still' : S.playing ? 'Pause time' : moving ? 'Stop the picture turning' : timeless(S.view) ? 'Let the picture turn' : 'Play time forward';
   if ($('play').title !== does) { $('play').dataset.moving = moving; $('play').title = does; $('play').setAttribute('aria-label', does); }
 }
-function toNow() { S.offset = 0; S.stopped = null; S.playing = false; $('slide').value = 0; tick(); show(); }
+function toNow() { S.offset = 0; S.stopped = null; S.playing = false; stretch(); tick(); show(); }
+/** In the sky of another world time can run on for as long as someone watches, so the slider moves along with it. */
+function stretch() { const r = $('slide'), span = (r.max - r.min) / 2; if (S.view === 'stand' && span > 0) { const k = Math.round(S.offset / (span * 2)) * span * 2; r.min = k - span; r.max = k + span; } r.value = S.offset; }
 $('slide').addEventListener('input', e => { S.playing = false; S.stopped = null; S.offset = +e.target.value; tick(); if (!S.due) S.due = requestAnimationFrame(() => { S.due = 0; show(); }); });
 $('now').addEventListener('click', () => { toNow(); $('slide').focus(); });
 $('play').addEventListener('click', () => {
   S.resume = false; if (S.view === 'ride') { S.hold = !S.hold; tick(); show(); return; }
   if (timeless(S.view) && !motion.drifts(S)) { S.still = false; S.touched = -1e9; if (!S.calm) store.set('asteria still', null); }
+  else if (S.view === 'stand') { S.playing = !S.playing; S.resting = !S.playing; }
   else if (S.playing) { S.playing = false; if (motion.drifts({ ...S, still: false })) S.still = true; if (S.paused) store.set('asteria still', 'yes'); }   // still for now, but not for next time, and only if this view turns by itself
   else if (motion.drifts(S)) { S.still = true; store.set('asteria still', 'yes'); }
   else { S.paused = store.get('asteria still') === 'yes'; S.playing = true; S.touched = -1e9; if (!S.calm && motion.drifts({ ...S, still: false })) { S.still = false; store.set('asteria still', null); } }
@@ -370,7 +382,7 @@ function gauge() {
   for (const [id, closer] of [['in', true], ['out', false]]) { const { text, off } = scale.button(S, closer), b = $(id); if (b.title !== text) { b.title = text; b.setAttribute('aria-label', text); } if (b.getAttribute('aria-disabled') !== String(off)) b.setAttribute('aria-disabled', off); }
 }
 /** Undo the turning, in whatever view this is. */
-$('straight').addEventListener('click', () => { S.turned = false; S.level = true; if (S.view === 'globe') { S.held = false; if (!S.sel) goTo(S.place); } canvas.focus({ preventScroll: true }); });
+$('straight').addEventListener('click', () => { S.turned = false; S.level = !(looking(S) && S.sel); S.held = false; if (S.view === 'globe' && !S.sel) goTo(S.place); canvas.focus({ preventScroll: true }); });
 function pan(x, y) {
   touch(); S.held = S.turned = true; S.fly = S.level = null;
   if (S.view === 'sky') { if (!S.listening) S.face = (S.face - x * .35 + 720) % 360; }
@@ -435,7 +447,7 @@ const PICTURES = {
 const FAR = { solar: { near: b => solar.closeness(S, b), aim: solar.aim }, stars: { near: starry.reach, aim: starry.aim }, galaxies: { near: galaxy.reach, aim: galaxy.aim } };
 /** While riding, turn toward the chosen satellite until someone drags the picture. */
 function turnHead(d, dt) {
-  if (S.view === 'stand') { const t = S.sel && !S.held && land.skyFrom(S, S.stood, d).all.find(t => t.b === S.sel); if (!t) return; const k = S.calm ? 1 : 1 - Math.exp(-3 * dt); S.eye.yaw = (S.eye.yaw + ((t.az - S.eye.yaw + 540) % 360 - 180) * k + 540) % 360 - 180; S.eye.pitch += (between(sky.LOW, t.el - 8, sky.HIGH) - S.eye.pitch) * k; return; }
+  if (S.view === 'stand') { const t = S.sel && !S.held && land.skyFrom(S, S.stood, d).all.find(t => t.b === S.sel); if (!t) return; const k = S.calm ? 1 : 1 - Math.exp(-3 * dt); S.eye.yaw = (S.eye.yaw + ((t.az - S.eye.yaw + 540) % 360 - 180) * k + 540) % 360 - 180; S.eye.pitch += (between(sky.LOW, t.el - 8 / S.eye.zoom, sky.HIGH) - S.eye.pitch) * k; return; }
   if (!S.sel?.mm || S.held || S.sel === S.ride) return; const at = ride.seat(S.ride, d), f = ride.from(at, S.sel); if (f.miles < ride.BESIDE) return; const k = S.calm ? 1 : 1 - Math.exp(-3 * dt);
   S.eye.yaw = (S.eye.yaw + ((f.yaw - S.eye.yaw + 540) % 360 - 180) * k + 540) % 360 - 180; S.eye.pitch += (between(-89, f.pitch, ride.highest(at)) - S.eye.pitch) * k;
 }
@@ -455,8 +467,9 @@ function peek(now) {
 }
 /** The same window on the card of a world, with its sky. Drawn a few times a second, which is plenty for it. */
 function lookUp(box, b, now) {
-  if (w.s === b && now - w.looked < 200) return; const at = spotOf(b.name); if (!at) return; w.s = b; w.looked = now; w.map = S.map; w.g = box.getContext('2d');
-  const above = land.skyFrom(S, at, time()), eye = sky.facing(above); draw.begin(w); sky.stand(w, { ...S, sel: null }, above, { yaw: eye.yaw, pitch: between(8, eye.pitch, 30), zoom: eye.zoom * .8 }); draw.finish(w);
+  if (w.s === b && now - w.looked < 200) return; const at = spotOf(b.name); if (!at) return; if (w.s !== b || !S.playing) w.d = time(); w.s = b;      // while time plays it holds still, or days would flash by in it
+  w.looked = now; w.map = S.map; w.g = box.getContext('2d');
+  const above = land.skyFrom(S, at, w.d), eye = sky.facing(above); draw.begin(w); sky.stand(w, { ...S, sel: null }, above, { yaw: eye.yaw, pitch: between(8, eye.pitch, 30), zoom: eye.zoom * .8 }); draw.finish(w);
 }
 /** The point on the ground below the chosen satellite, for the camera to follow. */
 function below(d) { if (!S.sel?.mm) return null; const p = toGround(position(S.sel, d), turn(d)); return { lon: Math.atan2(p[1], p[0]) / RAD, lat: between(-65, Math.asin(p[2] / Math.hypot(...p)) / RAD, 65) }; }
@@ -469,7 +482,7 @@ function frame(now) {
   if (tiny()) { peek(now); return; }                                         // not laid out yet, or too small to draw in
   const ease = S.calm ? 1 : 1 - Math.exp(-5 * dt); if (S.fly) { if (motion.follow(S.cam, S.fly, ease) < .1) S.fly = null; } else motion.step(S, now, dt, below(time()), pace());
   if (S.level) S.level = !motion.straighten(S, ease, S.view === 'ride' ? ride.opening(ride.seat(S.ride, time())) : S.view === 'stand' && sky.facing(land.skyFrom(S, S.stood, time()))); S.cam.zoom *= (S.zoomTo / S.cam.zoom) ** ease; FAR[S.view]?.aim(S, ease);
-  if (S.playing) { if (S.offset >= +$('slide').max) toNow(); else { $('slide').value = S.offset; tick(); if (now - played > 1000) { played = now; if (S.sel || !handling()) show(); } } }
+  if (S.playing) { if (S.view === 'stand' ? S.offset > 36525 * 1440 : S.offset >= +$('slide').max) toNow(); else { if (S.offset >= +$('slide').max) stretch(); $('slide').value = S.offset; tick(); if (now - played > 1000) { played = now; if (S.sel || S.view === 'stand' || !handling()) show(); } } }
   if (S.view === 'ride') { if (now - S.looked > 1000) { S.looked = now; lookAround(); } } if (looking(S)) turnHead(time(), dt);
   arriving(); paint(now); gauge(); peek(now);
 }

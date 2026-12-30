@@ -1,6 +1,6 @@
 /* Standing on another world, in the panel: what is in its sky, what is coming, and where else to stand. */
 import { SOURCE, head, keep, list } from './panel.js';
-import { coming, cycle, open, risen, skyFrom } from './stand.js';
+import { coming, cycle, everUp, open, risen, skyFrom } from './stand.js';
 import { cap, esc, num, whereabouts } from './words.js';
 import { keyOf } from './things.js';
 
@@ -20,12 +20,18 @@ function next(S, d) {
   const had = S.waits, at = S.stood; if (had?.at === at && d >= had.from && d < had.until) return had.found; const found = coming(S, at, d);
   S.waits = { at, from: d, until: Math.min(found[0]?.t ?? Infinity, d + cycle(S, at.world) / 4), found }; return found;
 }
+/** What to say about this sky. On the side that faces away from its planet, or from its one big moon, the usual words would not be true. */
+function words(S, { world, name, ...at }) {
+  const info = S.skies[world.name] || {}, main = info.main || world.of, the_ = the(world.name); if (!main) return info.text || '';
+  if (name && !everUp(S, { world, ...at }, main)) return info.without || `${main} never rises here, because this side of ${the_} always faces away from it.`;
+  return info.text || `${main} always stands in the same part of this sky, because ${the_} keeps one side turned to it.`;
+}
 export function standing(S, d) {
   const at = S.stood, { world } = at, sky = skyFrom(S, at, d), info = S.skies[world.name] || {}, up = sky.all.filter(t => risen(t) && !t.behind), low = sky.all.filter(t => !up.includes(t)), home = sky.all.find(t => t.b === sky.home);
-  const text = info.text || (home ? `${home.b.name} always stands in the same part of this sky, because ${world.name} keeps one side turned to it.` : ''), note = t => t.b.group === 'star' ? where(t) : `${where(t)}${t.dark ? ', in shadow' : ''}`;
+  if (S.said?.at !== at) S.said = { at, text: words(S, at) }; const { text } = S.said, note = t => t.b.group === 'star' ? where(t) : `${where(t)}${t.dark ? ', in shadow' : ''}`;
   const weight = t => t.half * 1e4 + (t.b.group === 'star' ? 1e6 : 0) - t.far, sort = x => x.sort((a, b) => weight(b) - weight(a)), soon = next(S, d);
   return head(`The sky from ${spotName(at)}`) + (text ? `<p>${esc(text)}</p>` : '') + (home && !at.name ? `<p>From here, ${esc(home.b.name)} looks ${looks(home.half)}.</p>` : '')
-    + (soon.length ? '<h3>Skip ahead to</h3>' + list(soon.map(x => [`wait ${x.t}`, x.text, wait(x.t - d)])) : '')
+    + (soon.length ? '<h3>Skip ahead to</h3>' + list(soon.map(x => [`wait ${x.t} ${x.who}`, x.text, wait(x.t - d)])) : '')
     + (up.length ? '<h3>Up now</h3>' + list(keep(S, sort(up).map(t => [keyOf(t.b), t.b.name, note(t)]))) : '')
     + (low.length ? '<h3>Out of sight now</h3>' + list(keep(S, sort(low).map(t => [keyOf(t.b), t.b.name, t.behind ? `behind ${the(t.behind)}` : 'below the horizon']))) : '')
     + `<h3>Stand somewhere else</h3><div class="chips">${FIRST.filter(n => n !== world.name && S.bodies.some(b => b.name === n)).map(n => `<button data-go="stand ${n}">${n}</button>`).join('')}<button class="lead" data-go="stand any">Surprise me</button></div>`
@@ -34,7 +40,7 @@ export function standing(S, d) {
 /** On the card of something in this sky: where it is and how wide it looks from where you stand. */
 export function fromHere(S, d, b) {
   const t = S.view === 'stand' && skyFrom(S, S.stood, d).all.find(t => t.b === b); if (!t) return [];
-  return [[`From ${esc(the(S.stood.world.name))}`, t.behind ? `Behind ${esc(the(t.behind))}` : cap(where(t, true))], t.b.group !== 'star' && t.half > .02 && ['It looks', looks(t.half)]];
+  return [['In this sky', t.behind ? `Behind ${esc(the(t.behind))}` : cap(where(t, true))], t.b.group !== 'star' && t.half > .02 && ['It looks', looks(t.half)]];
 }
 /** The window on the card of a world, the same as on a satellite's. main.js draws in it. */
 export const lookUp = (S, b) => clear(S, b) && !(S.view === 'stand' && S.stood.world === b) ? `<button class="peek" data-go="stand ${esc(b.name)}" aria-label="Look up from ${esc(the(b.name))}: see its sky"><canvas id="peek" width="640" height="320"></canvas><span>Look up from here</span></button>` : '';

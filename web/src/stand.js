@@ -11,10 +11,10 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
     https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00010.tpc */
 const SPIN = { Mercury: [329.5469, 6.1385025], Venus: [160.2, -1.4813688], Mars: [176.63, 350.89198226], Jupiter: [284.95, 870.536], Saturn: [38.9, 810.7939024], Uranus: [203.81, -501.1600928], Neptune: [253.18, 536.3128492], Pluto: [302.695, 56.3625225] };
 export const spinOf = (name, d) => name === 'Earth' ? turn(d) : (SPIN[name][0] + SPIN[name][1] * (d + J2000)) % 360 * RAD;
-/** A moon keeps one side to its planet, so that side is where its longitudes start. Ours rocks a little, because it moves faster when it is nearer. North is on the same side as Earth's, even for a moon that goes round the other way. */
+/** A moon keeps one side to its planet, so that side is where its longitudes start. Ours rocks a little, because it moves faster when it is nearer. North is on the same side as its planet's, even for a moon that goes round the other way. */
 function locked(S, b, d) {
   if (b.name === 'Moon') { const a = (218.316 + 481267.8813 * (d + J2000) / 36525) * RAD, u = [-Math.cos(a), -Math.sin(a), 0]; return [u, cross([0, 0, 1], u), [0, 0, 1]]; }
-  const { u, w } = S.solar.moons[b.name], a = one(cross(u, w)), n = a[2] < 0 ? a.map(x => -x) : a, to = one(aside(S, b, d).map(x => -x)); return [to, cross(n, to), n];
+  const { u, w } = S.solar.moons[b.name], a = one(cross(u, w)), n = dot(a, frame(b.of)[2]) < 0 ? a.map(x => -x) : a, to = one(aside(S, b, d).map(x => -x)); return [to, cross(n, to), n];
 }
 /** The three directions fixed to a world, and how far round it has turned. */
 export const axesOf = (S, b, d) => b.group === 'moon' ? [locked(S, b, d), 0] : [frame(b.name), spinOf(b.name, d)];
@@ -59,19 +59,24 @@ export const cycle = (S, b) => b.of ? round(S, b) : b.day ? b.day / 24 : 360 / M
 /** Minutes that pass each second when time plays: one turn in 40 seconds, but slow enough that no moon in the sky goes round in less than 6. */
 export function pace(S, b) { const all = moonsOf(S, b.of || b.name).filter(x => x !== b).map(x => round(S, x)); return Math.min(cycle(S, b) / 40, ...all.map(t => t / 6)) * 1440; }
 
+/** Does this ever come up over that point? Looked at over a few turns. */
+export function everUp(S, at, name) { const who = [S.bodies.find(b => b.name === name)], T = cycle(S, at.world); for (let i = 0; i < 90; i++) if (risen(skyFrom(S, at, i * T / 29.3, who).all[0])) return true; return false; }
+
+/** Clear of the hills, so that what someone skips ahead to can be seen. */
+const CLEAR = 2.5;
 /** The next things worth waiting for, soonest first, one of each kind: the Sun rising and setting, an eclipse, and moons that rise or cross the planet. */
 export function coming(S, at, d, most = 5) {
   const { world } = at, home = world.of, family = company(S, world).filter(b => b.group === 'star' || b.name === home || b.of), quick = Math.min(cycle(S, world), ...family.filter(b => b.of).map(b => round(S, b))), dt = quick / 160, end = d + Math.min(cycle(S, world) * 1.2, dt * 3000);
-  const out = new Map(), states = t => { const sky = skyFrom(S, at, t, family), planet = sky.all.find(x => x.b.name === home); return new Map(sky.all.flatMap(x => { const { name, group } = x.b, up = risen(x), show = [];
-    if (group === 'star') show.push([up ? 'Sunrise' : 'Sunset', 'sun', up], ...home ? [[`The Sun goes behind ${home}`, 'hide', x.behind === home && up, true]] : []);
-    else if (x.b.of && !planet) show.push([`${name} rises`, `up ${name}`, up, true]);
+  const out = new Map(), states = t => { const sky = skyFrom(S, at, t, family), planet = sky.all.find(x => x.b.name === home); return new Map(sky.all.flatMap(x => { const { name, group } = x.b, up = risen(x), high = x.el > CLEAR, show = [];
+    if (group === 'star') show.push([high ? 'Sunrise' : 'Sunset', 'sun', high], ...home ? [[`The Sun goes behind ${home}`, 'hide', x.behind === home && up, true]] : []);
+    else if (x.b.of && !planet) show.push([`${name} rises`, `up ${name}`, high, true]);
     else if (x.b.of) show.push([`${name} crosses in front of ${home}`, `over ${name}`, up && x.far < planet.far && apart(x, planet) < planet.half, true]);
-    return show.map(([text, key, on, rising]) => [key, { text, on, rising }]); })); };
+    return show.map(([text, key, on, rising]) => [key, { text, on, rising, who: /^(Sun|.* rises)/.test(text) ? name : home }]); })); };
   let was = states(d);
   for (let t = d + dt; t < end && out.size < most; t += dt) {
     const now = states(t); for (const [key, x] of now) {
       const old = was.get(key); if (old.on === x.on || x.rising && !x.on || out.has(x.text)) continue;
-      let lo = t - dt, hi = t; for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (states(mid).get(key).on === x.on) hi = mid; else lo = mid; } out.set(x.text, { t: hi, text: x.text });
+      let lo = t - dt, hi = t; for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (states(mid).get(key).on === x.on) hi = mid; else lo = mid; } out.set(x.text, { t: hi, text: x.text, who: x.who });
     } was = now;
   }
   return [...out.values()].sort((a, b) => a.t - b.t).slice(0, most);
