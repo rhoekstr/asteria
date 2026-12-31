@@ -11,10 +11,10 @@ There is nothing to install or build. You need Python 3, and Node 22 or later fo
 
 - `npm start`, then open http://localhost:8000
 - `npm test` checks the math and the rules against independent reference values, and drives the real page in a pretend browser (`tests/browser.js`)
-- `npm run release` runs the page tests with stricter rules, and fails when a claim that can change has not been checked for three months. It leaves out the tests of the refresh scripts, so run both
+- `npm run release` runs the page tests with stricter rules, and fails when a claim that can change has not been checked for three months. `npm test` also covers the refresh scripts, so run both
 
 ## Put it online
-Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, which takes about two minutes. If a test fails, the site that is already up stays up. The same job refreshes the satellites. It is scheduled three times a day, but GitHub often starts it hours late, so expect one to three refreshes a day. If the satellites have not been refreshed for two days, the job fails and GitHub sends an email.
+Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, which takes about two minutes. If a test fails, the site that is already up stays up. The same job refreshes the satellites one to three times a day, depending on when GitHub starts it. If the satellites have not been refreshed for two days, the job fails and GitHub sends an email.
 
 [docs/DATA.md](docs/DATA.md) says how to change what the page shows.
 
@@ -88,7 +88,7 @@ Push to `main`. GitHub runs the tests and publishes `web/` to GitHub Pages, whic
 ## Thank you, SondeHub
 The balloon view is switched off while we look for a way to use less of SondeHub's service. It exists because of [SondeHub](https://sondehub.org/). Volunteers around the world put up radio receivers, listen for weather balloons, and pay to share what they hear. If you enjoy it, please support them: [give a little](https://sondehub.org/go/donate), or [build a receiver](https://github.com/projecthorus/radiosonde_auto_rx/wiki) and add your own patch of sky.
 
-If you copy this code, keep its limits on how often it asks SondeHub for data. Those limits are there to protect them.
+If you copy this code, keep its limits on how often it asks SondeHub for data. They protect the volunteers.
 
 ## License
 The code is under the [MIT License](LICENSE). These parts keep their own terms:
@@ -96,5 +96,5 @@ The code is under the [MIT License](LICENSE). These parts keep their own terms:
 - Balloon data, including `web/data/balloons-sample.json`: SondeHub, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
 - Fonts in `web/fonts/`: Marcellus and Alegreya Sans, SIL Open Font License, with a copy beside each
 - Orbits from CelesTrak, probe and moon positions from NASA/JPL Horizons, dwarf planets and asteroids from JPL's Small-Body Database, the map from Natural Earth, and stars from Wikidata (CC0)
-- Pictures are not in this repository, only their addresses. They come straight from NASA, SDO and NOAA, and each carries its own credit. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Observing System Data and Information System (EOSDIS)
+- Pictures come straight from NASA, SDO and NOAA, and each carries its own credit. This repository holds their addresses. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Observing System Data and Information System (EOSDIS)
 - Stars with planets: this research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program

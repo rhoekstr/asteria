@@ -58,7 +58,7 @@ function nextSights(S, d) {
 const climbs = el => el > 75 ? 'pass almost overhead' : el > 55 ? 'climb high' : el > 35 ? 'climb about halfway up the sky' : 'stay fairly low';
 function firstSight(S, d) {
   const n = nextSights(S, d)[0]; if (!n) return `${head(`Above ${S.place.name}`)}<p>No bright pass here in the next few days.</p>`;
-  return `${head(`Look up ${when(n.e.see)}`)}<p>${n.s.id === 25544 ? 'The Space Station' : esc(n.s.title)} will appear in the ${dir(n.e.seeAz)} and ${climbs(n.e.seeTop)}. ${FAINT.includes(n.s.id) ? 'You need a dark place, but no telescope.' : 'You need only your eyes.'}</p><button class="act" data-go="sat ${n.s.id}">See where it is now</button>`;
+  return `${head(`Look up ${when(n.e.see)}`)}<p>${n.s.id === 25544 ? 'The Space Station' : esc(n.s.title)} will appear in the ${dir(n.e.seeAz)} and ${climbs(n.e.seeTop)}. ${FAINT.includes(n.s.id) ? 'A dark place and your own eyes are enough.' : 'You need only your eyes.'}</p><button class="act" data-go="sat ${n.s.id}">See where it is now</button>`;
 }
 /** Planets and the Moon worth looking for: up now if it is dark, or up later tonight. */
 function easy(S, d, dark) {
@@ -106,12 +106,12 @@ const views = {
       + satList(S, near, 8, s => { const f = ride.from(at, s); return `${num(f.miles)} miles, ${f.blocked ? 'behind Earth' : ride.side(f)}`; })
       + (beside.length ? `<h3>Right beside you</h3><p class="soft">Docked, or too close to tell apart.</p><div class="chips">${beside.slice(0, 6).map(s => `<button data-go="sat ${s.id}">${esc(s.title)}</button>`).join('')}</div>${beside.length > 6 ? `<p class="soft">And ${beside.length - 6} more.</p>` : ''}` : '')
       + `<h3>Ride something else</h3><div class="chips">${picks.map(s => `<button data-go="ride ${s.id}">${esc(s.title)}</button>`).join('')}<button class="lead" data-go="ride any">Surprise me</button></div><h3>Or stand on another world</h3><div class="chips">${FIRST.filter(n => S.bodies.some(b => b.name === n)).map(n => `<button data-go="stand ${n}">${n}</button>`).join('')}</div>`
-      + `<small>Positions here can be ten miles off or more. Two dots that meet are not a near miss.</small>`;
+      + `<small>Positions can be off by ten miles or more, so dots that meet may be well apart.</small>`;
   },
   sky(S, d) {
     const sun = sunHeight(S.place, d), dark = sun < -6, off = S.dome.night && sun > DARK, mine = list => showing(S.dome, list), sats = !S.dome.hidden.has('s'), sights = sats ? nextSights(S, d) : [], see = mine(easy(S, d, dark)), named = see.map(x => x[0]), far = mine(dark || off ? shining(S, sunFor(S.dome, sun)) : later(S, d));
     const also = mine(S.bodies.filter(b => inSky(b) && b.name !== 'Neptune' && b.el > 0 && !named.includes(keyOf(b))).map(b => [keyOf(b), b.name, whereabouts(b)]));
-    return head(off ? 'Your sky without the daylight' : sun > 0 ? 'The Sun is up' : sun > DARK ? 'Good light for spotting' : 'Your sky in the dark') + `<p>${off ? 'These are the stars that are up there right now, behind the light. Outside, you will have to wait for the dark to see them.' : sun > 0 ? 'The picture shows what is above you now, but the sky is too bright to see most of it.' : sun > DARK ? 'It is dim down here while satellites still catch the sun.' : `Low satellites are mostly in Earth’s shadow.${see.length ? ' The planets and bright stars are easier.' : ''}`}</p>` + (sun > DARK ? `<button class="act quiet" data-go="night">${off ? 'Bring back the daylight' : 'Show the stars anyway'}</button>` : '') + GUESSED(S) + types(S) + layers(S, d)
+    return head(off ? 'Your sky without the daylight' : sun > 0 ? 'The Sun is up' : sun > DARK ? 'Good light for spotting' : 'Your sky in the dark') + `<p>${off ? 'These are the stars that are up there right now, behind the light. Outside, they come out after dark.' : sun > 0 ? 'The picture shows what is above you now. Outside, daylight hides most of it.' : sun > DARK ? 'It is dim down here while satellites still catch the sun.' : `Low satellites are mostly in Earth’s shadow.${see.length ? ' The planets and bright stars are easier.' : ''}`}</p>` + (sun > DARK ? `<button class="act quiet" data-go="night">${off ? 'Bring back the daylight' : 'Show the stars anyway'}</button>` : '') + GUESSED(S) + types(S) + layers(S, d)
       + `<p class="soft">${S.canPoint ? 'Tap Point my phone and the picture turns as you do, or drag it' : 'Drag the sky, or use the arrow keys,'} until it matches the way you are facing.</p>`
       + (see.length ? `<h3>${dark ? 'Easy to see' : 'Easy to see after dark'}</h3>` + list(keep(S, see)) : '')
       + (far.length ? `<h3>${!dark && !off ? 'Bright stars after dark' : far.some(x => x[0].startsWith('galaxy')) ? 'Stars and galaxies up now' : 'Bright stars up now'}</h3>` + some(S, keep(S, far), FEW, 'allStars') : '')
@@ -138,7 +138,7 @@ function choosePlace(S) {
 }
 export function towns(S, q) {
   const near = nearest(S.place, S.places), found = q.trim() ? search(q, near) : near;
-  return found.length ? some({ all: S.all || q.trim() }, found.map(p => ['place ' + p.name, p.name, p.name === S.place.name ? 'chosen' : '']), 8) : '<p class="soft">That one is not on the short list here. Pick the nearest big city, or use your location.</p>';
+  return found.length ? some({ all: S.all || q.trim() }, found.map(p => ['place ' + p.name, p.name, p.name === S.place.name ? 'chosen' : '']), 8) : '<p class="soft">This list has the big cities. Pick the nearest one, or use your location.</p>';
 }
 /** What a kind of satellite is, and what it means for the person right now. */
 function about(S, d, T) {
@@ -150,7 +150,8 @@ function about(S, d, T) {
   const up = S.sats.filter(s => s.topics.includes(S.topic)).map(s => where(S, s, d)).filter(l => l.el > 10).sort((a, b) => b.el - a.el), n = up.length, you = esc(S.place.name);
   return h + (S.topic === 'g' ? `<p><b>${n} can reach ${you} right now.</b> A phone needs four.</p>` : `<p><b>${n ? `${n} can reach ${you} right now. Face ${dir(up[0].az)} for the best one.` : 'None is well placed here this minute.'}</b></p>`);
 }
-const fell = S => (S.fell.length ? `<h3>Came down recently</h3>${facts(S.fell.slice(0, 6).map(f => [new Date(f.date + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' }), esc(plain(f.name))]))}` : '') + `<p><a href="https://aerospace.org/reentries">See official reentry predictions</a></p>`;
+const OFFICIAL = '<p><a href="https://aerospace.org/reentries">See official reentry predictions</a></p>';
+const fell = S => (S.fell.length ? `<h3>Came down recently</h3>${facts(S.fell.slice(0, 6).map(f => [new Date(f.date + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' }), esc(plain(f.name))]))}` : '') + OFFICIAL;
 const GUESSED = S => S.place.guessed ? `<p class="soft">Not near ${esc(S.place.name)}? <button class="link" data-go="where">Set your place</button></p>` : '';
 const the = s => s.id === 25544 ? 'the Space Station' : esc(s.title);
 const under = p => ({ lon: Math.atan2(p[1], p[0]) / RAD, lat: Math.asin(p[2] / Math.hypot(...p)) / RAD });
@@ -163,7 +164,7 @@ function passes(S, s, d, eyes) {
 const WINDOW = (s, riding) => { const does = riding ? 'Ride this one instead' : 'Ride along'; return `<button class="peek" data-go="ride ${s.id}" aria-label="${does}: see the view from ${esc(s.title)}"><canvas id="peek" width="640" height="320"></canvas><span>${does}</span></button>`; };
 function satCard(S, d, s) {
   const p = toGround(position(s, d), turn(d)), l = look(S.place, p), up = (Math.hypot(...p) - RE) * .621371, eyes = EYES.includes(s.id), ps = passes(S, s, d, eyes), topics = s.topics || '';
-  const text = s.text || (topics.includes('f') ? 'Very low and sinking. Air drag will bring it down, and it will most likely burn up completely. This comes from its orbit and is not a forecast of when.' : topics.includes('g') ? 'One of about 30 working GPS satellites. Banks, power grids and phone networks also set their clocks by them.' : topics.includes('p') ? 'Part of the network that carries iPhone emergency messages.' : topics.includes('w') ? 'A weather satellite.' : s.kind === 's' ? 'One of more than 10,000 Starlinks bringing internet to dishes on the ground. Each lasts about five years, then burns up on the way down.' : '');
+  const text = s.text || (topics.includes('f') ? 'Its orbit is very low and sinking. Air drag will bring it down, and it will most likely burn up completely.' : topics.includes('g') ? 'One of about 30 working GPS satellites. Banks, power grids and phone networks also set their clocks by them.' : topics.includes('p') ? 'Part of the network that carries iPhone emergency messages.' : topics.includes('w') ? 'A weather satellite.' : s.kind === 's' ? 'One of more than 10,000 Starlinks bringing internet to dishes on the ground. Each lasts about five years, then burns up on the way down.' : '');
   const riding = S.view === 'ride', home = [...topics].find(k => TOPICS[k] && k !== S.topic), f = riding && ride.from(ride.seat(S.ride, d), s);
   const craft = craftOf(s); return card(S, d, { title: s.title, text, badge: craft ? picture(craft, true) : '', picture: WINDOW(s, riding), rows: [
     f && [`From ${the(S.ride)}`, f.miles < ride.BESIDE ? 'Right beside you' : f.blocked ? 'Behind Earth' : `${num(f.miles)} miles, ${ride.side(f)}`],
@@ -174,7 +175,7 @@ function satCard(S, d, s) {
     s.launched && ['Launched', `${s.launched.slice(0, 4)}${owner(s.owner) ? ', ' + owner(s.owner) : ''}`],
   ], act: (s.link ? `<a class="act" href="${esc(s.link)}">${esc(s.do)}</a>` : s.do ? `<p>${esc(s.do)}</p>` : '') + (s.links ? `<p class="more">${s.links.map(l => `<a class="link" href="${esc(l.url)}">${esc(l.text)}</a>`).join('')}</p>` : '') + shots(S, s),
   also: home && S.view === 'globe' ? [['topic ' + home, TOPICS[home].title, 'the whole group']] : [],
-  after: (riding ? '' : `<p class="more">${SURPRISE}</p>`) + SOURCE(s.text ? s : topics.includes('f') ? null : s.kind === 's' ? STARLINK : TOPICS[[...topics].find(k => TOPICS[k]?.source)]) });
+  after: (topics.includes('f') ? OFFICIAL : '') + (riding ? '' : `<p class="more">${SURPRISE}</p>`) + SOURCE(s.text ? s : topics.includes('f') ? null : s.kind === 's' ? STARLINK : TOPICS[[...topics].find(k => TOPICS[k]?.source)]) });
 }
 /** The first dark moment in the next day when a planet, the Moon or a star is well up. `dark` says whether it gets dark enough at all. */
 export function evening(S, b, d) {

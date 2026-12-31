@@ -10,7 +10,7 @@ export const TOPICS = {
   g: { short: 'GPS', color: '#9be7a0', title: 'What finds your phone', text: 'Each GPS satellite broadcasts the exact time. Your phone hears several at once and works out where it is from the tiny differences.', zoom: .21, source: ['https://spaceplace.nasa.gov/gps/en/', 'https://www.gps.gov/gps-and-telling-time'] },
   p: { short: 'Phone SOS', color: '#ff9fc0', title: 'What answers with no signal', text: 'Globalstar carries emergency texts and messages for recent iPhones when there is no cell tower. That is why the phone asks you to point it at the sky.', zoom: .62, source: ['https://en.wikipedia.org/wiki/Globalstar', 'https://support.apple.com/en-us/101573'] },
   h: { short: 'Stories', color: '#f6f2ff', title: 'What has a story', text: 'Firsts, survivors and a few ghosts, oldest first.', zoom: .5 },
-  f: { short: 'Sinking', color: '#ff9478', title: 'What is losing height', text: 'These are already very low and sinking. Air drag will bring them down, and most will burn up completely. The list comes from their orbits and is not a forecast of when.', zoom: .84 },
+  f: { short: 'Sinking', color: '#ff9478', title: 'What is losing height', text: 'Their orbits are already very low and sinking. Air drag will bring them down, and most will burn up completely.', zoom: .84 },
   a: { short: 'Everything', color: '#8fa9ff', title: 'Everything at once', text: '', zoom: .66 },
 };
 const PLAIN = '#f6f2ff';
